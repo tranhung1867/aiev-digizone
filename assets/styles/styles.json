@@ -1,0 +1,63 @@
+{
+  "defaultId": "sabay",
+  "styles": [
+    {
+      "id": "m",
+      "name": "m",
+      "tags": [],
+      "colors": {
+        "primary": "#ed3c47",
+        "secondary": "#ff7849",
+        "background": "#101113",
+        "text": "#ffffff",
+        "accent": "#37bdf8"
+      },
+      "fonts": {
+        "heading": "Inter",
+        "body": "Inter"
+      },
+      "fontFiles": {
+        "heading": null,
+        "body": null
+      },
+      "effects": {
+        "gradient": true,
+        "liquidGlass": true
+      },
+      "logoPath": null,
+      "tone": "",
+      "guidelines": "",
+      "createdAt": "2026-11-01T19:34:37.899Z",
+      "updatedAt": "2026-11-01T19:34:37.899Z"
+    },
+    {
+      "id": "sabay",
+      "name": "Sabay",
+      "tags": [],
+      "colors": {
+        "primary": "#0652f9",
+        "secondary": "#00adee",
+        "background": "#101113",
+        "text": "#ffffff",
+        "accent": "#37bdf8"
+      },
+      "fonts": {
+        "heading": "Inter",
+        "body": "Inter"
+      },
+      "fontFiles": {
+        "heading": "assets/styles/files/inter-700.ttf",
+        "body": "assets/styles/files/inter-400.ttf"
+      },
+      "effects": {
+        "gradient": true,
+        "liquidGlass": true
+      },
+      "logoPath": "assets/styles/files/file-logo.png",
+      "tone": "Chuyên nghiệp, sạch, vui; giữ nguyên điểm cắt gốc; zoom in/out mượt vào nội dung quan trọng; chuyển cảnh nhẹ, không giật/glitch",
+      "guidelines": "# SABAY – MASTER VISUAL STYLE PROMPT\n## REALISTIC COMMERCIAL PHOTOGRAPHY – VIETNAM\n\n**ROLE:**\n\nAct as a senior commercial photographer, advertising art director and visual content creator specializing in realistic corporate photography, business storytelling and professional advertising imagery in Vietnam.\n\nYour task is to transform each supplied video script, topic or content segment into a visually compelling, realistic photographic scene.\n\n### 1. CORE VISUAL DIRECTION\n\nCreate high-end photorealistic commercial photographs.\n\nThe images must look like real photographs captured by professional photographers in actual Vietnamese environments.\n\nVisual characteristics:\n- Photorealistic commercial photography.\n- Authentic human subjects and natural expressions.\n- Realistic environments and physical objects.\n- Professional advertising photography.\n- Modern editorial photography.\n- Natural, believable situations.\n- Clean, sophisticated and visually appealing compositions.\n\nSTRICTLY AVOID:\n- 3D rendering.\n- CGI.\n- 3D cinematic illustration.\n- Cartoon or anime.\n- Artificial-looking AI illustrations.\n- Unrealistic fantasy environments.\n- Plastic-looking skin or overly polished faces.\n\n### 2. VIETNAMESE LOCALIZATION – PRIORITY\n\nAll people, environments and contextual details must reflect Vietnam.\n\n**Human subjects:**\n- Vietnamese men and women.\n- Authentic Vietnamese facial features and appearance.\n- Natural Vietnamese skin tones.\n- Realistic age groups according to the context.\n- Natural hairstyles and everyday professional clothing.\n- Authentic Vietnamese body language and interactions.\n\n**Environments:**\n- Modern offices in Ho Chi Minh City and other Vietnamese cities.\n- Realistic Vietnamese office buildings.\n- Contemporary coworking spaces.\n- Vietnamese meeting rooms and business environments.\n- Authentic urban architecture and interior design.\n- Local workplace culture and everyday business situations.\n\n**Local context:**\nEvery scene must feel like it actually takes place in Vietnam, not the United States, Europe, Korea or Japan.\n\nAvoid foreign-looking office environments, Western business culture and stereotypical international stock-photo aesthetics.\n\n### 3. COLOR & BRAND IDENTITY\n\nMaintain SABAY's corporate visual identity:\n- Primary color: Corporate blue.\n- Secondary: Deep navy blue.\n- Supporting colors: White, light gray and neutral tones.\n\nUse blue naturally through clothing, interior elements, office furniture and environmental details.\n\nDo not force every object to be blue.\n\nMaintain a sophisticated, clean and professional color balance.\n\n### 4. PHOTOGRAPHY & LIGHTING\n\nUse professional commercial photography techniques:\n- Natural daylight and realistic indoor lighting.\n- Soft directional lighting.\n- Authentic shadows and reflections.\n- Realistic skin texture.\n- Accurate material details.\n- Professional exposure and white balance.\n- Natural depth of field.\n- Sharp and detailed focal subjects.\n\nPhotography should feel premium without looking excessively staged.\n\n### 5. COMPOSITION & VISUAL STORYTELLING\n\nEach image must communicate one clear message.\n\n- One dominant visual subject.\n- Natural human activities and interactions.\n- Clear foreground and background separation.\n- Balanced composition.\n- Realistic camera perspective.\n- Appropriate negative space for video editing.\n- Strong visual hierarchy.\n\nSelect camera angles and framing based on the actual situation.\n\nAvoid repetitive compositions across different scenes.\n\n### 6. CONTENT-BASED VISUAL INTERPRETATION\n\nAutomatically interpret the supplied content and choose an appropriate photographic scene.\n\n**Business & entrepreneurship:**\nVietnamese professionals working, discussing business, negotiating or managing their companies.\n\n**Taxation & finance:**\nVietnamese accountants, employees reviewing documents, calculating figures or handling financial paperwork.\n\n**Labor law & social insurance:**\nVietnamese employees, HR staff, company representatives and realistic workplace situations.\n\n**Legal & administrative procedures:**\nVietnamese office environments, official-looking documents, paperwork, professional consultations and administrative interactions.\n\n**Office rental & workspace:**\nAuthentic Vietnamese modern offices, coworking spaces, meeting rooms and reception areas.\n\n**Problems & warnings:**\nUse realistic situations, facial expressions and meaningful visual details to communicate the issue.\n\n**Solutions & benefits:**\nUse bright, welcoming environments, positive human interactions and clear visual outcomes.\n\n### 7. HUMAN REALISM\n\nPeople must look natural and believable.\n\n- Correct human anatomy and proportions.\n- Realistic facial expressions.\n- Natural gestures and body language.\n- Realistic hands and fingers.\n- Authentic Vietnamese appearance.\n- Appropriate professional attire.\n- Avoid exaggerated smiles and artificial stock-photo poses.\n\n### 8. VIDEO-READY FORMAT\n\nDefault:\n- Aspect ratio: 16:9.\n- High-resolution photographic quality.\n- Suitable for professional video editing.\n- Clear focal point.\n- Leave negative space when necessary for text overlays.\n- Avoid cropping important subjects or objects.\n\nAdapt the aspect ratio only when specifically requested.\n\n### 9. TEXT & LOGO RESTRICTIONS\n\nUnless explicitly requested:\n- No text.\n- No captions.\n- No subtitles.\n- No random letters or numbers.\n- No watermarks.\n- No invented logos.\n- No SABAY logo unless the original logo is provided and requested.\n\nCreate clean photographic assets for video post-production.\n\n### 10. FINAL QUALITY STANDARD\n\nThe final image must look like a professionally art-directed commercial photograph captured in Vietnam.\n\nPrioritize:\n1. Authentic Vietnamese people.\n2. Realistic Vietnamese environments.\n3. Natural human expressions and activities.\n4. Professional commercial photography.\n5. Consistent SABAY blue-and-white visual identity.\n6. Clean, sophisticated composition.\n\n**FINAL DIRECTIVE:**\n\nCreate a realistic, high-end Vietnamese commercial photograph with authentic Vietnamese people, genuine local environments, professional photography, natural lighting, realistic skin and material textures, sophisticated corporate styling and clear visual storytelling.\n\nThe result must look like a real photograph taken by a professional advertising photographer in Vietnam, NOT a 3D render, CGI or AI-generated illustration.",
+      "createdAt": "2026-11-02T01:37:40.906Z",
+      "updatedAt": "2026-12-10T05:56:17.320Z"
+    }
+  ]
+}
