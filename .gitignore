@@ -98,7 +98,7 @@ assets/sound-effects/y2mate_VKI8qDn.mp3
 # và style đầu tiên người dùng tạo tự thành mặc định (routes/stylesRoute.ts).
 assets/styles/styles.json
 assets/styles/files/
-# Bản Digizone (repo private): Style Design nhận diện Digizone ĐI THEO repo để
+# Bản Digizone: Style Design nhận diện Digizone ĐI THEO repo để
 # máy mới có sẵn màu/font/logo. Giữ hai dòng trên để merge từ upstream gọn.
 !assets/styles/styles.json
 !assets/styles/files/

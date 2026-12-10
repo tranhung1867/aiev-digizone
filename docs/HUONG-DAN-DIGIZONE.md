@@ -1,21 +1,17 @@
 # Bản Digizone - cài trên máy mới và cập nhật
 
-Repo này là bản tùy chỉnh (Digizone Việt Nam) của [notivn/AIEVv2](https://github.com/notivn/AIEVv2), giấy phép MIT giữ nguyên ở `LICENSE`. Repo để **private**, chỉ tài khoản `tranhung1867` truy cập được.
+Repo này là bản tùy chỉnh (Digizone Việt Nam) của [notivn/AIEVv2](https://github.com/notivn/AIEVv2), giấy phép MIT giữ nguyên ở `LICENSE`. Repo để **công khai**: ai cũng xem được code, nên tuyệt đối không commit `.env` hay khóa API.
 
 ## 1. Cài trên máy mới (Windows)
 
-Chuẩn bị một lần: Node.js 22+, Git, FFmpeg trên PATH, Google Chrome, GitHub CLI (`winget install GitHub.cli`), và đăng nhập Claude Code trên máy.
+Chuẩn bị một lần: Node.js 22+, Git, FFmpeg trên PATH, Google Chrome, và đăng nhập Claude Code trên máy.
 
 ```powershell
-gh auth login
-gh auth setup-git
-gh repo clone tranhung1867/aiev-digizone AIEV
+git clone https://github.com/tranhung1867/aiev-digizone.git AIEV
 cd AIEV
 copy .env.example .env
 notepad .env
 ```
-
-`gh auth setup-git` là bắt buộc: repo private nên nút Cập nhật trong app cần quyền đọc GitHub qua tài khoản đã đăng nhập ở `gh`, thiếu bước này nút sẽ báo lỗi kiểm tra.
 
 Trong `.env` điền lại các khóa (GEMINI_API_KEY...). File này **không** nằm trên GitHub, phải tự chép hoặc gõ lại trên mỗi máy.
 
@@ -30,6 +26,16 @@ Những thứ **không** đi theo repo, muốn mang sang thì copy tay từ máy
 | `video-projects/`, `outputs/` | Project và video đã dựng |
 | `assets/voices/` | Giọng nhân bản (bản ghi âm giọng thật) |
 | `assets/music/` (file nhạc) | Nhạc nền |
+
+### Máy đã cài bản cũ từ file ZIP
+
+Bản ZIP không có git nên nút Cập nhật không chạy. Chuyển thư mục cũ sang bản mới một lần (giữ nguyên `.env`, project, video): tắt AIEV, chép dự phòng cả thư mục, rồi mở PowerShell trong thư mục đó và chạy:
+
+```powershell
+git init; git remote add origin https://github.com/tranhung1867/aiev-digizone.git; git fetch origin; git checkout -f -B main origin/main; npm install --include=dev
+```
+
+Sau đó chạy `start\start.bat`.
 
 ## 2. Cập nhật trên các máy
 
@@ -49,7 +55,7 @@ git push
 
 ## 4. Lấy bản mới của tác giả gốc (notivn/AIEVv2)
 
-Chỉ làm trên **một** máy (máy chính), rồi push lên để các máy khác cập nhật bằng nút như bình thường.
+Chỉ làm trên **một** máy (máy chính, cần đăng nhập GitHub có quyền ghi: `gh auth login` + `gh auth setup-git`), rồi push lên để các máy khác cập nhật bằng nút như bình thường.
 
 ```powershell
 git remote add upstream https://github.com/notivn/AIEVv2.git
