@@ -74,7 +74,7 @@ import { LOGO_DARK, LOGO_LIGHT } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 
 /** Mã nguồn dự án - hiện ở cuối sidebar, ngay trên badge phiên bản */
-const REPO_URL = "https://github.com/notivn/AIEVv2";
+const REPO_URL = "https://github.com/tranhung1867/aiev-digizone";
 
 const NAV_STORAGE_KEY = "aiev-nav";
 const PANEL_STORAGE_KEY = "aiev-panel";

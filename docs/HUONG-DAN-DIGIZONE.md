@@ -8,11 +8,14 @@ Chuẩn bị một lần: Node.js 22+, Git, FFmpeg trên PATH, Google Chrome, Gi
 
 ```powershell
 gh auth login
+gh auth setup-git
 gh repo clone tranhung1867/aiev-digizone AIEV
 cd AIEV
 copy .env.example .env
 notepad .env
 ```
+
+`gh auth setup-git` là bắt buộc: repo private nên nút Cập nhật trong app cần quyền đọc GitHub qua tài khoản đã đăng nhập ở `gh`, thiếu bước này nút sẽ báo lỗi kiểm tra.
 
 Trong `.env` điền lại các khóa (GEMINI_API_KEY...). File này **không** nằm trên GitHub, phải tự chép hoặc gõ lại trên mỗi máy.
 
@@ -30,7 +33,7 @@ Những thứ **không** đi theo repo, muốn mang sang thì copy tay từ máy
 
 ## 2. Cập nhật trên các máy
 
-Vào **Cấu hình** trong app, đặt kênh cập nhật là **Bản mới nhất (main)** (bám nhánh `main`). Sau đó mỗi lần có thay đổi mới được đẩy lên GitHub, bấm nút **Cập nhật** trên dashboard là xong: app tự kéo code, sao lưu dữ liệu, cài lại và khởi động lại.
+Repo này không gắn tag phát hành, nên kênh cập nhật mặc định tự bám nhánh `main` (hoặc chọn thẳng **Bản mới nhất (main)** trong Cấu hình, kết quả như nhau). Mỗi lần có thay đổi được đẩy lên GitHub, nút **Cập nhật** ở cuối sidebar sẽ báo có bản mới; bấm là app tự kéo code, sao lưu dữ liệu, cài lại và khởi động lại.
 
 Chạy tay nếu cần: `update\update.bat`.
 
