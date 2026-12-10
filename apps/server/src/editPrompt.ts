@@ -136,7 +136,7 @@ function sourceLines(id: string, brief: Brief): string[] {
   );
   if (!brief.skill) {
     lines.push(
-      "- Skill gợi ý cho video toàn chữ: `noti-tiktok-full-text` (khung dọc) hoặc `noti-youtube-edit` chế độ B " +
+      "- Skill gợi ý cho video toàn chữ: `digizone-tiktok-full-text` (khung dọc) hoặc `digizone-youtube-edit` chế độ B " +
         "(khung ngang) - skill talking-head (cần mặt người/footage) KHÔNG hợp.",
     );
   }

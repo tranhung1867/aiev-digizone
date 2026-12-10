@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/Badge";
 import { Banner } from "@/components/Banner";
 import { Card } from "@/components/Card";
+import { VideoStyleSample } from "@/components/VideoStyleSample";
 import { Button } from "@/components/Button";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -274,6 +275,19 @@ export default function VideoStyleDetailPage() {
                       onChange={(e) => set("name", e.target.value)}
                     />
                   </Field>
+                </div>
+              </Card>
+
+              <Card title={t("vstyle.sample.title")}>
+                <div className="flex flex-col gap-2">
+                  <VideoStyleSample
+                    styleId={style.id}
+                    name={style.name}
+                    className="w-full max-w-[280px]"
+                  />
+                  <p className="text-meta text-[var(--text-muted)]">
+                    {t("vstyle.sample.hint")}
+                  </p>
                 </div>
               </Card>
             </WorkspaceColumn>

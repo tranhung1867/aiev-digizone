@@ -22,7 +22,7 @@ import {
  *
  * Dữ liệu đến từ manifest.captions: mỗi cue là một cụm 4–7 từ, `words[].start/end`
  * là FRAME TUYỆT ĐỐI trên timeline composition. Từ đang được đọc tô #19c8ff +
- * scale 1.13 (style Noti.vn/GĐT); từ đánh dấu `hi` là keyword — giữ màu vàng
+ * scale 1.13 (style Digizone/GĐT); từ đánh dấu `hi` là keyword — giữ màu vàng
  * nhấn suốt cue để người xem bắt được ý chính dù không đọc kịp cả câu.
  */
 
@@ -93,7 +93,7 @@ const Cue: React.FC<{ cue: CaptionCue; index: number }> = ({ cue, index }) => {
   const vertical = height >= width;
   const u = vertical ? height / 1920 : height / 1080;
   // Dọc: 320 nằm trên safe zone TikTok (~288). Ngang: caption cách đáy
-  // ~110–150px (skill noti-youtube-edit) → base 130.
+  // ~110–150px (skill digizone-youtube-edit) → base 130.
   const bottomBase = vertical ? 320 : 130;
 
   // Vào 4 frame / ra 4 frame để không "bật tắt" cứng giữa hai cụm.

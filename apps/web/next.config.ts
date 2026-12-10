@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
     position: "bottom-right",
   },
   experimental: {
+    agentUpgrade: "security",
     // Proxy rewrite mặc định timeout 30s - video lớn (media/stream) cần lâu hơn.
     // Trên LAN upload đi thẳng backend, nhưng qua domain công cộng thì mọi thứ
     // kể cả upload đều chui qua đây, nên hai mốc dưới là đường đi chính.

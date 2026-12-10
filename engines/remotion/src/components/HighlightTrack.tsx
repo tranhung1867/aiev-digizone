@@ -13,7 +13,7 @@ import { fadeInOut } from "./fade";
 import { useVietnameseFont, VIETNAMESE_FONT_FAMILY, vietnameseFontFaceCss } from "./vietnameseFont";
 
 /**
- * Overlay "làm nổi bật key chính" chạy TRÊN footage gốc (skill noti-tiktok-vn).
+ * Overlay "làm nổi bật key chính" chạy TRÊN footage gốc (skill digizone-tiktok-vn).
  *
  * Khác `CaptionTrack`: đây KHÔNG phải phụ đề — không đọc theo từng từ, không
  * bám mọi câu. Mỗi cue là một key (chính hoặc phụ) do AI chọn từ transcript,

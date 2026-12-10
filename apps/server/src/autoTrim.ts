@@ -281,7 +281,7 @@ async function probeStreams(
   );
   const kinds = out
     .split(/\r?\n/)
-    .map((l) => l.trim())
+    .map((l) => l.trim().replace(/,+$/, ""))
     .filter(Boolean);
   return { hasVideo: kinds.includes("video"), hasAudio: kinds.includes("audio") };
 }

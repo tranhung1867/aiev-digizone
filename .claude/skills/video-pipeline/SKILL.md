@@ -71,7 +71,7 @@ The server measures the latest draft with ffmpeg and returns `{ report: { status
 |---|---|---|
 | `resolution` | dimensions/fps do not match `meta.json` | re-render with the correct settings |
 | `loudness` | far off -14 LUFS | adjust the mix volume, do not fix it by pulling the peak |
-| `truepeak` | clipping (> -0.5 dBTP) | lower the source gain, see "SFX loudness and lead silence" in the `noti-tiktok-vn` skill (voice headroom before layering SFX) |
+| `truepeak` | clipping (> -0.5 dBTP) | lower the source gain, see "SFX loudness and lead silence" in the `digizone-tiktok-vn` skill (voice headroom before layering SFX) |
 | `blackframes` | black frames in the MIDDLE of the video (leading/trailing fades are ignored) | a gap at a scene change - fix `transitionOverlap`/`durationInFrames` |
 | `freeze` | frozen picture >= 2s | the scene is missing animation, or the footage is broken |
 | `tail-silence` | silent tail > 1.2s | trim the tail |
@@ -105,7 +105,7 @@ Voice-over for the two no-footage kinds is `brief.narrationMode` (the prompt pri
 - `none` - no voice, no transcript: auto-cut does not apply and karaoke has no speech to sync to.
 - `tts` - write the narration script, then `POST /api/projects/:id/narration {"script": ...}` and poll the task. The server reads it in EXACTLY `brief.narrationVoice` (the body cannot pick a voice - the user chose it), writes `assets/narration.wav` + `assets/narration.transcript.json` and sets `meta.audio.voice`.
 - `file` - the user's recording `brief.narrationFile`: `POST /narration {}` only transcribes it. The recording is the timeline and the main content.
-With a voice, the voice is the timeline: video length = voice length, scenes and karaoke follow the transcript, music ducks under it. Images come from AI illustrations only when `brief.autoIllustrations` is on (the server refuses otherwise) - off means text + HTML/SVG graphics + images already in `assets/`. Prefer `noti-tiktok-full-text` (vertical) or `noti-youtube-edit` mode B (landscape) over talking-head skills.
+With a voice, the voice is the timeline: video length = voice length, scenes and karaoke follow the transcript, music ducks under it. Images come from AI illustrations only when `brief.autoIllustrations` is on (the server refuses otherwise) - off means text + HTML/SVG graphics + images already in `assets/`. Prefer `digizone-tiktok-full-text` (vertical) or `digizone-youtube-edit` mode B (landscape) over talking-head skills.
 
 ## Finish mode: stop at the draft, or go all the way to final
 

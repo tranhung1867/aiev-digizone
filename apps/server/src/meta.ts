@@ -425,7 +425,7 @@ export function applyBriefPatch(
   str("mainKey", true);
   strList("relatedKeys");
   const skill = nullableStr("skill");
-  if (skill && !isSkillName(skill)) bad("skill phải là tên skill kebab-case (vd: noti-tiktok-vn)");
+  if (skill && !isSkillName(skill)) bad("skill phải là tên skill kebab-case (vd: digizone-tiktok-vn)");
   bool("autoIllustrations");
   const illustrationModel = nullableStr("illustrationModel");
   if (illustrationModel && !isModelId(illustrationModel)) bad("illustrationModel không hợp lệ");

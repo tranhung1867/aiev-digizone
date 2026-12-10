@@ -100,10 +100,10 @@ export const CLONE_REF_MAX_SEC = 30;
 
 /** Câu đọc thử - CỐ Ý NGẮN, xem ghi chú ở routes/tts.ts */
 export const PREVIEW_TEXT: Record<"vi" | "en", string> = {
-  // Viết "noi ti chấm vn" theo lối phát âm: để nguyên "noti.vn" thì model đọc
-  // thành "noti chấm vi-en" hoặc nuốt luôn - đã nghe thấy trong bản thử.
-  vi: "Đây là hệ Edit video AI by noi ti chấm vn",
-  en: "This is an AI video editing system by noti dot vn",
+  // Viết "Đi gi dôn" theo lối phát âm: để nguyên "Digizone" thì model tiếng
+  // Việt dễ đọc lệch hoặc nuốt chữ (cùng bài học với tên miền trước đây).
+  vi: "Đây là hệ thống Edit video AI của Đi gi dôn Việt Nam",
+  en: "This is an AI video editing system by Digizone Vietnam",
 };
 
 export function previewTextFor(lang: unknown): string {

@@ -142,7 +142,15 @@ if [ ! -d "$ROOT/node_modules" ] || [ -n "$MISSING_TOOLS" ]; then
   else
     step "Lần chạy đầu tiên - đang cài dependencies (vài phút)..."
   fi
-  npm install --include=dev --no-audit --no-fund || { err "npm install thất bại - xem log phía trên."; exit 1; }
+  # --ignore-scripts: better-sqlite3 13 đã kèm bản dựng sẵn nhưng npm vẫn tự
+  # chạy `node-gyp rebuild`, đòi trình biên dịch dù không cần. Chặn hết script,
+  # rồi chỉ chạy lại đúng script đã duyệt (esbuild). Xem start.ps1.
+  npm install --include=dev --no-audit --no-fund --ignore-scripts || { err "npm install thất bại - xem log phía trên."; exit 1; }
+  npm rebuild esbuild || { err "Cài esbuild thất bại - xem log phía trên."; exit 1; }
+  if ! node -e "require(require.resolve('better-sqlite3',{paths:[process.argv[1]]}))" "$ROOT" 2>/dev/null; then
+    step "better-sqlite3 không có bản dựng sẵn cho máy này - đang biên dịch..."
+    npm rebuild better-sqlite3 || { err "Biên dịch better-sqlite3 thất bại - cần trình biên dịch C++ (Xcode CLT / build-essential)."; exit 1; }
+  fi
   ok "Đã cài dependencies."
 fi
 

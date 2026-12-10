@@ -528,7 +528,7 @@ export const vi: Record<string, string> = {
   "brief.source-placeholder": "vd: Clip talking-head tôi nói về 3 sai lầm khi chạy quảng cáo, ~90 giây, quay dọc",
   "brief.notes-label": "Yêu cầu edit (prompt)",
   "brief.notes-hint": "Nội dung chính gửi cho AI - mô tả bạn muốn video được edit thế nào.",
-  "brief.notes-placeholder": "vd: Edit theo phong cách Noti TikTok - chữ động nhấn ý chính, phụ đề karaoke, giữ tông chuyên nghiệp, chèn b-roll khi nhắc tới sản phẩm…",
+  "brief.notes-placeholder": "vd: Edit theo phong cách Digizone TikTok - chữ động nhấn ý chính, phụ đề karaoke, giữ tông chuyên nghiệp, chèn b-roll khi nhắc tới sản phẩm…",
   "brief.use-prompt-aria": "Dùng prompt mẫu",
   "brief.use-prompt": "Dùng prompt mẫu…",
   "brief.no-prompts": "Chưa có prompt mẫu nào",
@@ -876,7 +876,7 @@ export const vi: Record<string, string> = {
   "stylesPage.delete-n": "Xóa {n} style",
   "stylesPage.create-error": "Không tạo được style.",
   "stylesPage.name-label": "Tên style",
-  "stylesPage.name-placeholder": "vd: Noti.vn dark fintech",
+  "stylesPage.name-placeholder": "vd: Digizone dark fintech",
   "stylesPage.clone-from": "Sao chép từ",
   "stylesPage.blank": "Trống",
   "stylesPage.clone-hint": "Chọn một style có sẵn để sao chép toàn bộ màu, font, logo, tone và guidelines.",
@@ -980,7 +980,7 @@ export const vi: Record<string, string> = {
   "prompts.editor-subtitle": "Prompt mẫu đổ được vào ô Yêu cầu edit trong brief của project.",
   "prompts.save-error": "Không lưu được prompt mẫu.",
   "prompts.name-label": "Tên prompt mẫu",
-  "prompts.name-placeholder": "vd: Noti TikTok - chuyên nghiệp, sound nhẹ nhàng",
+  "prompts.name-placeholder": "vd: Digizone TikTok - chuyên nghiệp, sound nhẹ nhàng",
   "prompts.content-label": "Nội dung prompt",
   "prompts.content-placeholder": "Mô tả chi tiết bạn muốn AI edit video thế nào - phong cách, nhịp cắt, chữ động, sound effect…",
   "prompts.load-error": "Không tải được danh sách prompt mẫu.",
@@ -2168,6 +2168,10 @@ export const vi: Record<string, string> = {
   "vstyle.missing":
     "Phong cách đã lưu không còn trong danh sách - chọn lại một phong cách khác.",
   "vstyle.loose-badge": "màu riêng",
+  "vstyle.sample.title": "Ảnh mẫu",
+  "vstyle.sample.none": "Chưa có ảnh mẫu",
+  "vstyle.sample.hint":
+    "Ảnh tĩnh minh họa chất liệu, cùng một chủ đề cho mọi phong cách để dễ so sánh. Chuyển động xem ở mô tả bên phải.",
   "vstyle.vs-style-design":
     "Phong cách quyết định CHẤT LIỆU và CHUYỂN ĐỘNG; Style Design vẫn quyết định MÀU và FONT. Phong cách gắn nhãn \"màu riêng\" có bảng màu đặc trưng nên ảnh sẽ không bám sát màu thương hiệu - chữ và đồ họa thì vẫn theo.",
 

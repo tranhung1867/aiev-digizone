@@ -1,9 +1,9 @@
 ---
-name: noti-youtube-edit
-description: Build a Vietnamese landscape 16:9 YouTube video (1920×1080) with HyperFrames (HTML/CSS/GSAP → MP4), keeping the Noti.vn/GĐT branding inherited from noti-tiktok-vn. Supports 2 modes - A) talking-head + motion graphics (full-frame face, camera move to PiP, karaoke captions) and B) full-text explainer (text scenes + slides/charts, no face on screen). Includes the "camera move" technique (animate the wrapper, never the video), the fix for Vietnamese text losing diacritics, and picking sound effects itself by content + timestamp from the `assets/sound-effects/` library (tag `hay-dung`) and wiring them into the video (mandatory on every video). Use when the user brings a Vietnamese clip/transcript and wants a landscape YouTube video that keeps the dark fintech blue branding.
+name: digizone-youtube-edit
+description: Build a Vietnamese landscape 16:9 YouTube video (1920×1080) with HyperFrames (HTML/CSS/GSAP → MP4), keeping the Digizone/GĐT branding inherited from digizone-tiktok-vn. Supports 2 modes - A) talking-head + motion graphics (full-frame face, camera move to PiP, karaoke captions) and B) full-text explainer (text scenes + slides/charts, no face on screen). Includes the "camera move" technique (animate the wrapper, never the video), the fix for Vietnamese text losing diacritics, and picking sound effects itself by content + timestamp from the `assets/sound-effects/` library (tag `hay-dung`) and wiring them into the video (mandatory on every video). Use when the user brings a Vietnamese clip/transcript and wants a landscape YouTube video that keeps the dark fintech blue branding.
 ---
 
-# YouTube Edit 16:9 - the Noti.vn / GĐT standard
+# YouTube Edit 16:9 - the Digizone / GĐT standard
 
 ## ⚖️ STYLE DESIGN - PRIORITY RULE (read this first)
 
@@ -19,9 +19,9 @@ keeps only PROCESS: step order, cutting, captions/keys, draft→final, QC. Do no
 visuals into the video style - half-and-half is exactly the failure this rule exists to prevent.
 
 This skill builds **landscape 16:9** YouTube videos with HyperFrames (HTML/CSS/JS + GSAP → MP4).
-Architecture: face cam + overlay beats + camera move/PiP; the **branding** is inherited from `noti-tiktok-vn` (Noti.vn dark fintech blue). It differs from `noti-tiktok-vn` only in the **landscape 16:9 frame** instead of vertical 9:16.
+Architecture: face cam + overlay beats + camera move/PiP; the **branding** is inherited from `digizone-tiktok-vn` (Digizone dark fintech blue). It differs from `digizone-tiktok-vn` only in the **landscape 16:9 frame** instead of vertical 9:16.
 
-**Project structure:** scaffold with `npx hyperframes init`, then follow the layout in the `video-pipeline` skill (`index.html` + `compositions/` + `assets/` + `renders/` + `hyperframes.json` + `meta.json`). The Noti.vn branding (colors/fonts/glass) is written out in the STYLE section below, and the SFX timestamp wiring in the SOUND EFFECT section - you do not need an example project for either.
+**Project structure:** scaffold with `npx hyperframes init`, then follow the layout in the `video-pipeline` skill (`index.html` + `compositions/` + `assets/` + `renders/` + `hyperframes.json` + `meta.json`). The Digizone branding (colors/fonts/glass) is written out in the STYLE section below, and the SFX timestamp wiring in the SOUND EFFECT section - you do not need an example project for either.
 (`video-projects/sapo/` and `video-projects/mcp-tiktok-2/` are example projects on the author's machine, NOT shipped with the repo - `video-projects/` is gitignored.)
 
 > ⚡ Read this whole file before building. Every ⚠️ section is a bug already hit & already fixed - do NOT repeat it.
@@ -29,11 +29,11 @@ Architecture: face cam + overlay beats + camera move/PiP; the **branding** is in
 ---
 
 ## ROLE
-Video editor working in HyperFrames. Compose HTML/CSS/JS, animate with GSAP, render a **landscape 1920×1080** MP4. Noti.vn branding.
+Video editor working in HyperFrames. Compose HTML/CSS/JS, animate with GSAP, render a **landscape 1920×1080** MP4. Digizone branding.
 
 ## TWO MODES (pick by the user's input)
-- **Mode A - Talking-head + motion graphics** (the default when the user brings a single clip of someone speaking): the face video runs full-frame in the background, animated text + karaoke captions overlay on top, and a **camera move** shrinks the face into a PiP whenever the graphics take the stage. (`noti-tiktok-vn` style, landscape frame.)
-- **Mode B - Full-text explainer** (when the user brings a transcript + slides/images/figures and there is NO face on screen): N text scenes + slide/chart scenes, every piece of text a real HTML element. (≈ the `noti-tiktok-full-text` logic but in a landscape layout.)
+- **Mode A - Talking-head + motion graphics** (the default when the user brings a single clip of someone speaking): the face video runs full-frame in the background, animated text + karaoke captions overlay on top, and a **camera move** shrinks the face into a PiP whenever the graphics take the stage. (`digizone-tiktok-vn` style, landscape frame.)
+- **Mode B - Full-text explainer** (when the user brings a transcript + slides/images/figures and there is NO face on screen): N text scenes + slide/chart scenes, every piece of text a real HTML element. (≈ the `digizone-tiktok-full-text` logic but in a landscape layout.)
 
 Ask the user if it is unclear. Both modes SHARE: branding, font fixes, transcription, **SFX (mandatory)**, render contract, environment.
 
@@ -95,7 +95,7 @@ mainTl.to("#face-wrapper",
 ⚠️ **3 mandatory rules:**
 1. **Animate the wrapper `<div>`, NEVER the `<video>`.** Animating width/height/top/left directly on a `<video>` → **frozen frame** (Render Contract). The wrapper is an ordinary div, so it is free to touch; a scale transform on the video is fine.
 2. CSS: the wrapper gets `overflow:hidden; transform-origin:0 0`; the video inside gets `height:100%; width:auto; left:50%; transform:translateX(-50%)`. A 16:9 source into a 16:9 frame scales cleanly with no distortion. (If the source is vertical/square, `overflow:hidden` crops it back to 16:9.)
-3. The `.pip` class only turns on while shrunk, adding **rounded corners + drop shadow + Noti blue glow** (with NO effect on the full-frame state):
+3. The `.pip` class only turns on while shrunk, adding **rounded corners + drop shadow + brand blue glow** (with NO effect on the full-frame state):
 ```css
 #face-wrapper { position:absolute; top:0; left:0; width:1920px; height:1080px;
   overflow:hidden; transform-origin:0 0; z-index:0; background:#000; }
@@ -104,14 +104,14 @@ mainTl.to("#face-wrapper",
 #face-wrapper.pip { z-index:10; border-radius:24px;
   box-shadow: 0 30px 80px rgba(0,0,0,0.55),
               0 0 0 1px rgba(255,255,255,0.06) inset,
-              0 0 50px rgba(0,140,255,0.30); }   /* Noti BLUE glow, not orange */
+              0 0 50px rgba(0,140,255,0.30); }   /* brand BLUE glow, not orange */
 ```
 - **z-index toggle**: beats 1..n overlay on top of the face (face z-index = 0); only when it goes into PiP do you raise it to `z-index:10` so the face window floats above the scene.
 - **A light push-in** (to build energy) = scaling the wrapper 1.0→1.03 extremely slowly; still safe because it is a transform on a div.
 
 ---
 
-## 🔀 SCENE TRANSITIONS (GSAP, from noti-tiktok-vn)
+## 🔀 SCENE TRANSITIONS (GSAP, from digizone-tiktok-vn)
 > When the edit prompt has a PHONG CÁCH DỰNG (video style) section, its motion spec overrides these transition/effect rules.
 
 No hard cuts. Every beat has **its own GSAP timeline** (`paused`, registered on `window.__timelines["<id>"]`). Text enters and leaves via tweens:
@@ -124,7 +124,7 @@ No hard cuts. Every beat has **its own GSAP timeline** (`paused`, registered on 
 
 ---
 
-## 🎨 STYLE (Noti.vn / GĐT) - KEEP the branding from noti-tiktok-vn
+## 🎨 STYLE (Digizone / GĐT) - KEEP the branding from digizone-tiktok-vn
 - Dark background `#0A0E1A → #0F1629` (gradient) + light grain + 1–2 blue blobs (`#0061ff`,`#00c2ff`) at blur 120px drifting slowly in parallax + vignette.
 - Accent gradient on heading text: `linear-gradient(100deg, #0061ff, #00c2ff)` via `background-clip:text`.
 - Glassmorphism (edge drawn by box-shadow, NOT a hard 1px border):
@@ -133,12 +133,12 @@ No hard cuts. Every beat has **its own GSAP timeline** (`paused`, registered on 
 - Type: headings weight 800, subheads 600, body 400. Letter-spacing `-0.03em` on large headings.
 - Glow on emphasized text: `filter: drop-shadow(0 0 26px rgba(0,140,255,0.4))` (drop-shadow for gradient text - NOT text-shadow, because the glyphs are transparent).
 - Karaoke caption (Mode A): chunks of 4–7 words, the word being spoken highlighted `#19c8ff` + scale 1.13. Place it in the lower third (`bottom: ~120px`), NOT flush with the bottom.
-- ⚠️ Glow/accents use **Noti BLUE** (`#0061ff`/`#00c2ff`/`#19c8ff`), NOT the Claude orange - this is the thing to fix whenever you borrow overlay code from another project.
+- ⚠️ Glow/accents use **brand BLUE** (`#0061ff`/`#00c2ff`/`#19c8ff`), NOT the Claude orange - this is the thing to fix whenever you borrow overlay code from another project.
 - Never add your own corner logo/watermark - the Remotion assembly layer stamps the Style Design logo automatically when the style has one (adding your own means two logos stacked). Brand logos mentioned in the script come from `assets/brand-logos/` (see CLAUDE.md §5.5).
 
 ---
 
-## ⚠️ VIETNAMESE FONT - MANDATORY (same as noti-tiktok-vn)
+## ⚠️ VIETNAMESE FONT - MANDATORY (same as digizone-tiktok-vn)
 1. A font with full VN glyph coverage: **"Be Vietnam Pro"** (preferred) or "Inter" vietnamese subset. NEVER let it fall back to a headless Chromium system font (missing diacritics → tofu).
 2. Embed via Google Fonts vietnamese subset, `display=block` (the HyperFrames renderer fetches + caches it and injects a deterministic @font-face on its own):
    ```html
@@ -194,7 +194,7 @@ Landscape is wide → prefer horizontal layouts (unlike TikTok's vertical stack)
 
 ---
 
-## 🔊 SOUND EFFECT (MANDATORY - from noti-tiktok-full-text)
+## 🔊 SOUND EFFECT (MANDATORY - from digizone-tiktok-full-text)
 Every video gets SFX punctuating the beats (figures, reveals, scene changes/camera moves, punchlines, CTA). Shared library: `assets/sound-effects/` (from inside a project: `../../assets/sound-effects/`). The recommended set = the entries tagged `hay-dung` in `assets/sound-effects/library.json`. Skip any entry whose file is not on disk - library.json still lists a few files that are not shipped with the repo.
 
 ### Picking SFX yourself (by content + timestamp)
@@ -248,7 +248,7 @@ YouTube allows more length than TikTok, but still cut the fillers. If you need t
 3. **Storyboard**: cut the fillers, split into beats (1 idea per beat), set data-start/duration, mark the camera move beats (FULL→PIP) if Mode A. **Present the storyboard to the user for approval** before writing code.
 4. **Pick the SFX** (mandatory): scan the accent points by timestamp → map files from `assets/sound-effects/` (prefer the `hay-dung` tag in `library.json`) → copy into `assets/sfx/` → **present the SFX table to the user for approval**.
 5. **Verify the font** with the test string (1920×1080 screenshot) BEFORE building a lot.
-6. **Build**: follow the master + beats skeleton in the ARCHITECTURE section, apply the Noti.vn branding. One file per scene, one `paused` GSAP timeline each, padded to the full slot.
+6. **Build**: follow the master + beats skeleton in the ARCHITECTURE section, apply the Digizone branding. One file per scene, one `paused` GSAP timeline each, padded to the full slot.
 7. `npx hyperframes lint` → 0 errors (the self-selector/google-fonts/font-face/video_nested warnings are benign, ignore them).
 8. **Render a draft** → extract a frame per scene + **zoom 3× to check the Vietnamese diacritics** + check the camera move/PiP lands on its beat + the caption boundaries + the YouTube safe zone. `Read` every PNG. Listen back that the SFX lands right and never buries the voice. Fix → render again.
 9. User approves → **render final** with `--quality standard`.

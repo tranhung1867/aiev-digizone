@@ -83,7 +83,7 @@ const demoPoster: PosterProps = posterSchema.parse({
     cta: "Dùng thử miễn phí",
     showLogo: true,
   },
-  design: { brandName: "Noti.vn" },
+  design: { brandName: "Digizone Việt Nam" },
 });
 
 /**
@@ -113,7 +113,7 @@ const demoThumbnail: ThumbnailProps = thumbnailSchema.parse({
   background: null,
   frame: null,
   title: "Video này Edit bằng AI",
-  design: { brandName: "Noti.vn" },
+  design: { brandName: "Digizone Việt Nam" },
 });
 
 /** Still 1 frame — width/height suy từ props.aspect (giống Poster). */

@@ -137,8 +137,23 @@ if (-not (Test-Path (Join-Path $root "node_modules")) -or $missingTools) {
     } else {
         Write-Step "Lần chạy đầu tiên - đang cài dependencies (vài phút)..."
     }
-    npm install --include=dev --no-audit --no-fund
+    # --ignore-scripts: better-sqlite3 13 đã kèm bản dựng sẵn win32-x64 nhưng
+    # npm vẫn tự chạy `node-gyp rebuild`, và node-gyp đòi Visual Studio TRƯỚC
+    # khi kịp thấy là không cần biên dịch -> máy không có VS cài thất bại (đã
+    # gặp thật). npm cũ (11.6) cũng không hiểu strict-allow-scripts trong
+    # .npmrc nên chạy mọi script. Vì vậy chặn hết, rồi chỉ chạy lại đúng
+    # script đã duyệt (esbuild).
+    npm install --include=dev --no-audit --no-fund --ignore-scripts
     if ($LASTEXITCODE -ne 0) { Write-Err "npm install thất bại - xem log phía trên."; exit 1 }
+    npm rebuild esbuild
+    if ($LASTEXITCODE -ne 0) { Write-Err "Cài esbuild thất bại - xem log phía trên."; exit 1 }
+    # Nền tảng không có bản dựng sẵn thì mới biên dịch better-sqlite3 từ nguồn.
+    node -e "require(require.resolve('better-sqlite3',{paths:[process.argv[1]]}))" $root 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Step "better-sqlite3 không có bản dựng sẵn cho máy này - đang biên dịch..."
+        npm rebuild better-sqlite3
+        if ($LASTEXITCODE -ne 0) { Write-Err "Biên dịch better-sqlite3 thất bại - cần Visual Studio Build Tools (Desktop development with C++)."; exit 1 }
+    }
     Write-Ok "Đã cài dependencies."
 }
 

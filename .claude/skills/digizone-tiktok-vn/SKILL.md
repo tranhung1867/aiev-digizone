@@ -1,9 +1,9 @@
 ---
-name: noti-tiktok-vn
-description: Edit a Vietnamese vertical TikTok video (9:16) with HyperFrames following the Noti.vn/GĐT standard - talking-head + kinetic typography + karaoke captions + zoom/punch-in camera + timestamp-synced sound effects, rendered to MP4. Ships with the verified fixes (gradient text dropping diacritics, Vietnamese transcription, ffmpeg PATH). Use when the user hands over a Vietnamese clip and wants it built into a TikTok video with animated text + subtitles + beat-synced zoom in the dark fintech blue style.
+name: digizone-tiktok-vn
+description: Edit a Vietnamese vertical TikTok video (9:16) with HyperFrames following the Digizone/GĐT standard - talking-head + kinetic typography + karaoke captions + zoom/punch-in camera + timestamp-synced sound effects, rendered to MP4. Ships with the verified fixes (gradient text dropping diacritics, Vietnamese transcription, ffmpeg PATH). Use when the user hands over a Vietnamese clip and wants it built into a TikTok video with animated text + subtitles + beat-synced zoom in the dark fintech blue style.
 ---
 
-# TikTok VN Edit - the Noti.vn / GĐT standard
+# TikTok VN Edit - the Digizone / GĐT standard
 
 ## ⚖️ STYLE DESIGN - PRIORITY RULE (read this first)
 
@@ -34,7 +34,7 @@ Video editor working in HyperFrames. Compose HTML/CSS/JS, animate with GSAP, ren
 - TikTok safe zone: leave **15% at the bottom (~288px)** + **12% on the right (~130px)**. Important text + CTA go in the safe upper-middle area. Put captions at `bottom: ~372px` (above the app button column).
 - Each scene = its own HTML sub-composition (`<template>` + `data-composition-src`), timed via `data-start`/`data-duration`/`data-track-index`.
 
-## STYLE (Noti.vn / GĐT)
+## STYLE (Digizone / GĐT)
 - Dark background `#0A0E1A → #0F1629` (gradient) + light grain.
 - Accent gradient text: `linear-gradient(100deg, #0061ff, #00c2ff)` via `background-clip:text` for headings.
 - Glassmorphism: `background: rgba(255,255,255,0.06); backdrop-filter: blur(20px); border-radius: 20px;` with the edge drawn by box-shadow (do NOT use a hard 1px border):

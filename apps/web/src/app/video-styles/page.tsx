@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { CardGridSkeleton } from "@/components/Skeleton";
 import { Toolbar } from "@/components/Toolbar";
+import { VideoStyleSample } from "@/components/VideoStyleSample";
 import { formatRelative } from "@/lib/format";
 import { useEvents } from "@/lib/useEvents";
 import { useT } from "@/lib/i18n";
@@ -250,6 +251,9 @@ export default function VideoStylesPage() {
                 className="cursor-pointer"
               >
                 <Panel className="h-full transition-colors duration-150 hover:border-[var(--primary)]">
+                  <div className="flex h-full gap-3">
+                  <VideoStyleSample styleId={s.id} name={s.name} className="w-20" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className="flex items-center"
@@ -300,6 +304,8 @@ export default function VideoStylesPage() {
                     <span className="ml-auto shrink-0">
                       {formatRelative(s.updatedAt)}
                     </span>
+                  </div>
+                  </div>
                   </div>
                 </Panel>
               </div>

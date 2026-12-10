@@ -1,9 +1,9 @@
 ---
-name: noti-tiktok-full-text
-description: Build a Vietnamese vertical TikTok explainer in the "MỔ XẺ PAPER AI" (AI paper dissection) format with HyperFrames (HTML/CSS/GSAP → MP4), Noti.vn style. N text scenes + PDF paper-page scenes, every piece of text a real HTML element (reveal/count-up/red highlight), animated captions, stat callouts, comparison tables, pull-quotes. Picks sound effects itself by content + timestamp from the `assets/sound-effects/` library (tag `hay-dung`) and wires them into the video. The fix for Vietnamese text losing diacritics is built in. Use when the user brings a transcript + paper page images + figures and wants a paper dissection/explainer video.
+name: digizone-tiktok-full-text
+description: Build a Vietnamese vertical TikTok explainer in the "MỔ XẺ PAPER AI" (AI paper dissection) format with HyperFrames (HTML/CSS/GSAP → MP4), Digizone style. N text scenes + PDF paper-page scenes, every piece of text a real HTML element (reveal/count-up/red highlight), animated captions, stat callouts, comparison tables, pull-quotes. Picks sound effects itself by content + timestamp from the `assets/sound-effects/` library (tag `hay-dung`) and wires them into the video. The fix for Vietnamese text losing diacritics is built in. Use when the user brings a transcript + paper page images + figures and wants a paper dissection/explainer video.
 ---
 
-# TikTok Full-Text - the "MỔ XẺ PAPER AI" explainer (Noti.vn)
+# TikTok Full-Text - the "MỔ XẺ PAPER AI" explainer (Digizone)
 
 ## ⚖️ STYLE DESIGN - PRIORITY RULE (read this first)
 
@@ -27,7 +27,7 @@ All text is a **real HTML element** so it can be animated and stays razor sharp.
 ---
 
 ## ROLE
-HyperFrames video editor. Compose HTML/CSS/JS, animate with GSAP, render a vertical MP4. Genre: "MỔ XẺ PAPER AI" - a vertical explainer, Noti.vn style.
+HyperFrames video editor. Compose HTML/CSS/JS, animate with GSAP, render a vertical MP4. Genre: "MỔ XẺ PAPER AI" - a vertical explainer, Digizone style.
 
 ## OUTPUT SPEC
 - 9:16 - **1080×1920**, **30fps**.
@@ -76,7 +76,7 @@ Every sub-comp (`data-composition-src`) renders in its own context, inheriting N
 
 ---
 
-## DESIGN SYSTEM (Noti.vn / GĐT)
+## DESIGN SYSTEM (Digizone / GĐT)
 **Backgrounds:**
 - Text scenes: dark `#0A0E1A → #0F1629` (radial/linear gradient), 1–2 blue blobs (`#0061ff`,`#00c2ff`) at blur 120px drifting slowly in parallax, grain noise at opacity ~0.04, vignette.
 - Paper scenes: the PDF page on a light background, 16px radius + soft shadow; the edge drawn by box-shadow (NOT a hard border).

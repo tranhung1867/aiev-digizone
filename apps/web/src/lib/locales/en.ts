@@ -528,7 +528,7 @@ export const en: Record<string, string> = {
   "brief.source-placeholder": "e.g. A talking-head clip of me covering 3 ad-campaign mistakes, ~90 seconds, shot vertical",
   "brief.notes-label": "Edit request (prompt)",
   "brief.notes-hint": "The main content sent to the AI - describe how you want the video edited.",
-  "brief.notes-placeholder": "e.g. Edit in the Noti TikTok style - kinetic text on key points, karaoke subtitles, keep it professional, insert b-roll when the product is mentioned…",
+  "brief.notes-placeholder": "e.g. Edit in the Digizone TikTok style - kinetic text on key points, karaoke subtitles, keep it professional, insert b-roll when the product is mentioned…",
   "brief.use-prompt-aria": "Use a prompt template",
   "brief.use-prompt": "Use a prompt template…",
   "brief.no-prompts": "No prompt templates yet",
@@ -876,7 +876,7 @@ export const en: Record<string, string> = {
   "stylesPage.delete-n": "Delete {n} styles",
   "stylesPage.create-error": "Could not create the style.",
   "stylesPage.name-label": "Style name",
-  "stylesPage.name-placeholder": "e.g. Noti.vn dark fintech",
+  "stylesPage.name-placeholder": "e.g. Digizone dark fintech",
   "stylesPage.clone-from": "Copy from",
   "stylesPage.blank": "Blank",
   "stylesPage.clone-hint": "Pick an existing style to copy all of its colors, fonts, logo, tone and guidelines.",
@@ -980,7 +980,7 @@ export const en: Record<string, string> = {
   "prompts.editor-subtitle": "Templates can be dropped into the Edit request field of a project's brief.",
   "prompts.save-error": "Could not save the prompt template.",
   "prompts.name-label": "Template name",
-  "prompts.name-placeholder": "e.g. Noti TikTok - professional, gentle sound",
+  "prompts.name-placeholder": "e.g. Digizone TikTok - professional, gentle sound",
   "prompts.content-label": "Prompt content",
   "prompts.content-placeholder": "Describe in detail how you want the AI to edit - style, cut pacing, kinetic text, sound effects…",
   "prompts.load-error": "Could not load the prompt template list.",
@@ -2172,6 +2172,10 @@ export const en: Record<string, string> = {
   "vstyle.missing":
     "The saved style is no longer in the list - pick another one.",
   "vstyle.loose-badge": "own palette",
+  "vstyle.sample.title": "Sample image",
+  "vstyle.sample.none": "No sample yet",
+  "vstyle.sample.hint":
+    "A still showing the material, same subject for every style so they compare easily. See the motion description for movement.",
   "vstyle.vs-style-design":
     "The style decides MATERIAL and MOTION; Style Design still decides COLOUR and FONT. A style marked \"own palette\" has a signature palette of its own, so images will not follow the brand colours closely - text and graphics still will.",
 

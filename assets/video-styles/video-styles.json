@@ -499,6 +499,46 @@
       "motion": "Rất CHẬM và ít: ảnh mờ dần lên, phóng cực nhẹ. Chữ serif lớn chạy giãn chữ, kèm dòng sans nhỏ. Bố cục lệch, chừa nhiều khoảng trắng. Chuyển cảnh mờ chồng dài, không hiệu ứng thừa.",
       "createdAt": "2026-10-29T07:03:47.284Z",
       "updatedAt": "2026-10-29T07:03:47.284Z"
+    },
+    {
+      "id": "tin-phap-luat",
+      "name": "Tin pháp luật TikTok (gói tổng hợp)",
+      "art": "Serious Vietnamese legal-news explainer visuals: cinematic deep navy-blue atmosphere with softly blurred courtroom details (scales of justice, wooden gavel, stacked law books, stone columns), floating warm-gold dust particles and bokeh, clean gold-outline line icons, alternating with cold desaturated documentary photography (cork evidence board with pinned papers and red string, empty corridors, silhouettes seen from behind), dramatic low-key lighting, restrained and credible newsroom tone.",
+      "avoid": "no cartoon, no cute mascots, no gore or blood, no identifiable faces of victims or minors, no real government seals or emblems, no garbled text inside the image, no bright cheerful pastel colours",
+      "palette": "loose",
+      "motion": "Một video là một BẢN TIN có cấu trúc cố định, xen 4 loại màn: (1) MÀN BÌA 2 giây đầu chia đôi dọc: nửa trên ảnh/clip vụ việc kèm vòng tròn chèn cận cảnh viền trắng và tít ngắn chữ đậm co hẹp màu vàng viền đen; nửa dưới khối màu nhấn đặc, logo tròn đè lên đường chia, nhãn ngày đăng, tít 3–4 dòng chữ serif in hoa màu tối. (2) MÀN CLIP HIỆN TRƯỜNG: nền gradient xanh đậm, clip 16:9 đặt giữa, mặt người bị hại/trẻ em làm mờ. (3) MÀN GIẢI THÍCH đồ họa: bảng hồ sơ nền đen kẻ ô với các ô nét đứt đánh số 01/02/03 (camera trượt từ ô này sang ô kia), hoặc màn điều luật navy–vàng chữ hiện từng từ, hoặc thẻ số liệu số đếm tăng. (4) MÀN CĂN CỨ: ảnh chụp văn bản luật/thông báo cơ quan chức năng, đoạn quan trọng tô vàng, nhãn đỏ “Điều X Bộ luật Y” bật ra trên phụ đề. Lớp cố định suốt video: thanh thương hiệu trên cùng bên trái + nhãn “TƯ LIỆU MINH HỌA” bên phải, dòng miễn trừ chữ nghiêng vàng ở đáy. Phụ đề là CẢ CÂU trong hộp đen chữ trắng đậm, đổi theo câu, không karaoke. Chuyển cảnh cắt thẳng hoặc trượt có motion blur, không fade dài, không hiệu ứng vui nhộn. Kết bằng màn outro khối màu nhấn: logo, khẩu hiệu, ghi công Nội dung/Dựng hình/Giọng đọc.",
+      "createdAt": "2026-12-09T12:35:00.000Z",
+      "updatedAt": "2026-12-09T12:35:00.000Z"
+    },
+    {
+      "id": "ho-so-vu-viec",
+      "name": "Hồ sơ vụ việc (bảng điều tra)",
+      "art": "Investigative case-file explainer on a dark charcoal chalkboard with a faint square grid and soft vignette: simple white monoline pictogram icons (people, house, factory, phone, handcuffs), dashed rounded-rectangle panels connected by arrows like an evidence board, plus cold desaturated documentary inserts of a cork board with pinned photos, torn notes and red string; one acid-lime accent for the victim or key fact and one alarm-red accent for the offending act.",
+      "avoid": "no gore, no identifiable faces of victims or minors, no cartoon characters, no cheerful colours, no glossy 3D, no close-up weapons",
+      "palette": "loose",
+      "motion": "Toàn bộ các ô thông tin nằm sẵn trên một tấm bảng LỚN; camera TRƯỢT/PAN từ ô này sang ô kia có motion blur nhẹ, ô đã qua tối và mờ đi chứ không biến mất. Mỗi ô có huy hiệu số + nhãn chữ hoa (“01 BỐI CẢNH”, “02 HOÀN CẢNH”, “03 DIỄN BIẾN”, “04 HÀNH VI”), viền nét đứt tự vẽ dần, icon nét trắng hiện đúng lúc lời đọc nhắc tới, từ khóa đổi sang màu nhấn lime (nạn nhân/sự thật) hoặc đỏ (hành vi vi phạm). Mũi tên nối ô chạy nét. Xen cảnh tư liệu lạnh màu (bảng ghim, chỉ đỏ) phóng rất chậm. Phụ đề cả câu trong hộp đen, không karaoke.",
+      "createdAt": "2026-12-09T12:35:00.000Z",
+      "updatedAt": "2026-12-09T12:35:00.000Z"
+    },
+    {
+      "id": "dieu-luat-navy-vang",
+      "name": "Giải thích điều luật (navy – vàng)",
+      "art": "Cinematic legal explainer: deep navy-blue night atmosphere, softly blurred courtroom details in the background (scales of justice, wooden gavel, stacked leather law books, columns), floating warm-gold dust particles and bokeh, clean gold-outline line icons (courthouse, certificate, stamp, document), a semi-realistic 3D hardcover law book with gold foil lettering, dramatic warm rim lighting, premium and authoritative.",
+      "avoid": "no cartoon, no bright daylight, no pastel, no readable fake text in the image, no real state emblems or seals, no recognisable real people",
+      "palette": "loose",
+      "motion": "Nền navy tối có hạt bụi vàng trôi chậm và ảnh pháp đình mờ sâu, Ken Burns rất chậm. Mở mỗi ý bằng huy hiệu viên thuốc nền vàng chữ đậm tối màu (“QUY ĐỊNH HIỆN HÀNH”, “CẦN NHẤN MẠNH”, “ĐỒNG THỜI”) bật xuống ngay dưới thanh thương hiệu. Câu chính chữ trắng đậm hiện TỪNG TỪ theo giọng đọc, từ khóa đổi vàng kèm gạch chân chạy nét. Thẻ “ĐIỀU xxx” viền vàng trượt ra từ cuốn sách luật 3D. Con dấu đỏ (“HỦY”, “BÃI BỎ”, “CẤM”) đóng xuống có rung nhẹ và bụi bắn. Dòng trích nguồn chữ hoa nhỏ màu vàng ở đáy (vd “ĐIỀU 10 LUẬT HÔN NHÂN VÀ GIA ĐÌNH 2014”). Không phụ đề hộp đen ở màn này vì chữ chính đã là lời đọc.",
+      "createdAt": "2026-12-09T12:35:00.000Z",
+      "updatedAt": "2026-12-09T12:35:00.000Z"
+    },
+    {
+      "id": "bang-so-lieu-den-vang",
+      "name": "Bảng số liệu đen – vàng (tin thị trường)",
+      "art": "Premium dark financial-news scene: near-black background with a subtle warm radial glow, thin gold hairline borders, dark glass rounded cards, macro close-ups of gold bars, coins or jewellery with shallow depth of field and crisp golden highlights, luxurious but restrained news look.",
+      "avoid": "no cluttered charts, no neon, no cartoon coins, no fake banknotes, no 3D chart effects, no garbled numbers",
+      "palette": "loose",
+      "motion": "Xen kẽ 2 kiểu màn. (1) B-roll cận cảnh full màn, vật thể 3D cắt nền bay vào, con số khóa cỡ cực lớn chữ gradient vàng lướt qua có motion blur, phụ đề hộp đen. (2) Màn bảng số: nhãn viên thuốc viền vàng ở đỉnh, tiêu đề 2 dòng (dòng 2 màu vàng), các thẻ bo góc viền mảnh xếp dọc trượt vào lần lượt từ dưới, con số ĐẾM TĂNG tới giá trị cuối, nhãn ▼ giảm đỏ / ▲ tăng xanh; thẻ so sánh 2 cột (MUA VÀO sáng, BÁN RA tối hơn). Màn bảng số không có phụ đề, chữ trên thẻ thay lời đọc.",
+      "createdAt": "2026-12-09T12:35:00.000Z",
+      "updatedAt": "2026-12-09T12:35:00.000Z"
     }
   ],
   "removedBuiltins": []

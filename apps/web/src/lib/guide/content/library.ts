@@ -330,7 +330,7 @@ export const vi: Pick<GuideContent, Ids> = {
         heading: "Tạo prompt mẫu",
         steps: [
           "Bấm **Tạo prompt mẫu**.",
-          "Đặt **Tên prompt mẫu** dễ nhận ra, ví dụ “Noti TikTok - chuyên nghiệp, sound nhẹ nhàng”.",
+          "Đặt **Tên prompt mẫu** dễ nhận ra, ví dụ “Digizone TikTok - chuyên nghiệp, sound nhẹ nhàng”.",
           "Viết **Nội dung prompt** chi tiết như khi bạn dặn một người dựng phim.",
           "Bấm **Lưu**. Muốn bỏ ngang thì bấm **Danh sách** để quay lại.",
         ],
@@ -757,7 +757,7 @@ export const en: Pick<GuideContent, Ids> = {
         heading: "Create a template",
         steps: [
           "Click **Create prompt template**.",
-          "Give it a recognizable **Template name**, e.g. \"Noti TikTok - professional, gentle sound\".",
+          "Give it a recognizable **Template name**, e.g. \"Digizone TikTok - professional, gentle sound\".",
           "Write the **Prompt content** in as much detail as you would brief a human editor.",
           "Click **Save**. To leave without saving, click **List**.",
         ],
