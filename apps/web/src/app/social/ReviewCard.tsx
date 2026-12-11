@@ -19,7 +19,7 @@ import { PLATFORM_LABEL, TIKTOK_PRIVACY, errorText, toLocalInput } from "./share
 
 /** Một bài chờ duyệt: xem video, sửa nội dung, duyệt là đăng */
 function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectName: string; onDone: () => void }) {
-  const { t } = useT();
+  const { t, tf } = useT();
   const tk0 = post.options?.tiktok;
   const hasTiktok = post.targets.some((x) => x.platform === "tiktok");
   const hasYoutube = post.targets.some((x) => x.platform === "youtube");
@@ -44,6 +44,13 @@ function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectN
     (!hasYoutube || title.trim()) &&
     (!hasTiktok || (consent && (draft || privacy))) &&
     (mode === "now" || !!when);
+
+  const missing: string[] = [];
+  if (!caption.trim() && !title.trim()) missing.push(t("social.compose.need.caption"));
+  if (hasYoutube && !title.trim()) missing.push(t("social.compose.need.yt-title"));
+  if (hasTiktok && !draft && !privacy) missing.push(t("social.compose.need.tt-privacy"));
+  if (hasTiktok && !consent) missing.push(t("social.compose.need.tt-consent"));
+  if (mode === "schedule" && !when) missing.push(t("social.compose.need.time"));
 
   async function approve() {
     if (!canApprove) return;
@@ -169,6 +176,9 @@ function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectN
             {t("social.review.reject")}
           </Button>
         </div>
+        {!busy && missing.length > 0 && (
+          <p className="text-meta text-[var(--text-muted)]">{tf("social.compose.need", { items: missing.join(", ") })}</p>
+        )}
       </div>
     </li>
   );
