@@ -170,6 +170,16 @@ export function ComposeCard({
     (!hasYoutube || title.trim()) &&
     (mode === "now" || !!when);
 
+  // Nút mờ mà không nói vì sao thì người dùng tưởng app hỏng: liệt kê cái còn thiếu
+  const missing: string[] = [];
+  if (!projectId) missing.push(t("social.compose.need.project"));
+  if (accountIds.length === 0) missing.push(t("social.compose.need.account"));
+  if (!caption.trim() && !title.trim()) missing.push(t("social.compose.need.caption"));
+  if (hasYoutube && !title.trim()) missing.push(t("social.compose.need.yt-title"));
+  if (hasTiktok && !ttDraft && !ttPrivacy) missing.push(t("social.compose.need.tt-privacy"));
+  if (hasTiktok && !ttConsent) missing.push(t("social.compose.need.tt-consent"));
+  if (mode === "schedule" && !when) missing.push(t("social.compose.need.time"));
+
   return (
     <Card title={t("social.compose.title")}>
       <div className="flex flex-col gap-4">
@@ -350,6 +360,11 @@ export function ComposeCard({
                 ? t("social.compose.submit-schedule")
                 : t("social.compose.submit-now")}
           </Button>
+          {!busy && missing.length > 0 && (
+            <p className="mt-2 text-meta text-[var(--text-muted)]">
+              {tf("social.compose.need", { items: missing.join(", ") })}
+            </p>
+          )}
         </div>
       </div>
     </Card>

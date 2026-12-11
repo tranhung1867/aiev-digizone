@@ -25,7 +25,7 @@ import { HttpError, ensureDir, nowIso, toRepoRel } from "../util.js";
 const router = Router();
 
 const PLATFORMS = ["tiktok", "youtube", "facebook", "instagram"] as const;
-type Platform = (typeof PLATFORMS)[number];
+export type Platform = (typeof PLATFORMS)[number];
 
 /** Giới hạn title từng nền tảng - dùng cả trong prompt lẫn lúc validate output */
 const TITLE_MAX: Record<Platform, number> = { tiktok: 100, youtube: 70, facebook: 80, instagram: 80 };
@@ -356,38 +356,32 @@ router.post("/:id/subtitles", (req, res) => {
 router.get("/:id/publish", (req, res) => {
   const id = req.params.id;
   requireProject(id);
+  // File hỏng thì coi như chưa có - người dùng chỉ cần bấm soạn lại
+  res.json({ pack: readPublishPack(id) });
+});
+
+/** Gói xuất bản đã soạn (publish.json) - null khi chưa có hoặc file hỏng */
+export function readPublishPack(id: string): PublishPack | null {
   const file = publishJsonPathOf(id);
-  if (!fs.existsSync(file)) {
-    res.json({ pack: null });
-    return;
-  }
+  if (!fs.existsSync(file)) return null;
   try {
     const pack = JSON.parse(fs.readFileSync(file, "utf8")) as PublishPack;
     // File ghi dở/bị sửa tay có thể thiếu field cốt lõi - trả as-is là vỡ card trên web
-    if (
-      !pack ||
-      typeof pack !== "object" ||
-      typeof pack.transcriptRel !== "string" ||
-      !Array.isArray(pack.items)
-    ) {
-      res.json({ pack: null });
-      return;
+    if (!pack || typeof pack !== "object" || typeof pack.transcriptRel !== "string" || !Array.isArray(pack.items)) {
+      return null;
     }
-    res.json({ pack });
+    return pack;
   } catch {
-    // File hỏng thì coi như chưa có - người dùng chỉ cần bấm soạn lại
-    res.json({ pack: null });
+    return null;
   }
-});
+}
 
-// POST /api/projects/:id/publish { platforms? } → AI soạn metadata + sinh phụ đề
-// → 201 { pack }
-router.post("/:id/publish", async (req, res) => {
-  const id = req.params.id;
+/**
+ * AI soạn metadata cho các nền tảng + sinh phụ đề, ghi publish.json.
+ * Dùng chung cho route và cho luồng tự tạo bài chờ duyệt (social/autoplan.ts).
+ */
+export async function generatePublishPack(id: string, platforms: Platform[] = [...PLATFORMS]): Promise<PublishPack> {
   requireProject(id);
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  const platforms = parsePlatforms(body.platforms);
-
   const transcript = requireTranscript(id);
   const meta = readMeta(id);
   const brief = briefOf(meta);
@@ -444,7 +438,16 @@ router.post("/:id/publish", async (req, res) => {
     output: existsInRepo(id, normOutput(meta.output)),
   };
   fs.writeFileSync(publishJsonPathOf(id), JSON.stringify(pack, null, 2) + "\n", "utf8");
+  return pack;
+}
 
+// POST /api/projects/:id/publish { platforms? } → AI soạn metadata + sinh phụ đề
+// → 201 { pack }
+router.post("/:id/publish", async (req, res) => {
+  const id = req.params.id;
+  requireProject(id);
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const pack = await generatePublishPack(id, parsePlatforms(body.platforms));
   res.status(201).json({ pack });
 });
 

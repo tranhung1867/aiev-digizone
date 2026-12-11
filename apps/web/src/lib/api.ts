@@ -4554,6 +4554,7 @@ export const startEditorHandoff = (
 export type SocialPlatform = "tiktok" | "facebook" | "instagram" | "youtube";
 
 export type SocialPostStatus =
+  | "pending_review"
   | "uploading"
   | "scheduled"
   | "publishing"
@@ -4604,6 +4605,10 @@ export interface SocialPost {
   caption: string;
   hashtags: string[];
   targets: SocialTarget[];
+  options?: {
+    tiktok?: { privacyLevel: string; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; draft: boolean };
+    youtubeVisibility?: "public" | "unlisted" | "private";
+  };
   error: string | null;
   createdAt: string;
   updatedAt: string;
@@ -4850,3 +4855,38 @@ export const saveBouncerSettings = (s: Partial<BouncerSettings>) =>
   jsonBody<{ settings: BouncerSettings }>("/api/social/bouncer", "PUT", s);
 
 export const getBouncerLog = () => request<{ log: ModerationEntry[] }>("/api/social/bouncer/log");
+
+// ---- Kế hoạch đăng theo dự án + bài chờ duyệt
+
+export interface SocialPlan {
+  enabled: boolean;
+  accountIds: string[];
+  /** ISO; null = đăng ngay khi duyệt */
+  scheduledFor: string | null;
+  youtubeVisibility: "public" | "unlisted" | "private";
+  tiktok: { privacyLevel: string; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; draft: boolean };
+}
+
+export const getSocialPlan = (projectId: string) =>
+  request<{ plan: SocialPlan }>(`/api/social/plans/${encodeURIComponent(projectId)}`);
+
+export const saveSocialPlan = (projectId: string, plan: SocialPlan) =>
+  jsonBody<{ plan: SocialPlan }>(`/api/social/plans/${encodeURIComponent(projectId)}`, "PUT", plan);
+
+export const getSocialPending = (projectId?: string) =>
+  request<{ posts: SocialPost[] }>(`/api/social/pending${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ""}`);
+
+export interface ApproveSocialInput {
+  title: string;
+  caption: string;
+  hashtags: string[];
+  scheduledFor: string | null;
+  youtubeVisibility?: "public" | "unlisted" | "private";
+  tiktok?: { privacyLevel: string; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; draft: boolean; consent: boolean };
+}
+
+export const approveSocialPost = (id: string, input: ApproveSocialInput) =>
+  post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/approve`, input);
+
+export const rejectSocialPost = (id: string) =>
+  post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/reject`);

@@ -928,6 +928,21 @@ status: uploading | scheduled | publishing | published | partial | failed | canc
   lúc server khởi động lại bị đánh `failed`. Mỗi thay đổi phát SSE `social` `{ post }`.
 - `ZERNIO_BASE_URL` (tùy chọn) đổi địa chỉ API - dùng để chạy thử với máy chủ giả lập.
 
+## Mạng xã hội: kế hoạch đăng theo dự án + bài chờ duyệt
+
+Mỗi dự án có 1 kế hoạch đăng (bảng `social_plans` trong `data/social.sqlite`). Khi render Final
+xong (`jobs/assemble.ts`), nếu kế hoạch bật, server tự soạn caption (dùng `publish.json` có sẵn,
+chưa có thì gọi AI như `POST /api/projects/:id/publish`) và tạo bài trạng thái `pending_review`.
+Bài này CHƯA gửi Zernio, không tính vào giới hạn ngày. Render Final mới hơn sẽ hủy bài chờ cũ.
+
+| Method | Path | Mô tả |
+| --- | --- | --- |
+| GET | `/api/social/plans/:projectId` | `{ plan }` (mặc định `enabled: false`) |
+| PUT | `/api/social/plans/:projectId` | Body `{ enabled, accountIds[], scheduledFor (ISO) \| null, youtubeVisibility, tiktok }`. Bật mà không chọn kênh -> 400 `NO_ACCOUNTS` |
+| GET | `/api/social/pending?projectId=` | `{ posts }` bài chờ duyệt, mới nhất trước |
+| POST | `/api/social/posts/:id/approve` | Body `{ title?, caption, hashtags[], scheduledFor \| null, youtubeVisibility?, tiktok? }` -> 202 `{ post }`. Giờ đã qua hoặc còn < 5 phút thì đăng ngay. Kiểm tra giống `POST /posts` (`TIKTOK_CONSENT`, giới hạn ngày, tiêu đề YouTube). File output đã đổi -> 409 `OUTPUT_CHANGED` |
+| POST | `/api/social/posts/:id/reject` | Hủy bài chờ (trạng thái `cancelled`) |
+
 ## Mạng xã hội: báo cáo, tương tác, khách tiềm năng, bộ lọc bình luận (trang /social)
 
 Dữ liệu chung file `data/social.sqlite` (bảng `post_metrics`, `social_comments`, `leads`,

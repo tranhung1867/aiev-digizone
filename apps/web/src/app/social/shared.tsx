@@ -1,6 +1,6 @@
 "use client";
 
-import type { SocialPlatform, SocialPostStatus } from "@/lib/api";
+import type { SocialPlatform, SocialPostStatus, TiktokPrivacy } from "@/lib/api";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { useT } from "@/lib/i18n";
 
@@ -13,6 +13,7 @@ export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
 };
 
 const STATUS_TONE: Record<SocialPostStatus, BadgeTone> = {
+  pending_review: "running",
   uploading: "running",
   scheduled: "muted",
   publishing: "running",
@@ -59,3 +60,11 @@ export function sameDay(a: Date, b: Date): boolean {
 export function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
+
+/** Thứ tự hiển thị lựa chọn quyền xem TikTok - không có mặc định (luật UX của TikTok) */
+export const TIKTOK_PRIVACY: TiktokPrivacy[] = [
+  "PUBLIC_TO_EVERYONE",
+  "FOLLOWER_OF_CREATOR",
+  "MUTUAL_FOLLOW_FRIENDS",
+  "SELF_ONLY",
+];

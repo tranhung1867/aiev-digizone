@@ -29,6 +29,7 @@ import {
   updateLead,
 } from "../social/engagement.js";
 import { buildReport, reportCsv, toCsv } from "../social/reports.js";
+import { approvePending, getPlan, listPendingReview, rejectPending, savePlan } from "../social/autoplan.js";
 import { COMMENT_CATEGORIES, type CommentCategory } from "../social/classify.js";
 
 /**
@@ -264,6 +265,43 @@ router.put("/bouncer", (req, res) => {
 // GET /api/social/bouncer/log → nhật ký ẩn / bỏ ẩn / gắn cờ
 router.get("/bouncer/log", (_req, res) => {
   res.json({ log: moderationLog(300) });
+});
+
+// ------------------------------------------------ Kế hoạch đăng + bài chờ duyệt
+
+// GET/PUT /api/social/plans/:projectId → { plan }
+router.get("/plans/:projectId", (req, res) => {
+  res.json({ plan: getPlan(req.params.projectId) });
+});
+router.put("/plans/:projectId", (req, res) => {
+  res.json({ plan: savePlan(req.params.projectId, req.body) });
+});
+
+// GET /api/social/pending?projectId → { posts } (bài chờ duyệt, mới nhất trước)
+router.get("/pending", (req, res) => {
+  res.json({ posts: listPendingReview(q(req.query.projectId)) });
+});
+
+// POST /api/social/posts/:id/approve { title?, caption?, hashtags?, scheduledFor?, youtubeVisibility?, tiktok? }
+// → 202 { post } (bài thật đã tạo, đang tải lên)
+router.post("/posts/:id/approve", async (req, res) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const post = await approvePending(req.params.id, {
+    title: typeof b.title === "string" ? b.title : undefined,
+    caption: typeof b.caption === "string" ? b.caption : undefined,
+    hashtags: Array.isArray(b.hashtags) ? b.hashtags.map(String) : undefined,
+    scheduledFor: b.scheduledFor === null ? null : typeof b.scheduledFor === "string" ? b.scheduledFor : undefined,
+    youtubeVisibility: ["public", "unlisted", "private"].includes(String(b.youtubeVisibility))
+      ? (b.youtubeVisibility as "public" | "unlisted" | "private")
+      : undefined,
+    tiktok: b.tiktok && typeof b.tiktok === "object" ? (b.tiktok as Record<string, never>) : undefined,
+  });
+  res.status(202).json({ post });
+});
+
+// POST /api/social/posts/:id/reject → bỏ bài chờ duyệt (không đăng)
+router.post("/posts/:id/reject", (req, res) => {
+  res.json({ post: rejectPending(req.params.id) });
 });
 
 export default router;

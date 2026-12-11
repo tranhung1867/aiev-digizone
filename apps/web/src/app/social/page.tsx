@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getProjects,
   getSocialAccounts,
+  getSocialPending,
   getSocialPosts,
   getSocialStatus,
   type ProjectSummary,
@@ -23,6 +24,7 @@ import { ConnectCard } from "./ConnectCard";
 import { EngagementCard } from "./EngagementCard";
 import { LeadsCard } from "./LeadsCard";
 import { ReportCard } from "./ReportCard";
+import { ReviewCard } from "./ReviewCard";
 import { addDays, errorText, isInFlight, startOfWeek } from "./shared";
 
 /** Bài đang tải lên / đang đẩy lên nền tảng thì hỏi lại sau ngần này */
@@ -41,6 +43,7 @@ export default function SocialPage() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("calendar");
+  const [pending, setPending] = useState<SocialPost[]>([]);
   // ?project=<id> từ trang project → chọn sẵn project trong biểu mẫu
   const [initialProjectId, setInitialProjectId] = useState<string | null>(null);
 
@@ -97,6 +100,29 @@ export default function SocialPage() {
     loadPosts();
   }, [loadPosts]);
 
+  // Bài chờ duyệt (AIEV tự tạo sau khi render Final) - luôn hiện đầu trang
+  const loadPending = useCallback(async () => {
+    try {
+      setPending((await getSocialPending()).posts);
+    } catch {
+      setPending([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!status?.configured) return;
+    loadPending();
+    const timer = setInterval(loadPending, 30_000);
+    return () => clearInterval(timer);
+  }, [status?.configured, loadPending]);
+
+  // Mở bằng link #social-review → cuộn tới khu chờ duyệt khi nó đã hiện
+  useEffect(() => {
+    if (pending.length === 0 || window.location.hash !== "#social-review") return;
+    const timer = setTimeout(() => document.getElementById("social-review")?.scrollIntoView({ block: "start" }), 200);
+    return () => clearTimeout(timer);
+  }, [pending.length]);
+
   // Mở từ trang dự án → cuộn tới biểu mẫu (nó render sau khi tải trạng thái)
   useEffect(() => {
     if (!initialProjectId || !status?.configured || tab !== "calendar") return;
@@ -136,6 +162,14 @@ export default function SocialPage() {
 
       {status?.configured && (
         <>
+          <ReviewCard
+            posts={pending}
+            projects={projects}
+            onChanged={() => {
+              loadPending();
+              loadPosts();
+            }}
+          />
           <Segmented
             label={t("social.tabs")}
             value={tab}

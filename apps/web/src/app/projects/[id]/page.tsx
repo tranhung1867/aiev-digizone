@@ -1883,7 +1883,7 @@ export default function ProjectDetailPage() {
           />
 
           {/* Đăng / lên lịch mạng xã hội - chỉ hiện khi đã kết nối nhà cung cấp */}
-          <ProjectSocialCard projectId={projectId} hasOutput={project?.output != null} />
+          <ProjectSocialCard projectId={projectId} hasOutput={project?.output != null} finishMode={finishMode} />
         </WorkspaceColumn>
       </Workspace>
 
