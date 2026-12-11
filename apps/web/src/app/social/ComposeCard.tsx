@@ -19,14 +19,7 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { CheckboxField, Field } from "@/components/Field";
 import { Segmented } from "@/components/Segmented";
 import { useT } from "@/lib/i18n";
-import { PLATFORM_LABEL, errorText, toLocalInput } from "./shared";
-
-const TIKTOK_PRIVACY: TiktokPrivacy[] = [
-  "PUBLIC_TO_EVERYONE",
-  "FOLLOWER_OF_CREATOR",
-  "MUTUAL_FOLLOW_FRIENDS",
-  "SELF_ONLY",
-];
+import { PLATFORM_LABEL, errorText, toLocalInput, useTiktokPrivacyOptions } from "./shared";
 
 /** Thứ tự ưu tiên khi lấy caption từ Gói xuất bản cho nhóm nền tảng đã chọn */
 const PACK_PRIORITY: SocialPlatform[] = ["tiktok", "instagram", "facebook", "youtube"];
@@ -102,6 +95,12 @@ export function ComposeCard({
 
   const chosen = accounts.filter((a) => accountIds.includes(a.id));
   const hasTiktok = chosen.some((a) => a.platform === "tiktok");
+  const { options: ttOptions, onlyPublic } = useTiktokPrivacyOptions(
+    chosen.filter((a) => a.platform === "tiktok").map((a) => a.id),
+  );
+  useEffect(() => {
+    if (ttPrivacy && !ttOptions.includes(ttPrivacy)) setTtPrivacy("");
+  }, [ttOptions, ttPrivacy]);
   const hasYoutube = chosen.some((a) => a.platform === "youtube");
 
   function toggleAccount(id: string) {
@@ -328,13 +327,14 @@ export function ComposeCard({
                   >
                     {/* TikTok cấm chọn sẵn - người dùng phải tự chọn */}
                     <option value="">{t("social.tiktok.privacy-pick")}</option>
-                    {TIKTOK_PRIVACY.map((p) => (
+                    {ttOptions.map((p) => (
                       <option key={p} value={p}>
                         {t(`social.tiktok.privacy.${p}`)}
                       </option>
                     ))}
                   </select>
                 </Field>
+                {onlyPublic && <p className="text-meta text-[var(--text-muted)]">{t("social.tiktok.only-public")}</p>}
                 <div className="flex flex-wrap gap-4">
                   <CheckboxField id="tt-comment" label={t("social.tiktok.allow-comment")} checked={ttComment} onChange={setTtComment} />
                   <CheckboxField id="tt-duet" label={t("social.tiktok.allow-duet")} checked={ttDuet} onChange={setTtDuet} />

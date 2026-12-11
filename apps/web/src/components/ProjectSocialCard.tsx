@@ -11,6 +11,7 @@ import {
   type SocialAccount,
   type SocialPlan,
   type SocialPost,
+  type TiktokPrivacy,
 } from "@/lib/api";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
@@ -20,7 +21,7 @@ import { CheckboxField, Field } from "@/components/Field";
 import { LinkButton } from "@/components/LinkButton";
 import { Segmented } from "@/components/Segmented";
 import { useT } from "@/lib/i18n";
-import { PLATFORM_LABEL, SocialStatusBadge, TIKTOK_PRIVACY, errorText, toLocalInput } from "@/app/social/shared";
+import { PLATFORM_LABEL, SocialStatusBadge, errorText, toLocalInput, useTiktokPrivacyOptions } from "@/app/social/shared";
 
 /**
  * Đăng mạng xã hội từ trang dự án:
@@ -76,6 +77,17 @@ export function ProjectSocialCard({
       alive = false;
     };
   }, [projectId]);
+
+  const ttIds = accounts
+    .filter((a) => a.platform === "tiktok" && plan?.accountIds.includes(a.id))
+    .map((a) => a.id);
+  const { options: ttOptions, onlyPublic } = useTiktokPrivacyOptions(ttIds);
+  // Lựa chọn cũ không còn hợp lệ với tài khoản này (vd Business) → bỏ chọn để người dùng chọn lại
+  useEffect(() => {
+    if (plan?.tiktok.privacyLevel && !ttOptions.includes(plan.tiktok.privacyLevel as TiktokPrivacy)) {
+      setPlan((cur) => (cur ? { ...cur, tiktok: { ...cur.tiktok, privacyLevel: "" } } : cur));
+    }
+  }, [ttOptions, plan?.tiktok.privacyLevel]);
 
   if (!configured) return null;
 
@@ -198,12 +210,13 @@ export function ProjectSocialCard({
                       onChange={(e) => patch({ tiktok: { ...plan.tiktok, privacyLevel: e.target.value } })}
                     >
                       <option value="">{t("social.tiktok.privacy-pick")}</option>
-                      {TIKTOK_PRIVACY.map((p) => (
+                      {ttOptions.map((p) => (
                         <option key={p} value={p}>
                           {t(`social.tiktok.privacy.${p}`)}
                         </option>
                       ))}
                     </select>
+                    {onlyPublic && <p className="text-meta text-[var(--text-muted)]">{t("social.tiktok.only-public")}</p>}
                   </Field>
                 )}
                 {hasYoutube && (

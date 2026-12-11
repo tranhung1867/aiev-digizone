@@ -1,6 +1,7 @@
 "use client";
 
-import type { SocialPlatform, SocialPostStatus, TiktokPrivacy } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { getTiktokInfo, type SocialPlatform, type SocialPostStatus, type TiktokPrivacy } from "@/lib/api";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { useT } from "@/lib/i18n";
 
@@ -68,3 +69,34 @@ export const TIKTOK_PRIVACY: TiktokPrivacy[] = [
   "MUTUAL_FOLLOW_FRIENDS",
   "SELF_ONLY",
 ];
+
+/**
+ * Lựa chọn "Ai được xem" mà MỌI tài khoản TikTok đang chọn đều cho phép.
+ * Tài khoản Business chỉ có Công khai; hỏi không được thì trả đủ 4 lựa chọn.
+ * `onlyPublic` = chỉ còn Công khai (để giải thích cho người dùng).
+ */
+export function useTiktokPrivacyOptions(tiktokAccountIds: string[]): {
+  options: TiktokPrivacy[];
+  onlyPublic: boolean;
+} {
+  const key = [...tiktokAccountIds].sort().join(",");
+  const [allowed, setAllowed] = useState<TiktokPrivacy[] | null>(null);
+  useEffect(() => {
+    setAllowed(null);
+    const ids = key ? key.split(",") : [];
+    if (ids.length === 0) return;
+    let alive = true;
+    Promise.all(ids.map((id) => getTiktokInfo(id).then((r) => r.info.privacyLevels).catch(() => null)))
+      .then((lists) => {
+        if (!alive) return;
+        let out = [...TIKTOK_PRIVACY];
+        for (const l of lists) if (l && l.length) out = out.filter((p) => l.includes(p));
+        setAllowed(out.length ? out : [...TIKTOK_PRIVACY]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  const options = allowed ?? TIKTOK_PRIVACY;
+  return { options, onlyPublic: options.length === 1 && options[0] === "PUBLIC_TO_EVERYONE" };
+}

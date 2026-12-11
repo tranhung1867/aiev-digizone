@@ -937,6 +937,7 @@ Bài này CHƯA gửi Zernio, không tính vào giới hạn ngày. Render Final
 
 | Method | Path | Mô tả |
 | --- | --- | --- |
+| GET | `/api/social/accounts/:id/tiktok-info` | `{ info: { privacyLevels[], canPostMore, allowComment, allowDuet, allowStitch, maxVideoDurationSec } }` từ Zernio creator-info (cache 10 phút). Tài khoản Business chỉ có `PUBLIC_TO_EVERYONE`; đăng với quyền khác -> 400 `TIKTOK_PRIVACY_NOT_ALLOWED` |
 | GET | `/api/social/plans/:projectId` | `{ plan }` (mặc định `enabled: false`) |
 | PUT | `/api/social/plans/:projectId` | Body `{ enabled, accountIds[], scheduledFor (ISO) \| null, youtubeVisibility, tiktok }`. Bật mà không chọn kênh -> 400 `NO_ACCOUNTS` |
 | GET | `/api/social/pending?projectId=` | `{ posts }` bài chờ duyệt, mới nhất trước |
