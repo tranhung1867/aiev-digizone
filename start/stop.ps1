@@ -1,4 +1,4 @@
-﻿# AI Edit Video by noti.vn - dừng toàn bộ hệ thống (web 6868 + server 6869)
+﻿# AI Edit Video by Digizone Việt Nam - dừng toàn bộ hệ thống (web 6868 + server 6869)
 
 $ErrorActionPreference = "SilentlyContinue"
 $killed = 0

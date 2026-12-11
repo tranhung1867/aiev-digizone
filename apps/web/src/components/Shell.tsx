@@ -420,9 +420,9 @@ export function Shell({ children }: { children: ReactNode }) {
                 Logo người dùng tải lên ở Style Design đi đường khác hẳn
                 (assets/styles → /media), chỉ dùng đóng dấu lên video. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO_LIGHT} alt="noti.vn" className="logo-light h-7 w-auto" />
+            <img src={LOGO_LIGHT} alt="Digizone Việt Nam" className="logo-light h-7 w-auto" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO_DARK} alt="noti.vn" className="logo-dark h-7 w-auto" />
+            <img src={LOGO_DARK} alt="Digizone Việt Nam" className="logo-dark h-7 w-auto" />
           </Link>
 
           {/* Nút gấp/mở rail KHÔNG còn ở header: nó nằm dưới đáy chính cái rail

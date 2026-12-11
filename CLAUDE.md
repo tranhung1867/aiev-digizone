@@ -1,4 +1,4 @@
-# AI Edit Video by: noti.vn
+# AI Edit Video by: Digizone Việt Nam
 
 > Edit video tự động bằng AI — Claude điều khiển **HyperFrames** (dựng scene motion-graphics) và **Remotion** (lắp ráp timeline), giám sát qua **web dashboard** chạy ở port **6868**.
 
@@ -155,7 +155,7 @@ Cấm `text-[10px]`, `text-[11px]`, `text-[13px]`, `text-[15px]`, `text-base`, `
 - Font: **Inter** qua gói `@fontsource/inter` (import trong `layout.tsx`, đóng gói lúc build nên vẫn self-host, tuyệt đối không gọi CDN lúc chạy).
 - Icon: **100% SVG inline** (khuyến nghị bộ Lucide, stroke 1.5–2px). Tuyệt đối không icon font, không PNG icon, không emoji làm icon.
 - Sáng/tối chuyển được, **mặc định sáng**. Mọi màu khai báo bằng CSS custom properties — không hardcode hex trong component.
-- Metadata: title `AI Edit Video by: noti.vn`, description `Edit video tự động bằng AI`.
+- Metadata: title `AI Edit Video by: Digizone Việt Nam`, description `Edit video tự động bằng AI`.
 
 ### Design tokens (nguồn sự thật duy nhất)
 

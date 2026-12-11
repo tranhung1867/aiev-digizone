@@ -1,4 +1,4 @@
-﻿# AI Edit Video by noti.vn - script khởi động
+﻿# AI Edit Video by Digizone Việt Nam - script khởi động
 # Tự kiểm tra môi trường -> cài dependencies (lần đầu) -> chạy server + web -> mở http://localhost:6868
 
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ function Write-Ok($msg)    { Write-Host "  [OK] $msg" -ForegroundColor Green }
 function Write-Err($msg)   { Write-Host "  [LOI] $msg" -ForegroundColor Red }
 
 Write-Host ""
-Write-Host "  AI Edit Video by: noti.vn" -ForegroundColor White
+Write-Host "  AI Edit Video by: Digizone Việt Nam" -ForegroundColor White
 Write-Host "  ==========================" -ForegroundColor DarkGray
 
 # 1. Kiểm tra Node.js
