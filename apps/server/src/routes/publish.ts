@@ -24,11 +24,11 @@ import { HttpError, ensureDir, nowIso, toRepoRel } from "../util.js";
  */
 const router = Router();
 
-const PLATFORMS = ["tiktok", "youtube", "facebook"] as const;
+const PLATFORMS = ["tiktok", "youtube", "facebook", "instagram"] as const;
 type Platform = (typeof PLATFORMS)[number];
 
 /** Giới hạn title từng nền tảng - dùng cả trong prompt lẫn lúc validate output */
-const TITLE_MAX: Record<Platform, number> = { tiktok: 100, youtube: 70, facebook: 80 };
+const TITLE_MAX: Record<Platform, number> = { tiktok: 100, youtube: 70, facebook: 80, instagram: 80 };
 const HASHTAG_MAX = 10;
 /** Video dài hơn ngần này (giây) thì description YouTube cần danh sách chương */
 const CHAPTER_MIN_SEC = 180;
@@ -195,13 +195,30 @@ function buildPublishPrompt(input: {
         `- **youtube**: title tối đa ${TITLE_MAX.youtube} ký tự, rõ ràng, có từ khóa tìm kiếm; ` +
           `description có 2-4 câu tóm tắt nội dung.${chapters} 5-10 hashtag.`,
       );
-    } else {
+    } else if (p === "facebook") {
       lines.push(
         `- **facebook**: title tối đa ${TITLE_MAX.facebook} ký tự; description thân thiện 2-3 câu, ` +
           "giọng trò chuyện, khuyến khích bình luận; 3-5 hashtag.",
       );
+    } else {
+      lines.push(
+        `- **instagram**: title tối đa ${TITLE_MAX.instagram} ký tự (dùng làm câu mở đầu caption Reels); ` +
+          "description 1-3 câu, câu đầu là hook vì Instagram chỉ hiện ~125 ký tự trước nút Xem thêm; 3-5 hashtag.",
+      );
     }
   }
+  lines.push("");
+
+  lines.push("## Từ khóa tìm kiếm (SEO trên nền tảng)");
+  lines.push(
+    "- Chọn 1 từ khóa chính mà người xem thật sự gõ để tìm nội dung này (cụm 2-4 từ, tiếng Việt có dấu). " +
+      "Đặt từ khóa chính ở NỬA ĐẦU title và trong câu đầu của description - TikTok, YouTube và Instagram " +
+      "đều đọc chữ trong caption để xếp hạng tìm kiếm.",
+  );
+  lines.push(
+    "- Hashtag trộn 3 lớp: 1 hashtag thương hiệu (nếu Style Design có tên thương hiệu), 2-3 hashtag ngách " +
+      "đúng chủ đề, 1-2 hashtag phổ biến của lĩnh vực. Không dùng hashtag chung chung vô nghĩa như #fyp #viral.",
+  );
   lines.push("");
 
   lines.push("## Ràng buộc chung");
@@ -305,7 +322,7 @@ function parsePlatforms(raw: unknown): Platform[] {
     if (!out.includes(item as Platform)) out.push(item as Platform);
   }
   if (out.length === 0) {
-    throw new HttpError(400, "INVALID_PLATFORMS", "platforms rỗng - bỏ trống để lấy cả 3 nền tảng");
+    throw new HttpError(400, "INVALID_PLATFORMS", "platforms rỗng - bỏ trống để lấy tất cả nền tảng");
   }
   return out;
 }

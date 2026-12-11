@@ -36,6 +36,7 @@ const PLATFORM_LABEL: Record<PublishPlatform, string> = {
   tiktok: "TikTok",
   youtube: "YouTube",
   facebook: "Facebook",
+  instagram: "Instagram",
 };
 
 /** Một nền tảng: tên + tiêu đề + mô tả + hashtag, mỗi phần copy riêng. */

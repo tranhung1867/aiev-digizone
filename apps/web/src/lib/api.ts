@@ -2125,7 +2125,7 @@ export const runProjectQc = (
   );
 
 /** Nền tảng có metadata đăng bài trong gói xuất bản. */
-export type PublishPlatform = "tiktok" | "youtube" | "facebook";
+export type PublishPlatform = "tiktok" | "youtube" | "facebook" | "instagram";
 
 export interface PublishItem {
   platform: PublishPlatform;
@@ -4548,3 +4548,121 @@ export const startEditorHandoff = (
     /** Revision `ai-before` cho nút "Hoàn tác" - null = server không chụp được */
     beforeRev: string | null;
   }>(`${projectPath(projectId)}/editor/handoff`, body);
+
+// ============ Mạng xã hội (trang /social) ============
+
+export type SocialPlatform = "tiktok" | "facebook" | "instagram" | "youtube";
+
+export type SocialPostStatus =
+  | "uploading"
+  | "scheduled"
+  | "publishing"
+  | "published"
+  | "partial"
+  | "failed"
+  | "cancelled";
+
+export interface SocialStatus {
+  provider: "zernio";
+  configured: boolean;
+  maskedKey: string | null;
+  /** Số bài tối đa mỗi tài khoản mỗi ngày (giờ VN) */
+  dailyCap: number;
+}
+
+export interface SocialAccount {
+  id: string;
+  platform: SocialPlatform;
+  username: string;
+  displayName: string;
+  avatar: string | null;
+  profileUrl: string | null;
+  active: boolean;
+  needsReconnection: boolean;
+  followers: number | null;
+}
+
+export interface SocialTarget {
+  accountId: string;
+  platform: SocialPlatform;
+  label: string;
+  status: string;
+  url: string | null;
+  error: string | null;
+}
+
+export interface SocialPost {
+  id: string;
+  projectId: string;
+  outputRel: string;
+  provider: string;
+  remoteId: string | null;
+  status: SocialPostStatus;
+  /** ISO UTC; null = đăng ngay */
+  scheduledFor: string | null;
+  title: string;
+  caption: string;
+  hashtags: string[];
+  targets: SocialTarget[];
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TiktokPrivacy =
+  | "PUBLIC_TO_EVERYONE"
+  | "MUTUAL_FOLLOW_FRIENDS"
+  | "FOLLOWER_OF_CREATOR"
+  | "SELF_ONLY";
+
+export interface CreateSocialPostInput {
+  projectId: string;
+  accountIds: string[];
+  title: string;
+  caption: string;
+  hashtags: string[];
+  /** ISO; null = đăng ngay */
+  scheduledFor: string | null;
+  tiktok?: {
+    privacyLevel: TiktokPrivacy | "";
+    allowComment: boolean;
+    allowDuet: boolean;
+    allowStitch: boolean;
+    draft: boolean;
+    consent: boolean;
+  };
+  youtubeVisibility?: "public" | "unlisted" | "private";
+  allowDuplicate?: boolean;
+}
+
+export const getSocialStatus = () => request<SocialStatus>("/api/social/status");
+
+export const saveSocialKey = (key: string) =>
+  jsonBody<{ configured: boolean; maskedKey: string }>("/api/social/key", "PUT", { key });
+
+export const deleteSocialKey = () =>
+  request<void>("/api/social/key", { method: "DELETE" });
+
+export const getSocialAccounts = (refresh = false) =>
+  request<{ accounts: SocialAccount[] }>(`/api/social/accounts${refresh ? "?refresh=1" : ""}`);
+
+export const getSocialPosts = (q: { from?: string; to?: string; projectId?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (q.from) params.set("from", q.from);
+  if (q.to) params.set("to", q.to);
+  if (q.projectId) params.set("projectId", q.projectId);
+  const qs = params.toString();
+  return request<{ posts: SocialPost[] }>(`/api/social/posts${qs ? `?${qs}` : ""}`);
+};
+
+export const createSocialPost = (input: CreateSocialPostInput) =>
+  post<{ post: SocialPost }>("/api/social/posts", input);
+
+export const syncSocialPost = (id: string) =>
+  post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/sync`);
+
+export const retrySocialPost = (id: string) =>
+  post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/retry`);
+
+export const cancelSocialPost = (id: string) =>
+  post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/cancel`);

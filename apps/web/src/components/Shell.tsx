@@ -48,6 +48,7 @@ import {
   Scissors,
   ScrollText,
   Settings2,
+  Share2,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -143,6 +144,8 @@ const NAV = [
   // liệu và chuyển động của riêng từng video (xem CLAUDE.md mục 5.6).
   { href: "/video-styles", label: "nav.video-styles", icon: Shapes },
   { href: "/queue", label: "nav.queue", icon: ListVideo },
+  // Ngay dưới Render Queue: render xong thì bước tiếp theo là đăng lên mạng xã hội
+  { href: "/social", label: "nav.social", icon: Share2 },
   { href: "/assets", label: "nav.assets", icon: FolderOpen },
   { href: "/sfx", label: "nav.sfx", icon: AudioLines },
   { href: "/prompts", label: "nav.prompts", icon: ScrollText },
