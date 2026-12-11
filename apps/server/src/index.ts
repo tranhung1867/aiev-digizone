@@ -71,6 +71,8 @@ import tunnelRouter, { quickTunnelHostname } from "./routes/tunnel.js";
 import uploadSessionRouter from "./routes/uploadSession.js";
 import { GRADE_PRESETS } from "./color.js";
 import mediaRouter from "./routes/media.js";
+import socialRouter from "./routes/social.js";
+import { startSocialPoller } from "./social/service.js";
 
 ensureBaseDirs();
 // Job còn treo "running" từ lần chạy trước (server bị tắt giữa chừng) → failed
@@ -329,6 +331,8 @@ app.use("/api/update", updateRouter);
 app.use("/api/reveal", revealRouter);
 app.use("/api/tunnel", tunnelRouter);
 app.use("/api/upload-session", uploadSessionRouter);
+// Mạng xã hội: đăng ngay / lên lịch video final qua nhà cung cấp trung gian (Zernio)
+app.use("/api/social", socialRouter);
 
 // Danh sách preset màu - UI dùng làm nguồn nhãn duy nhất (đồng bộ với color.ts)
 app.get("/api/grade-presets", (_req: Request, res: Response) => {
@@ -398,6 +402,8 @@ const server = app.listen(SERVER_PORT, () => {
   console.log(`[server] Repo root: ${repoRoot}`);
   // Dò môi trường sẵn (~6s, chạy trong tiến trình con) để trang Cấu hình mở là có ngay
   warmDoctorCache();
+  // Theo dõi trạng thái bài đăng mạng xã hội (lịch nằm trên cloud nhà cung cấp)
+  startSocialPoller();
   // Phiên bị 'interrupted' do restart (autoResume bật) → tự chạy tiếp sau khi server ổn định
   setTimeout(() => {
     void autoResumeStartup();

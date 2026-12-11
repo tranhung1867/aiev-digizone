@@ -876,7 +876,7 @@ GET  /api/projects/:id/subtitles?format=srt|vtt  -> text/plain (attachment <id>.
 POST /api/projects/:id/subtitles                 -> 201 { srt, vtt, cues }
                                  ghi video-projects/<id>/publish/<id>.srt + .vtt
 GET  /api/projects/:id/publish                   -> { pack: PublishPack|null }
-POST /api/projects/:id/publish  { platforms?: ("tiktok"|"youtube"|"facebook")[] } -> 201 { pack }
+POST /api/projects/:id/publish  { platforms?: ("tiktok"|"youtube"|"facebook"|"instagram")[] } -> 201 { pack }
 
 PublishPack = { generatedAt, transcriptRel,
                 items: [{ platform, title, description, hashtags: string[] }],
@@ -886,6 +886,47 @@ Chia cue phụ đề: mỗi segment 1 cue; segment > 7s hoặc > 84 ký tự th�
 (tối đa 42 ký tự/dòng, 2 dòng/cue, cue tối thiểu 0.8s, không chồng cue kế tiếp).
 Metadata do Claude soạn một lượt (không tool) theo transcript + tone của Style Design, ràng buộc
 độ dài title theo từng nền tảng. Chưa có transcript -> 404 `NO_TRANSCRIPT`.
+
+## Mạng xã hội: đăng ngay / lên lịch video final (trang /social)
+
+Đăng qua nhà cung cấp trung gian **Zernio** (API v1, `https://zernio.com/api/v1`, client ở
+`apps/server/src/social/zernio.ts`). Lý do: TikTok chỉ cho đăng công khai qua API khi app đã qua
+audit, và audit từ chối công cụ nội bộ đăng lên tài khoản do chính đội mình quản lý. Zernio giữ
+lịch trên cloud nên tắt máy bài vẫn lên đúng giờ. Tài khoản TikTok/Facebook/Instagram/YouTube được
+kết nối trên trang Zernio; AIEV chỉ giữ `ZERNIO_API_KEY` trong `.env`.
+
+```
+GET    /api/social/status                  -> { provider, configured, maskedKey, dailyCap }
+PUT    /api/social/key      { key }         -> { configured, maskedKey }   (thử key với Zernio rồi mới ghi .env)
+DELETE /api/social/key                      -> 204
+GET    /api/social/accounts?refresh=1       -> { accounts: SocialAccount[] }   (cache 60s)
+GET    /api/social/posts?from&to&projectId  -> { posts: SocialPost[] }
+POST   /api/social/posts    CreatePost      -> 202 { post }   (tải video + tạo bài chạy nền)
+GET    /api/social/posts/:id                -> { post }
+POST   /api/social/posts/:id/sync           -> { post }   (hỏi lại Zernio ngay)
+POST   /api/social/posts/:id/retry          -> { post }   (chỉ bài failed/partial)
+POST   /api/social/posts/:id/cancel         -> { post }   (uploading/scheduled/failed)
+
+CreatePost = { projectId, accountIds: string[], title, caption, hashtags: string[],
+               scheduledFor: ISO|null (null = đăng ngay),
+               tiktok?: { privacyLevel, allowComment, allowDuet, allowStitch, draft, consent },
+               youtubeVisibility?: "public"|"unlisted"|"private", allowDuplicate?: boolean }
+SocialPost = { id, projectId, outputRel, provider, remoteId, status, scheduledFor, title, caption,
+               hashtags, targets: [{ accountId, platform, label, status, url, error }], error,
+               createdAt, updatedAt }
+status: uploading | scheduled | publishing | published | partial | failed | cancelled
+```
+- Dữ liệu ở file SQLite riêng `apps/server/data/social.sqlite` (không đụng app.sqlite).
+- Video lấy từ `meta.output` của project, cùng rào đường dẫn với Gói xuất bản (chỉ `outputs/` hoặc
+  thư mục project).
+- Rào an toàn: tối đa `SOCIAL_DAILY_CAP` bài/tài khoản/ngày giờ VN (mặc định 3) -> 409 `DAILY_CAP`;
+  cùng project lên cùng tài khoản lần hai -> 409 `DUPLICATE_POST` (gửi lại với `allowDuplicate`).
+- TikTok: người dùng phải tự chọn quyền xem và tick đồng ý (luật UX của TikTok Content Posting
+  API) -> thiếu thì 400 `TIKTOK_CONSENT` / `TIKTOK_PRIVACY`. `draft: true` = gửi vào hộp thư nháp.
+- Facebook đăng dạng Reel; YouTube khai báo `containsSyntheticMedia: true` (video do AI dựng).
+- Poller 2 phút/lần hỏi lại các bài `scheduled` sắp tới giờ và `publishing`; bài kẹt `uploading`
+  lúc server khởi động lại bị đánh `failed`. Mỗi thay đổi phát SSE `social` `{ post }`.
+- `ZERNIO_BASE_URL` (tùy chọn) đổi địa chỉ API - dùng để chạy thử với máy chủ giả lập.
 
 ## Auto-trim: cắt khoảng lặng + mỡ thừa của MỘT video project
 
