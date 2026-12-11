@@ -88,6 +88,18 @@ export function ComposeCard({
     };
   }, [projectId]);
 
+  // Mở từ trang dự án: tự điền tiêu đề / caption / hashtag từ Gói xuất bản một lần,
+  // chỉ khi các ô còn trống (không đè lên chữ người dùng đã gõ)
+  const [autoFilled, setAutoFilled] = useState(false);
+  useEffect(() => {
+    if (autoFilled || !pack || !initialProjectId || projectId !== initialProjectId) return;
+    if (title.trim() || caption.trim() || hashtags.trim()) return;
+    setAutoFilled(true);
+    fillFromPack();
+    // fillFromPack đọc state hiện tại - chỉ cần chạy lại khi pack về
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pack]);
+
   const chosen = accounts.filter((a) => accountIds.includes(a.id));
   const hasTiktok = chosen.some((a) => a.platform === "tiktok");
   const hasYoutube = chosen.some((a) => a.platform === "youtube");

@@ -129,6 +129,7 @@ import { ProjectAutoTrimCard } from "@/components/ProjectAutoTrimCard";
 import { ProjectClipsCard } from "@/components/ProjectClipsCard";
 import { ProjectReviewCard } from "@/components/ProjectReviewCard";
 import { ProjectPublishCard } from "@/components/ProjectPublishCard";
+import { ProjectSocialCard } from "@/components/ProjectSocialCard";
 import { ProjectQcCard } from "@/components/ProjectQcCard";
 import { styleDisplayName, useStyles } from "@/components/StyleSelect";
 import {
@@ -1880,6 +1881,9 @@ export default function ProjectDetailPage() {
             projectId={projectId}
             version={project?.updatedAt}
           />
+
+          {/* Đăng / lên lịch mạng xã hội - chỉ hiện khi đã kết nối nhà cung cấp */}
+          <ProjectSocialCard projectId={projectId} hasOutput={project?.output != null} />
         </WorkspaceColumn>
       </Workspace>
 

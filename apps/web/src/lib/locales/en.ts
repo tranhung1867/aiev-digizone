@@ -3603,4 +3603,8 @@ export const en: Record<string, string> = {
   "social.bouncer.actor.auto": "automatic",
   "social.bouncer.actor.user": "user",
   "social.bouncer.failed": "failed",
+  "social.project.title": "Social posting",
+  "social.project.post": "Post / Schedule",
+  "social.project.no-output": "Render the final video first, then you can post or schedule it.",
+  "social.project.none": "This video has not been posted or scheduled anywhere yet.",
 };

@@ -97,6 +97,16 @@ export default function SocialPage() {
     loadPosts();
   }, [loadPosts]);
 
+  // Mở từ trang dự án → cuộn tới biểu mẫu (nó render sau khi tải trạng thái)
+  useEffect(() => {
+    if (!initialProjectId || !status?.configured || tab !== "calendar") return;
+    const timer = setTimeout(
+      () => document.getElementById("social-compose")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [initialProjectId, status?.configured, tab]);
+
   // Còn bài đang chuyển động → hỏi lại định kỳ tới khi xong
   useEffect(() => {
     if (!posts.some((p) => isInFlight(p.status))) return;
@@ -150,7 +160,7 @@ export default function SocialPage() {
             onWeekChange={(d) => setWeekStart(startOfWeek(d))}
             onChanged={loadPosts}
           />
-          <div className="max-w-3xl">
+          <div id="social-compose" className="max-w-3xl scroll-mt-4">
             <ComposeCard
               projects={projects}
               accounts={accounts ?? []}
