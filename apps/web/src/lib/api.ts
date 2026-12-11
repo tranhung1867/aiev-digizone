@@ -924,6 +924,14 @@ async function ensureToken(): Promise<string | null> {
   return tokenPromise;
 }
 
+/**
+ * Token truy cập của dashboard này - để dựng link `?t=` mở dashboard từ xa
+ * qua Cloudflare Tunnel (điện thoại không lấy token tự động được).
+ */
+export function getDashboardToken(): Promise<string | null> {
+  return ensureToken();
+}
+
 /** Thêm `k=<token QR>` vào URL khi đang ở trang /m (mọi request phải mang token). */
 function withUploadToken(path: string): string {
   const k = uploadTokenFromUrl();
