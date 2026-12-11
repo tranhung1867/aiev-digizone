@@ -133,7 +133,7 @@ The handful of legitimate exceptions (a QR code needing a real white background,
 1. **Light is the default**, dark is opt-in. The toggle persists to `localStorage` and is applied via the `data-theme` attribute on `<html>`.
 2. **Icons are 100% inline SVG** - Lucide set, stroke 1.5-2px, `currentColor` so they inherit text color. No icon fonts, no PNGs, no emoji as functional icons (this includes emoji inside `<option>` labels).
 3. **Inter font** via the `@fontsource/inter` package, imported in `apps/web/src/app/layout.tsx` (weights 400/500/600/700). Bundled at build time, so self-hosted - never load fonts from a CDN at runtime.
-4. Fixed metadata: title `AI Edit Video by: noti.vn`, description `Edit video tự động bằng AI`, favicon from `public/brand/favicon.png`.
+4. Fixed metadata: title `AI Edit Video by: Digizone Việt Nam`, description `Edit video tự động bằng AI`, favicon from `public/brand/favicon.png`.
 
 ## 6. Brand assets
 
