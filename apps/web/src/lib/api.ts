@@ -4666,3 +4666,187 @@ export const retrySocialPost = (id: string) =>
 
 export const cancelSocialPost = (id: string) =>
   post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/cancel`);
+
+// ---- Mạng xã hội Pha 2-3: báo cáo, tương tác, khách tiềm năng, bộ lọc bình luận
+
+export interface SocialReportRow {
+  postId: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  platform: SocialPlatform;
+  account: string;
+  url: string | null;
+  publishedAt: string;
+  hour: number;
+  weekday: string;
+  styleId: string | null;
+  styleName: string | null;
+  durationSec: number | null;
+  views: number;
+  reach: number;
+  impressions: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  clicks: number;
+  follows: number;
+  engagementRate: number;
+  leads: number;
+  costUsd: number;
+  syncedAt: string | null;
+}
+
+export interface SocialGroupStat {
+  key: string;
+  label: string;
+  posts: number;
+  views: number;
+  avgViews: number;
+  avgEngagementRate: number;
+  leads: number;
+  costUsd: number;
+  costPerLead: number | null;
+}
+
+export interface SocialReport {
+  from: string;
+  to: string;
+  rows: SocialReportRow[];
+  totals: { posts: number; views: number; engagements: number; leads: number; costUsd: number; avgEngagementRate: number };
+  byPlatform: SocialGroupStat[];
+  byStyle: SocialGroupStat[];
+  byHour: SocialGroupStat[];
+  byDuration: SocialGroupStat[];
+  byWeekday: SocialGroupStat[];
+}
+
+export type CommentCategory = "toxic" | "spam" | "complaint" | "lead" | "question" | "positive" | "other";
+export type CommentStatus = "new" | "replied" | "done" | "hidden";
+
+export interface SocialComment {
+  key: string;
+  postId: string;
+  accountId: string;
+  platform: SocialPlatform;
+  commentId: string;
+  parentId: string | null;
+  authorName: string;
+  message: string;
+  createdTime: string | null;
+  likeCount: number;
+  url: string | null;
+  isHidden: boolean;
+  canReply: boolean;
+  canHide: boolean;
+  category: CommentCategory;
+  confidence: number;
+  reason: string;
+  classifiedBy: "rule" | "ai";
+  suggestedReply: string | null;
+  status: CommentStatus;
+  replyText: string | null;
+  repliedAt: string | null;
+  postTitle?: string;
+  projectId?: string;
+}
+
+export type LeadStatus = "new" | "contacted" | "won" | "lost";
+
+export interface SocialLead {
+  id: string;
+  commentKey: string | null;
+  postId: string | null;
+  projectId: string | null;
+  platform: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  need: string | null;
+  score: number;
+  status: LeadStatus;
+  note: string;
+  message: string;
+  url: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type BouncerMode = "off" | "suggest" | "auto";
+
+export interface BouncerSettings {
+  mode: BouncerMode;
+  minConfidence: number;
+  customBlock: string[];
+  competitors: string[];
+  brand: string;
+  tone: string;
+  aiClassify: boolean;
+}
+
+export interface ModerationEntry {
+  id: number;
+  commentKey: string;
+  action: "hide" | "unhide" | "flag";
+  category: CommentCategory;
+  reason: string;
+  actor: "auto" | "user";
+  ok: boolean;
+  error: string | null;
+  at: string;
+  authorName?: string;
+  message?: string;
+  platform?: string;
+}
+
+function socialQs(q: Record<string, string | undefined>): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+export const getSocialReport = (q: { from?: string; to?: string; projectId?: string } = {}) =>
+  request<SocialReport>(`/api/social/report${socialQs(q)}`);
+
+/** Link tải CSV - <a download> đi bằng cookie aiev_token */
+export const socialReportCsvUrl = (q: { from?: string; to?: string; projectId?: string } = {}) =>
+  withUploadToken(`/api/social/report${socialQs({ ...q, format: "csv" })}`);
+
+export const syncSocialEngagement = (postId: string) =>
+  post<{ metrics: number; newComments: number }>(`/api/social/posts/${encodeURIComponent(postId)}/engagement-sync`);
+
+export const getSocialComments = (q: { status?: string; category?: string; postId?: string } = {}) =>
+  request<{ comments: SocialComment[]; counts: Record<string, number> }>(`/api/social/comments${socialQs(q)}`);
+
+export const replySocialComment = (key: string, message: string, isPrivate = false) =>
+  post<{ comment: SocialComment }>("/api/social/comments/reply", { key, message, private: isPrivate });
+
+export const hideSocialComment = (key: string, hidden: boolean) =>
+  post<{ comment: SocialComment }>("/api/social/comments/hide", { key, hidden });
+
+export const markSocialCommentDone = (key: string, done = true) =>
+  post<{ comment: SocialComment }>("/api/social/comments/done", { key, done });
+
+export const recategorizeSocialComment = (key: string, category: CommentCategory) =>
+  post<{ comment: SocialComment }>("/api/social/comments/category", { key, category });
+
+export const getSocialLeads = (status?: string) =>
+  request<{ leads: SocialLead[] }>(`/api/social/leads${socialQs({ status })}`);
+
+export const socialLeadsCsvUrl = (status?: string) =>
+  withUploadToken(`/api/social/leads${socialQs({ status, format: "csv" })}`);
+
+export const updateSocialLead = (id: string, patch: Partial<Pick<SocialLead, "status" | "note" | "name" | "phone" | "email" | "need">>) =>
+  jsonBody<{ lead: SocialLead }>(`/api/social/leads/${encodeURIComponent(id)}`, "PATCH", patch);
+
+export const deleteSocialLead = (id: string) =>
+  request<{ ok: boolean }>(`/api/social/leads/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const getBouncerSettings = () => request<{ settings: BouncerSettings }>("/api/social/bouncer");
+
+export const saveBouncerSettings = (s: Partial<BouncerSettings>) =>
+  jsonBody<{ settings: BouncerSettings }>("/api/social/bouncer", "PUT", s);
+
+export const getBouncerLog = () => request<{ log: ModerationEntry[] }>("/api/social/bouncer/log");

@@ -20,6 +20,7 @@ import {
   type TiktokOptions,
 } from "./store.js";
 import * as zernio from "./zernio.js";
+import { startEngagementPoller } from "./engagement.js";
 
 /**
  * Nghiệp vụ đăng bài: kiểm tra đầu vào + rào an toàn, tải video lên nhà cung
@@ -445,4 +446,5 @@ export function startSocialPoller(): void {
   setTimeout(() => void pollOnce(), 20_000);
   pollTimer = setInterval(() => void pollOnce(), POLL_MS);
   pollTimer.unref();
+  startEngagementPoller();
 }

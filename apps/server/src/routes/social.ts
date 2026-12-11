@@ -13,6 +13,23 @@ import {
 } from "../social/service.js";
 import { getPostRow, listPosts } from "../social/store.js";
 import { listAccounts as zernioListAccounts, zernioKey } from "../social/zernio.js";
+import {
+  commentCounts,
+  deleteLead,
+  getSettings,
+  listComments,
+  listLeads,
+  markDone,
+  moderationLog,
+  recategorize,
+  replyTo,
+  saveSettings,
+  setHidden,
+  syncPostEngagement,
+  updateLead,
+} from "../social/engagement.js";
+import { buildReport, reportCsv, toCsv } from "../social/reports.js";
+import { COMMENT_CATEGORIES, type CommentCategory } from "../social/classify.js";
 
 /**
  * Mạng xã hội (trang /social): kết nối nhà cung cấp, danh sách tài khoản,
@@ -129,6 +146,124 @@ router.post("/posts/:id/retry", async (req, res) => {
 // POST /api/social/posts/:id/cancel → hủy bài chưa lên (xóa khỏi lịch nhà cung cấp)
 router.post("/posts/:id/cancel", async (req, res) => {
   res.json({ post: await cancelPost(req.params.id) });
+});
+
+// ------------------------------------------------------- Pha 2-3: báo cáo, tương tác, lead, bộ lọc
+
+const q = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+function sendCsv(res: import("express").Response, name: string, body: string) {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+  res.send(body);
+}
+
+// GET /api/social/report?from&to&projectId → SocialReport ; &format=csv → file CSV
+router.get("/report", async (req, res) => {
+  const report = await buildReport({ from: q(req.query.from), to: q(req.query.to), projectId: q(req.query.projectId) });
+  if (req.query.format === "csv") {
+    sendCsv(res, `bao-cao-video-${new Date().toISOString().slice(0, 10)}.csv`, reportCsv(report));
+    return;
+  }
+  res.json(report);
+});
+
+// POST /api/social/posts/:id/engagement-sync → kéo số liệu + bình luận mới của một bài ngay
+router.post("/posts/:id/engagement-sync", async (req, res) => {
+  res.json(await syncPostEngagement(req.params.id));
+});
+
+// GET /api/social/comments?status&category&postId → { comments, counts }
+router.get("/comments", (req, res) => {
+  res.json({
+    comments: listComments({
+      status: q(req.query.status) ?? "new",
+      category: q(req.query.category),
+      postId: q(req.query.postId),
+    }),
+    counts: commentCounts(),
+  });
+});
+
+// POST /api/social/comments/reply { key, message, private? } → trả lời công khai hoặc nhắn riêng
+router.post("/comments/reply", async (req, res) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const comment = await replyTo(String(b.key ?? ""), String(b.message ?? ""), b.private === true);
+  res.json({ comment });
+});
+
+// POST /api/social/comments/hide { key, hidden } → ẩn / bỏ ẩn (không bao giờ xóa)
+router.post("/comments/hide", async (req, res) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  res.json({ comment: await setHidden(String(b.key ?? ""), b.hidden !== false, "user") });
+});
+
+// POST /api/social/comments/done { key, done } → đánh dấu đã xử lý (không cần trả lời)
+router.post("/comments/done", (req, res) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const comment = markDone(String(b.key ?? ""), b.done !== false);
+  if (!comment) throw new HttpError(404, "COMMENT_NOT_FOUND", "Không tìm thấy bình luận");
+  res.json({ comment });
+});
+
+// POST /api/social/comments/category { key, category } → sửa nhóm khi máy phân loại sai
+router.post("/comments/category", (req, res) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const cat = String(b.category ?? "") as CommentCategory;
+  if (!COMMENT_CATEGORIES.includes(cat)) throw new HttpError(400, "BAD_CATEGORY", "Nhóm không hợp lệ");
+  const comment = recategorize(String(b.key ?? ""), cat);
+  if (!comment) throw new HttpError(404, "COMMENT_NOT_FOUND", "Không tìm thấy bình luận");
+  res.json({ comment });
+});
+
+// GET /api/social/leads?status ; &format=csv
+router.get("/leads", (req, res) => {
+  const leads = listLeads({ status: q(req.query.status) });
+  if (req.query.format === "csv") {
+    const header = ["Ngày", "Tên", "SĐT", "Email", "Nhu cầu", "Điểm", "Trạng thái", "Ghi chú", "Nền tảng", "Bình luận gốc", "Link"];
+    const rows = leads.map((l) => [
+      l.createdAt.slice(0, 10),
+      l.name,
+      l.phone ?? "",
+      l.email ?? "",
+      l.need ?? "",
+      l.score,
+      l.status,
+      l.note,
+      l.platform,
+      l.message,
+      l.url ?? "",
+    ]);
+    sendCsv(res, `khach-tiem-nang-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(header, rows));
+    return;
+  }
+  res.json({ leads });
+});
+
+// PATCH /api/social/leads/:id { status?, note?, name?, phone?, email?, need? }
+router.patch("/leads/:id", (req, res) => {
+  const lead = updateLead(req.params.id, (req.body ?? {}) as Record<string, unknown>);
+  if (!lead) throw new HttpError(404, "LEAD_NOT_FOUND", "Không tìm thấy khách tiềm năng");
+  res.json({ lead });
+});
+
+// DELETE /api/social/leads/:id → xóa hẳn (khách yêu cầu xóa dữ liệu)
+router.delete("/leads/:id", (req, res) => {
+  if (!deleteLead(req.params.id)) throw new HttpError(404, "LEAD_NOT_FOUND", "Không tìm thấy khách tiềm năng");
+  res.json({ ok: true });
+});
+
+// GET/PUT /api/social/bouncer → cài đặt Bộ lọc bình luận
+router.get("/bouncer", (_req, res) => {
+  res.json({ settings: getSettings() });
+});
+router.put("/bouncer", (req, res) => {
+  res.json({ settings: saveSettings(req.body) });
+});
+
+// GET /api/social/bouncer/log → nhật ký ẩn / bỏ ẩn / gắn cờ
+router.get("/bouncer/log", (_req, res) => {
+  res.json({ log: moderationLog(300) });
 });
 
 export default router;

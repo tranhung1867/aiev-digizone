@@ -14,14 +14,22 @@ import {
 import { Banner } from "@/components/Banner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageHeader } from "@/components/PageHeader";
+import { Segmented } from "@/components/Segmented";
 import { useT } from "@/lib/i18n";
+import { BouncerCard } from "./BouncerCard";
 import { CalendarCard } from "./CalendarCard";
 import { ComposeCard } from "./ComposeCard";
 import { ConnectCard } from "./ConnectCard";
+import { EngagementCard } from "./EngagementCard";
+import { LeadsCard } from "./LeadsCard";
+import { ReportCard } from "./ReportCard";
 import { addDays, errorText, isInFlight, startOfWeek } from "./shared";
 
 /** Bài đang tải lên / đang đẩy lên nền tảng thì hỏi lại sau ngần này */
 const INFLIGHT_POLL_MS = 10_000;
+
+type Tab = "calendar" | "report" | "engagement" | "leads" | "bouncer";
+const TABS: Tab[] = ["calendar", "report", "engagement", "leads", "bouncer"];
 
 export default function SocialPage() {
   const { t } = useT();
@@ -32,12 +40,15 @@ export default function SocialPage() {
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("calendar");
   // ?project=<id> từ trang project → chọn sẵn project trong biểu mẫu
   const [initialProjectId, setInitialProjectId] = useState<string | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("project");
     if (p) setInitialProjectId(p);
+    const tb = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    if (tb && TABS.includes(tb)) setTab(tb);
   }, []);
 
   const loadStatus = useCallback(async () => {
@@ -114,6 +125,21 @@ export default function SocialPage() {
       )}
 
       {status?.configured && (
+        <>
+          <Segmented
+            label={t("social.tabs")}
+            value={tab}
+            onChange={setTab}
+            options={TABS.map((v) => ({ value: v, label: t(`social.tab.${v}`) }))}
+          />
+          {tab === "report" && <ReportCard />}
+          {tab === "engagement" && <EngagementCard />}
+          {tab === "leads" && <LeadsCard />}
+          {tab === "bouncer" && <BouncerCard />}
+        </>
+      )}
+
+      {status?.configured && tab === "calendar" && (
         <>
           <Banner tone="muted" message={t("social.offline-note")} />
           {/* Lịch rộng hết hàng (7 cột cần chỗ), biểu mẫu đăng ngay bên dưới */}

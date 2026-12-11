@@ -928,6 +928,38 @@ status: uploading | scheduled | publishing | published | partial | failed | canc
   lúc server khởi động lại bị đánh `failed`. Mỗi thay đổi phát SSE `social` `{ post }`.
 - `ZERNIO_BASE_URL` (tùy chọn) đổi địa chỉ API - dùng để chạy thử với máy chủ giả lập.
 
+## Mạng xã hội: báo cáo, tương tác, khách tiềm năng, bộ lọc bình luận (trang /social)
+
+Dữ liệu chung file `data/social.sqlite` (bảng `post_metrics`, `social_comments`, `leads`,
+`moderation_log`, `social_settings`). Poller nền 5 phút/lần: số liệu bài <= 60 ngày (mỗi bài tối đa
+1 lần/giờ, Zernio cũng chỉ cập nhật ~1 giờ/lần), bình luận bài <= 30 ngày mỗi 10 phút.
+
+| Method | Path | Body / Query | Trả về |
+| --- | --- | --- | --- |
+| GET | `/api/social/report` | `from`, `to` (ISO, mặc định 30 ngày), `projectId`; `format=csv` | `{ rows, totals, byPlatform, byStyle, byHour, byDuration, byWeekday }` hoặc file CSV |
+| POST | `/api/social/posts/:id/engagement-sync` | - | `{ metrics, newComments }` |
+| GET | `/api/social/comments` | `status` (new\|replied\|done\|hidden\|all, mặc định new), `category`, `postId` | `{ comments, counts }` |
+| POST | `/api/social/comments/reply` | `{ key, message, private? }` | `{ comment }` |
+| POST | `/api/social/comments/hide` | `{ key, hidden }` | `{ comment }` |
+| POST | `/api/social/comments/done` | `{ key, done }` | `{ comment }` |
+| POST | `/api/social/comments/category` | `{ key, category }` | `{ comment }` |
+| GET | `/api/social/leads` | `status`; `format=csv` | `{ leads }` hoặc file CSV |
+| PATCH | `/api/social/leads/:id` | `{ status?, note?, name?, phone?, email?, need? }` | `{ lead }` |
+| DELETE | `/api/social/leads/:id` | - | `{ ok }` (xóa hẳn, cho yêu cầu xóa dữ liệu theo NĐ 13/2023) |
+| GET/PUT | `/api/social/bouncer` | `{ mode: off\|suggest\|auto, minConfidence, customBlock[], competitors[], brand, tone, aiClassify }` | `{ settings }` |
+| GET | `/api/social/bouncer/log` | - | `{ log }` |
+
+- Phân loại bình luận (`social/classify.ts`): luật trước (từ tục có dấu/không dấu, spam, link, lặp lại,
+  tên đối thủ, SĐT/email VN), AI (`usageTag: social-classify`) chỉ cho phần luật không chắc và các câu
+  cần câu trả lời mẫu. Nhóm: `complaint, lead, question, toxic, spam, positive, other`.
+- Khiếu nại thắng mọi nhóm: "lừa đảo vl" là `complaint`, không bao giờ bị ẩn. Chế độ `auto` chỉ tự ẩn
+  `toxic`/`spam` có độ chắc >= `minConfidence` và nền tảng cho ẩn (YouTube không cho). Ẩn, không xóa.
+- Bình luận `lead` tự tạo dòng trong `leads`; trả lời bình luận đó chuyển lead `new` -> `contacted`.
+- Báo cáo: mỗi dòng = một bài trên một tài khoản, gắn phong cách (`activeVideoStyleId`), độ dài
+  (ffprobe), giờ/thứ đăng giờ VN; chi phí AI của project chia đều cho số dòng của project trong khoảng.
+- CSV có BOM (Excel đọc được tiếng Việt), ô bắt đầu bằng `= + - @` được thêm `'` chống CSV injection.
+- Mỗi thay đổi bình luận phát SSE `social-engagement` `{ counts }`.
+
 ## Auto-trim: cắt khoảng lặng + mỡ thừa của MỘT video project
 
 Khác hẳn mục "Auto cut videos" ở trên (mục đó cắt một video dài thành nhiều video ngắn).
