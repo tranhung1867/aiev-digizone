@@ -23,6 +23,7 @@ import {
 import { ensureDir, remotionCli } from "../util.js";
 import { remotionSpeedArgs } from "../renderSettings.js";
 import { parseProgressLine, shortenStep } from "./progress.js";
+import { onFinalRendered } from "../social/autoplan.js";
 
 /**
  * Job assemble-draft | assemble-final - Remotion lắp timeline từ meta.json.
@@ -321,6 +322,8 @@ export async function runAssemble(ctx: JobCtx): Promise<void> {
     freshMeta.output = outputRel;
     writeMeta(projectId, freshMeta);
     ctx.log(`[meta] Cập nhật status=done, output=${outputRel}`);
+    // Dự án có kế hoạch đăng → tạo bài "Chờ duyệt" (chạy nền, lỗi không làm hỏng job)
+    void onFinalRendered(projectId, outputRel);
   }
 }
 

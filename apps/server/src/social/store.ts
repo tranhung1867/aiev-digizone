@@ -42,12 +42,14 @@ export type SocialPlatform = "tiktok" | "facebook" | "instagram" | "youtube";
 export const SOCIAL_PLATFORMS: SocialPlatform[] = ["tiktok", "facebook", "instagram", "youtube"];
 
 /**
+ * pending_review = AIEV tự tạo sau khi render Final, CHƯA gửi đi - chờ người duyệt
  * uploading  = AIEV đang tải video lên nhà cung cấp (chưa có remoteId)
  * scheduled  = đã nằm trên lịch của nhà cung cấp, chờ tới giờ
  * publishing = tới giờ, đang đẩy lên nền tảng
  * published / partial / failed / cancelled = kết quả cuối
  */
 export type SocialPostStatus =
+  | "pending_review"
   | "uploading"
   | "scheduled"
   | "publishing"
@@ -248,7 +250,7 @@ export function countActiveForAccount(accountId: string, from: string, to: strin
   const rows = db
     .prepare(
       `SELECT targets FROM social_posts
-       WHERE status NOT IN ('failed', 'cancelled')
+       WHERE status NOT IN ('failed', 'cancelled', 'pending_review')
          AND COALESCE(scheduledFor, createdAt) >= ? AND COALESCE(scheduledFor, createdAt) < ?`,
     )
     .all(from, to) as Array<{ targets: string }>;
@@ -263,7 +265,7 @@ export function countActiveForAccount(accountId: string, from: string, to: strin
 export function alreadyPostedTo(projectId: string, accountId: string): boolean {
   const rows = db
     .prepare(
-      "SELECT targets FROM social_posts WHERE projectId = ? AND status NOT IN ('failed', 'cancelled')",
+      "SELECT targets FROM social_posts WHERE projectId = ? AND status NOT IN ('failed', 'cancelled', 'pending_review')",
     )
     .all(projectId) as Array<{ targets: string }>;
   return rows.some((r) => parseJson<SocialTarget[]>(r.targets, []).some((t) => t.accountId === accountId));
@@ -284,4 +286,26 @@ export function listPublishedSince(sinceIso: string): SocialPost[] {
       )
       .all(sinceIso) as Row[]
   ).map(fromRow);
+}
+
+/** Bài đang chờ duyệt (mới nhất trước) */
+export function listPendingReview(projectId?: string): SocialPost[] {
+  const rows = projectId
+    ? db.prepare("SELECT * FROM social_posts WHERE status = 'pending_review' AND projectId = ? ORDER BY createdAt DESC").all(projectId)
+    : db.prepare("SELECT * FROM social_posts WHERE status = 'pending_review' ORDER BY createdAt DESC LIMIT 100").all();
+  return (rows as Row[]).map(fromRow);
+}
+
+/** Ghi đè nội dung bài khi người duyệt sửa trước khi đăng */
+export function updatePostContent(
+  id: string,
+  patch: Partial<Pick<SocialPost, "title" | "caption" | "hashtags" | "options" | "targets" | "scheduledFor">>,
+): SocialPost | null {
+  const cur = getPostRow(id);
+  if (!cur) return null;
+  const n = { ...cur, ...patch };
+  db.prepare(
+    "UPDATE social_posts SET title = ?, caption = ?, hashtags = ?, options = ?, targets = ?, scheduledFor = ?, updatedAt = ? WHERE id = ?",
+  ).run(n.title, n.caption, JSON.stringify(n.hashtags), JSON.stringify(n.options), JSON.stringify(n.targets), n.scheduledFor, nowIso(), id);
+  return getPostRow(id);
 }
