@@ -221,6 +221,8 @@ export async function createSocialPost(input: CreatePostInput): Promise<SocialPo
     }
     // Hỏi TikTok tài khoản này được đăng kiểu nào (Business chỉ Công khai).
     // Không hỏi được thì để Zernio tự từ chối như trước - không chặn người dùng.
+    // Tương tác tài khoản không cho phép (vd Stitch tắt) → TikTok từ chối cả bài: tự tắt
+    const caps = { comment: true, duet: true, stitch: true };
     for (const acc of chosen.filter((a) => a.platform === "tiktok")) {
       let info: zernio.TiktokCreatorInfo | null = null;
       try {
@@ -229,6 +231,9 @@ export async function createSocialPost(input: CreatePostInput): Promise<SocialPo
         info = null;
       }
       if (!info) continue;
+      caps.comment &&= info.allowComment;
+      caps.duet &&= info.allowDuet;
+      caps.stitch &&= info.allowStitch;
       if (info.canPostMore === false) {
         throw new HttpError(
           409,
@@ -247,9 +252,9 @@ export async function createSocialPost(input: CreatePostInput): Promise<SocialPo
     }
     tiktok = {
       privacyLevel: String(t.privacyLevel || "SELF_ONLY"),
-      allowComment: t.allowComment === true,
-      allowDuet: t.allowDuet === true,
-      allowStitch: t.allowStitch === true,
+      allowComment: t.allowComment === true && caps.comment,
+      allowDuet: t.allowDuet === true && caps.duet,
+      allowStitch: t.allowStitch === true && caps.stitch,
       draft: t.draft === true,
     };
   }

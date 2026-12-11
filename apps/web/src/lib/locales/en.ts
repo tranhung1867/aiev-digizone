@@ -3477,6 +3477,7 @@ export const en: Record<string, string> = {
   "social.tiktok.privacy": "Who can view this video",
   "social.tiktok.privacy-pick": "Choose who can view…",
   "social.tiktok.only-public": "TikTok Business accounts can only post publicly. To keep it private, send it to drafts.",
+  "social.tiktok.caps-off": "Greyed-out options are interactions this TikTok account has turned off in its TikTok privacy settings.",
   "social.tiktok.privacy.PUBLIC_TO_EVERYONE": "Everyone",
   "social.tiktok.privacy.FOLLOWER_OF_CREATOR": "Followers",
   "social.tiktok.privacy.MUTUAL_FOLLOW_FRIENDS": "Friends",
