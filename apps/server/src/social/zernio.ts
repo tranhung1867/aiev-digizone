@@ -71,6 +71,8 @@ async function call<T>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   pathname: string,
   body?: unknown,
+  /** Mã HTTP được coi là "chưa có dữ liệu" thay vì lỗi (vd 202 số liệu đang đồng bộ) */
+  softStatuses: number[] = [],
 ): Promise<T> {
   const key = requireKey();
   const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
@@ -102,6 +104,7 @@ async function call<T>(
       parsed = undefined;
     }
   }
+  if (softStatuses.includes(res.status)) return { __status: res.status, ...(parsed as object) } as T;
   if (!res.ok) throw toHttpError(res.status, parsed);
   return parsed as T;
 }
@@ -230,4 +233,115 @@ export async function retryPost(id: string): Promise<void> {
 export function targetAccountId(t: ZernioPlatformTarget): string {
   if (typeof t.accountId === "string") return t.accountId;
   return t.accountId?._id ?? "";
+}
+
+// ----------------------------------------------------------------- Analytics
+
+export interface ZernioMetrics {
+  impressions?: number;
+  reach?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  clicks?: number;
+  views?: number;
+  follows?: number;
+  engagementRate?: number;
+  lastUpdated?: string;
+}
+
+export interface ZernioPlatformAnalytics {
+  platform: string;
+  accountId?: string;
+  platformPostId?: string | null;
+  platformPostUrl?: string | null;
+  syncStatus?: string;
+  analytics?: ZernioMetrics;
+}
+
+/**
+ * Số liệu một bài (theo id Zernio). null = đang đồng bộ (202) hoặc bài lỗi ở mọi
+ * nền tảng (424). Zernio tự đồng bộ ~1 giờ/lần nên gọi dày hơn không được gì.
+ */
+export async function getPostAnalytics(postId: string): Promise<ZernioPlatformAnalytics[] | null> {
+  const out = await call<{ __status?: number; platformAnalytics?: ZernioPlatformAnalytics[] }>(
+    "GET",
+    `/analytics?postId=${encodeURIComponent(postId)}`,
+    undefined,
+    [202, 424],
+  );
+  if (out?.__status) return null;
+  return Array.isArray(out?.platformAnalytics) ? out.platformAnalytics : [];
+}
+
+// ------------------------------------------------------------------ Comments
+
+export interface ZernioComment {
+  id: string;
+  message?: string;
+  createdTime?: string;
+  from?: { id?: string; name?: string; username?: string; isOwner?: boolean };
+  likeCount?: number;
+  replyCount?: number;
+  replies?: ZernioComment[];
+  platform?: string;
+  url?: string | null;
+  parentId?: string | null;
+  isHidden?: boolean;
+  canReply?: boolean;
+  canHide?: boolean;
+}
+
+/** Bình luận của một bài trên một tài khoản (postId = id Zernio, tự quy đổi) */
+export async function listComments(postId: string, accountId: string): Promise<ZernioComment[]> {
+  const out: ZernioComment[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const qs = new URLSearchParams({ accountId, limit: "100" });
+    if (cursor) qs.set("cursor", cursor);
+    const r = await call<{ comments?: ZernioComment[]; pagination?: { hasMore?: boolean; cursor?: string } }>(
+      "GET",
+      `/inbox/comments/${encodeURIComponent(postId)}?${qs}`,
+    );
+    out.push(...(Array.isArray(r?.comments) ? r.comments : []));
+    if (!r?.pagination?.hasMore || !r.pagination.cursor) break;
+    cursor = r.pagination.cursor;
+  }
+  return out;
+}
+
+export async function replyComment(
+  postId: string,
+  accountId: string,
+  commentId: string,
+  message: string,
+): Promise<void> {
+  await call("POST", `/inbox/comments/${encodeURIComponent(postId)}`, { accountId, commentId, message });
+}
+
+export async function hideComment(postId: string, accountId: string, commentId: string): Promise<void> {
+  await call("POST", `/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/hide`, {
+    accountId,
+  });
+}
+
+export async function unhideComment(postId: string, accountId: string, commentId: string): Promise<void> {
+  await call("DELETE", `/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/hide`, {
+    accountId,
+  });
+}
+
+/** Nhắn riêng cho người bình luận (Messenger/Instagram/TikTok VN; mỗi bình luận một lần) */
+export async function privateReply(
+  postId: string,
+  accountId: string,
+  commentId: string,
+  message: string,
+): Promise<void> {
+  await call(
+    "POST",
+    `/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/private-reply`,
+    { accountId, message },
+  );
 }

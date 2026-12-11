@@ -268,3 +268,20 @@ export function alreadyPostedTo(projectId: string, accountId: string): boolean {
     .all(projectId) as Array<{ targets: string }>;
   return rows.some((r) => parseJson<SocialTarget[]>(r.targets, []).some((t) => t.accountId === accountId));
 }
+
+/** Dùng chung file social.sqlite cho các bảng Pha 2-3 (social/engagement.ts) */
+export function socialDb(): Database.Database {
+  return db;
+}
+
+/** Bài đã lên (published/partial) có remoteId, giờ đăng >= since - cho đồng bộ số liệu/bình luận */
+export function listPublishedSince(sinceIso: string): SocialPost[] {
+  return (
+    db
+      .prepare(
+        `SELECT * FROM social_posts WHERE remoteId IS NOT NULL AND status IN ('published', 'partial')
+           AND COALESCE(scheduledFor, createdAt) >= ? ORDER BY COALESCE(scheduledFor, createdAt) DESC LIMIT 500`,
+      )
+      .all(sinceIso) as Row[]
+  ).map(fromRow);
+}
