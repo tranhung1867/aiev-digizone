@@ -3596,4 +3596,8 @@ export const vi: Record<string, string> = {
   "social.bouncer.actor.auto": "tự động",
   "social.bouncer.actor.user": "người dùng",
   "social.bouncer.failed": "lỗi",
+  "social.project.title": "Đăng mạng xã hội",
+  "social.project.post": "Đăng / Lên lịch",
+  "social.project.no-output": "Render xong video thành phẩm thì mới đăng hoặc lên lịch được.",
+  "social.project.none": "Video này chưa được đăng hay lên lịch ở kênh nào.",
 };
