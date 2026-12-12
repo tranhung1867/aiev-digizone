@@ -151,6 +151,13 @@ function cleanHashtags(raw: string[]): string[] {
   return out;
 }
 
+const PRIVACY_VI: Record<string, string> = {
+  PUBLIC_TO_EVERYONE: "Công khai",
+  FOLLOWER_OF_CREATOR: "Người theo dõi",
+  MUTUAL_FOLLOW_FRIENDS: "Bạn bè",
+  SELF_ONLY: "Chỉ mình tôi",
+};
+
 export async function createSocialPost(input: CreatePostInput): Promise<SocialPost> {
   const output = resolveProjectOutput(input.projectId);
 
@@ -212,11 +219,42 @@ export async function createSocialPost(input: CreatePostInput): Promise<SocialPo
     if (!t.draft && !TIKTOK_PRIVACY.includes(String(t.privacyLevel))) {
       throw new HttpError(400, "TIKTOK_PRIVACY", "Chọn ai được xem video TikTok");
     }
+    // Hỏi TikTok tài khoản này được đăng kiểu nào (Business chỉ Công khai).
+    // Không hỏi được thì để Zernio tự từ chối như trước - không chặn người dùng.
+    // Tương tác tài khoản không cho phép (vd Stitch tắt) → TikTok từ chối cả bài: tự tắt
+    const caps = { comment: true, duet: true, stitch: true };
+    for (const acc of chosen.filter((a) => a.platform === "tiktok")) {
+      let info: zernio.TiktokCreatorInfo | null = null;
+      try {
+        info = await zernio.getTiktokCreatorInfo(acc.id);
+      } catch {
+        info = null;
+      }
+      if (!info) continue;
+      caps.comment &&= info.allowComment;
+      caps.duet &&= info.allowDuet;
+      caps.stitch &&= info.allowStitch;
+      if (info.canPostMore === false) {
+        throw new HttpError(
+          409,
+          "TIKTOK_CANNOT_POST",
+          `TikTok báo ${acc.displayName} đã chạm giới hạn đăng trong ngày - thử lại sau.`,
+        );
+      }
+      if (!t.draft && info.privacyLevels.length && !info.privacyLevels.includes(String(t.privacyLevel))) {
+        const names = info.privacyLevels.map((v) => PRIVACY_VI[v] ?? v).join(", ");
+        throw new HttpError(
+          400,
+          "TIKTOK_PRIVACY_NOT_ALLOWED",
+          `${acc.displayName} chỉ cho phép đăng: ${names}. Tài khoản TikTok Business chỉ đăng Công khai được - chọn lại "Ai được xem" hoặc gửi vào bản nháp.`,
+        );
+      }
+    }
     tiktok = {
       privacyLevel: String(t.privacyLevel || "SELF_ONLY"),
-      allowComment: t.allowComment === true,
-      allowDuet: t.allowDuet === true,
-      allowStitch: t.allowStitch === true,
+      allowComment: t.allowComment === true && caps.comment,
+      allowDuet: t.allowDuet === true && caps.duet,
+      allowStitch: t.allowStitch === true && caps.stitch,
       draft: t.draft === true,
     };
   }

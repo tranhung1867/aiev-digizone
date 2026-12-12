@@ -12,7 +12,7 @@ import {
   type CreatePostInput,
 } from "../social/service.js";
 import { getPostRow, listPosts } from "../social/store.js";
-import { listAccounts as zernioListAccounts, zernioKey } from "../social/zernio.js";
+import { getTiktokCreatorInfo, listAccounts as zernioListAccounts, zernioKey } from "../social/zernio.js";
 import {
   commentCounts,
   deleteLead,
@@ -87,6 +87,12 @@ router.delete("/key", (_req, res) => {
 router.get("/accounts", async (req, res) => {
   const accounts = await listAccounts(req.query.refresh === "1");
   res.json({ accounts });
+});
+
+// GET /api/social/accounts/:id/tiktok-info → { info } quyền đăng thật của tài khoản TikTok
+router.get("/accounts/:id/tiktok-info", async (req, res) => {
+  const info = await getTiktokCreatorInfo(String(req.params.id));
+  res.json({ info });
 });
 
 function isoParam(v: unknown): string | undefined {

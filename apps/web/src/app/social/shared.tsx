@@ -1,6 +1,7 @@
 "use client";
 
-import type { SocialPlatform, SocialPostStatus, TiktokPrivacy } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { getTiktokInfo, type SocialPlatform, type SocialPostStatus, type TiktokPrivacy } from "@/lib/api";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { useT } from "@/lib/i18n";
 
@@ -68,3 +69,48 @@ export const TIKTOK_PRIVACY: TiktokPrivacy[] = [
   "MUTUAL_FOLLOW_FRIENDS",
   "SELF_ONLY",
 ];
+
+const ALL_CAPS = { comment: true, duet: true, stitch: true };
+
+/**
+ * Lựa chọn "Ai được xem" mà MỌI tài khoản TikTok đang chọn đều cho phép.
+ * Tài khoản Business chỉ có Công khai; hỏi không được thì trả đủ 4 lựa chọn.
+ * `onlyPublic` = chỉ còn Công khai (để giải thích cho người dùng).
+ */
+export function useTiktokPrivacyOptions(tiktokAccountIds: string[]): {
+  options: TiktokPrivacy[];
+  onlyPublic: boolean;
+  /** Tương tác mà mọi tài khoản đều cho bật (không hỏi được = cho bật) */
+  caps: { comment: boolean; duet: boolean; stitch: boolean };
+} {
+  const key = [...tiktokAccountIds].sort().join(",");
+  const [allowed, setAllowed] = useState<TiktokPrivacy[] | null>(null);
+  const [caps, setCaps] = useState(ALL_CAPS);
+  useEffect(() => {
+    setAllowed(null);
+    setCaps(ALL_CAPS);
+    const ids = key ? key.split(",") : [];
+    if (ids.length === 0) return;
+    let alive = true;
+    Promise.all(ids.map((id) => getTiktokInfo(id).then((r) => r.info).catch(() => null)))
+      .then((infos) => {
+        if (!alive) return;
+        let out = [...TIKTOK_PRIVACY];
+        const c = { ...ALL_CAPS };
+        for (const info of infos) {
+          if (!info) continue;
+          if (info.privacyLevels.length) out = out.filter((p) => info.privacyLevels.includes(p));
+          c.comment &&= info.allowComment;
+          c.duet &&= info.allowDuet;
+          c.stitch &&= info.allowStitch;
+        }
+        setAllowed(out.length ? out : [...TIKTOK_PRIVACY]);
+        setCaps(c);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  const options = allowed ?? TIKTOK_PRIVACY;
+  return { options, onlyPublic: options.length === 1 && options[0] === "PUBLIC_TO_EVERYONE", caps };
+}

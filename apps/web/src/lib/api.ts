@@ -4651,6 +4651,19 @@ export const deleteSocialKey = () =>
 export const getSocialAccounts = (refresh = false) =>
   request<{ accounts: SocialAccount[] }>(`/api/social/accounts${refresh ? "?refresh=1" : ""}`);
 
+export interface TiktokCreatorInfo {
+  privacyLevels: string[];
+  canPostMore: boolean | null;
+  allowComment: boolean;
+  allowDuet: boolean;
+  allowStitch: boolean;
+  maxVideoDurationSec: number | null;
+}
+
+/** Quyền đăng thật của tài khoản TikTok (Business chỉ PUBLIC_TO_EVERYONE) */
+export const getTiktokInfo = (accountId: string) =>
+  request<{ info: TiktokCreatorInfo }>(`/api/social/accounts/${encodeURIComponent(accountId)}/tiktok-info`);
+
 export const getSocialPosts = (q: { from?: string; to?: string; projectId?: string } = {}) => {
   const params = new URLSearchParams();
   if (q.from) params.set("from", q.from);

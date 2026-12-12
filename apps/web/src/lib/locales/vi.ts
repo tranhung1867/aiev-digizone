@@ -3469,6 +3469,8 @@ export const vi: Record<string, string> = {
   "social.tiktok.draft-hint": "Video vào mục nháp trong app TikTok, người quản lý tài khoản tự bấm đăng. Tối đa 5 nháp chờ mỗi ngày.",
   "social.tiktok.privacy": "Ai được xem video này",
   "social.tiktok.privacy-pick": "Chọn ai được xem…",
+  "social.tiktok.only-public": "Tài khoản TikTok Business chỉ đăng Công khai được. Muốn để riêng tư thì gửi vào bản nháp.",
+  "social.tiktok.caps-off": "Các ô bị mờ là tương tác mà tài khoản TikTok này đang tắt trong cài đặt quyền riêng tư của app TikTok.",
   "social.tiktok.privacy.PUBLIC_TO_EVERYONE": "Mọi người",
   "social.tiktok.privacy.FOLLOWER_OF_CREATOR": "Người theo dõi",
   "social.tiktok.privacy.MUTUAL_FOLLOW_FRIENDS": "Bạn bè (theo dõi lẫn nhau)",

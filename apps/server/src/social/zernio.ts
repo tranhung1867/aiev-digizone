@@ -128,6 +128,52 @@ export async function listAccounts(): Promise<ZernioAccount[]> {
   return Array.isArray(out?.accounts) ? out.accounts : [];
 }
 
+// ------------------------------------------------------- TikTok creator info
+
+/**
+ * Quyền đăng thật của một tài khoản TikTok, hỏi TikTok qua Zernio
+ * (GET /accounts/{id}/tiktok/creator-info). Tài khoản Business chỉ có
+ * PUBLIC_TO_EVERYONE - chọn "Chỉ mình tôi" sẽ bị TikTok trả 400 lúc đăng.
+ */
+export interface TiktokCreatorInfo {
+  privacyLevels: string[];
+  canPostMore: boolean | null;
+  allowComment: boolean;
+  allowDuet: boolean;
+  allowStitch: boolean;
+  maxVideoDurationSec: number | null;
+}
+
+const creatorCache = new Map<string, { at: number; info: TiktokCreatorInfo }>();
+const CREATOR_TTL_MS = 10 * 60_000;
+
+export async function getTiktokCreatorInfo(accountId: string): Promise<TiktokCreatorInfo> {
+  const hit = creatorCache.get(accountId);
+  if (hit && Date.now() - hit.at < CREATOR_TTL_MS) return hit.info;
+  type Setting = { enabled?: boolean } | null | undefined;
+  const raw = await call<{
+    creator?: { canPostMore?: boolean };
+    privacyLevels?: { value?: string }[];
+    postingLimits?: {
+      maxVideoDurationSec?: number;
+      interactionSettings?: { allow_comment?: Setting; allow_duet?: Setting; allow_stitch?: Setting };
+    };
+  }>("GET", `/accounts/${encodeURIComponent(accountId)}/tiktok/creator-info?mediaType=video`);
+  const inter = raw?.postingLimits?.interactionSettings ?? {};
+  const on = (x: Setting) => !!x && x.enabled !== false;
+  const info: TiktokCreatorInfo = {
+    privacyLevels: (raw?.privacyLevels ?? []).map((p) => String(p?.value ?? "")).filter(Boolean),
+    canPostMore: typeof raw?.creator?.canPostMore === "boolean" ? raw.creator.canPostMore : null,
+    allowComment: on(inter.allow_comment),
+    allowDuet: on(inter.allow_duet),
+    allowStitch: on(inter.allow_stitch),
+    maxVideoDurationSec:
+      typeof raw?.postingLimits?.maxVideoDurationSec === "number" ? raw.postingLimits.maxVideoDurationSec : null,
+  };
+  creatorCache.set(accountId, { at: Date.now(), info });
+  return info;
+}
+
 // --------------------------------------------------------------------- Media
 
 const CONTENT_TYPES: Record<string, string> = {

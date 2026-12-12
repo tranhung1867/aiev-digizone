@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   approveSocialPost,
   mediaUrl,
   rejectSocialPost,
   type ProjectSummary,
   type SocialPost,
+  type TiktokPrivacy,
 } from "@/lib/api";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
@@ -15,13 +16,16 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { CheckboxField, Field } from "@/components/Field";
 import { Segmented } from "@/components/Segmented";
 import { useT } from "@/lib/i18n";
-import { PLATFORM_LABEL, TIKTOK_PRIVACY, errorText, toLocalInput } from "./shared";
+import { PLATFORM_LABEL, errorText, toLocalInput, useTiktokPrivacyOptions } from "./shared";
 
 /** Một bài chờ duyệt: xem video, sửa nội dung, duyệt là đăng */
 function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectName: string; onDone: () => void }) {
   const { t, tf } = useT();
   const tk0 = post.options?.tiktok;
   const hasTiktok = post.targets.some((x) => x.platform === "tiktok");
+  const { options: ttOptions, onlyPublic } = useTiktokPrivacyOptions(
+    post.targets.filter((x) => x.platform === "tiktok").map((x) => x.accountId),
+  );
   const hasYoutube = post.targets.some((x) => x.platform === "youtube");
   const [title, setTitle] = useState(post.title);
   const [caption, setCaption] = useState(post.caption);
@@ -34,6 +38,10 @@ function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectN
   const [privacy, setPrivacy] = useState(tk0?.privacyLevel ?? "");
   const [draft, setDraft] = useState(tk0?.draft ?? false);
   const [consent, setConsent] = useState(false);
+  // Kế hoạch lưu "Chỉ mình tôi" mà tài khoản là Business → bỏ chọn để chọn lại
+  useEffect(() => {
+    if (privacy && !ttOptions.includes(privacy as TiktokPrivacy)) setPrivacy("");
+  }, [ttOptions, privacy]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -158,13 +166,14 @@ function PendingItem({ post, projectName, onDone }: { post: SocialPost; projectN
                 onChange={(e) => setPrivacy(e.target.value)}
               >
                 <option value="">{t("social.tiktok.privacy-pick")}</option>
-                {TIKTOK_PRIVACY.map((p) => (
+                {ttOptions.map((p) => (
                   <option key={p} value={p}>
                     {t(`social.tiktok.privacy.${p}`)}
                   </option>
                 ))}
               </select>
             )}
+            {!draft && onlyPublic && <p className="text-meta text-[var(--text-muted)]">{t("social.tiktok.only-public")}</p>}
             <CheckboxField id={`rv-consent-${post.id}`} label={t("social.tiktok.consent")} checked={consent} onChange={setConsent} />
           </div>
         )}
