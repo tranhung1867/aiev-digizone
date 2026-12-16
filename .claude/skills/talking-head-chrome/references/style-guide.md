@@ -34,7 +34,20 @@ Check: `npx hyperframes check --json --samples 40` → filter `outside_safe_zone
 - Ice cyan: `#BDF0FF` / `#6FD3F5` / `#2FA9DF` - scan line, orb, wires, nodes, checks, progress bars.
 - Dark glass: `rgba(38,40,44,.86) → rgba(9,10,12,.92)` + 15 px vertical ribs (`--rib`), border `rgba(255,255,255,.17)`.
 - Scene background: charcoal `#141618 → #2b2f33`, 44 px ribs, grey glow bottom-centre, lower-right half 7-12 % brighter, split by a 55 % white diagonal.
-- Brand recolour (Style Design): change only the `:root` variables. Keep the chrome silver; swap the cyan for the brand accent only if really needed.
+
+## Brand mapping (Style Design → `:root`)
+All accent colours live in `:root` of `index.html` and the engine reads them at build time - change nothing else.
+| `:root` variable | Default (ice cyan) | From the Style Design |
+|---|---|---|
+| `--cy2` / `--cy2-rgb` | `#6FD3F5` / `111,211,245` | `accent` (main glow: scan line, orb, nodes, cyan words) |
+| `--cy3` / `--cy3-rgb` | `#2FA9DF` / `47,169,223` | `accent` ~25 % darker (outer glow) |
+| `--cy1` / `--cy1-rgb` | `#BDF0FF` / `189,240,255` | `accent` ~60 % mixed with white (highlight, `*word` colour) |
+| `--wire-rgb` | `142,221,247` | `accent` ~30 % mixed with white (flow wire) |
+| `--on-accent` | `#062b3a` | text on accent fills: dark for light accents, `#ffffff` for dark/saturated ones (red, deep blue) |
+| `--cap-font` | Inter | brand body font (must have Vietnamese diacritics) |
+| `--head-font` | Oswald | keep, unless the brand heading font is tall + condensed |
+Never recolour `--chrome`, `--chrome-soft`, `--glass`, `--rib` or the scene charcoal - that is the style's material. Accent too dark or too close to charcoal (contrast < 3:1 on `#141618`) → use the brand `primary`.
+Verified: Digizone red `#ED3C47` (`--cy1 #FFC2C6`, `--cy3 #B8222C`, `--on-accent #fff`) recolours every glow, wire, node and highlight; chrome and glass stay silver/black.
 
 ## Materials
 - **Chrome**: `background-clip:text` vertical gradient with a dark band at 50 %, set on **each letter** (`.lt`) - a gradient on the parent disappears once a child has a filter/transform. Shadow `drop-shadow(0 6px 10px rgba(0,0,0,.35))`.

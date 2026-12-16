@@ -8,6 +8,9 @@
   const [FX, FY] = E.face || [540, 760];
   const mk = (tag, cls, parent, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; if (parent) parent.appendChild(n); return n; };
   const svgEl = (tag, attrs, parent) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v)); if (parent) parent.appendChild(n); return n; };
+  // Accent colour as "r,g,b" from :root (index.html) so a brand recolour reaches the JS-built glows too
+  const rootVar = (n, d) => (getComputedStyle(document.documentElement).getPropertyValue(n) || "").trim() || d;
+  const CY2 = rootVar("--cy2-rgb", "111,211,245"), CY3 = rootVar("--cy3-rgb", "47,169,223");
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   let uid = 0;
   const SP = E.speed || 1;
@@ -359,7 +362,7 @@
     const pos = items.map((_, i) => ({ x: i % 2 ? (ct.x2 ?? 395) : (ct.x1 ?? 135), y: top0 + i * gap }));
     const ends = pos.map((p) => [p.x + RW - 6, p.y + RH / 2]);
     const svg = svgEl("svg", { viewBox: "0 0 1080 1920", width: 1080, height: 1920 }, sc);
-    Object.assign(svg.style, { position: "absolute", left: 0, top: 0, filter: "drop-shadow(0 0 6px rgba(111,211,245,.95)) drop-shadow(0 0 16px rgba(47,169,223,.6))" });
+    Object.assign(svg.style, { position: "absolute", left: 0, top: 0, filter: `drop-shadow(0 0 6px rgba(${CY2},.95)) drop-shadow(0 0 16px rgba(${CY3},.6))` });
     const bx = Math.max(...ends.map((e) => e[0])) + 70;
     const orb = mk("div", "orb", sc);
     const at = items.map((it, i) => it.at ?? f.t + 0.5 + i * 0.7);
@@ -372,7 +375,7 @@
       tl.fromTo(r, { opacity: 0, x: -30, scale: 0.92, filter: "blur(10px)" }, { opacity: 1, x: 0, scale: 1, filter: "blur(0px)", duration: 0.42, ease: "power3.out", immediateRender: false }, at[i]);
       if (i) {
         const [x1, y1] = ends[i - 1], [x2, y2] = ends[i];
-        const path = svgEl("path", { d: `M${x1} ${y1} C ${bx} ${y1}, ${bx} ${y2}, ${x2} ${y2}`, fill: "none", stroke: "#8EDDF7", "stroke-width": 4, "stroke-linecap": "round" }, svg);
+        const path = svgEl("path", { d: `M${x1} ${y1} C ${bx} ${y1}, ${bx} ${y2}, ${x2} ${y2}`, fill: "none", stroke: `rgb(${rootVar("--wire-rgb", "142,221,247")})`, "stroke-width": 4, "stroke-linecap": "round" }, svg);
         const len = path.getTotalLength();
         path.setAttribute("stroke-dasharray", len); path.setAttribute("stroke-dashoffset", len);
         const d = Math.min(0.6, Math.max(0.25, at[i] - at[i - 1] - 0.15)), t0 = at[i] - d;
@@ -408,7 +411,7 @@
       if (pick && ct.pickAt) {
         const ck = mk("span", "chk rchk", c, icon("check", 24)); ck.style.position = "absolute"; hide(ck);
         tl.fromTo(ck, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.4)", immediateRender: false }, ct.pickAt);
-        tl.to(c, { scale: 1.06, rotation: 0, y: -10, boxShadow: "0 0 0 2px rgba(111,211,245,.8), 0 0 30px rgba(111,211,245,.45), 0 16px 34px rgba(0,0,0,.55)", duration: 0.35, ease: "power2.out" }, ct.pickAt);
+        tl.to(c, { scale: 1.06, rotation: 0, y: -10, boxShadow: `0 0 0 2px rgba(${CY2},.8), 0 0 30px rgba(${CY2},.45), 0 16px 34px rgba(0,0,0,.55)`, duration: 0.35, ease: "power2.out" }, ct.pickAt);
       }
     });
   }
