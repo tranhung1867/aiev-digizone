@@ -1,0 +1,225 @@
+<!doctype html>
+<!--
+  talking-head-chrome · HyperFrames engine (1080x1920)
+  Style: "Chrome Glass UI" — giant chrome headline BEHIND the speaker (subject matte), cyan scan line + star
+  sparkle, two-tier captions (small caps sans + big italic serif chrome), ribbed dark-glass UI pills/cards,
+  full-screen fluted-glass scenes (flow chain with a travelling cyan orb, search bar typing), rolling digit
+  counter, stepper, 3D UI-board flyover, blur dissolves.
+
+  DO NOT hand-edit this file per video. Everything per-video lives in edit.js. The only per-project edits here:
+  a-roll / subject src + data-duration and #root data-duration (tools/apply-edit.cjs), and the SFX / BGM marker
+  blocks (build-sfx.cjs, apply-edit.cjs). Never write the literal marker comments anywhere else in this file.
+-->
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Serif+Display:ital,wght@1,400;1,500;1,600&display=block&subset=vietnamese" rel="stylesheet" />
+    <style>
+      :root {
+        --head-font: "Oswald", sans-serif;            /* chrome headline: tall condensed grotesk, UPPERCASE */
+        --cap-font: "Inter", sans-serif;              /* small caption line + UI labels */
+        --serif-font: "Noto Serif Display", serif;    /* big italic serif caption line */
+        --cy1: #BDF0FF; --cy2: #6FD3F5; --cy3: #2FA9DF; /* ice-cyan accent (scan, orb, nodes, lines) */
+        --chrome: linear-gradient(180deg, #ffffff 0%, #f1f4f7 22%, #b9c0c8 44%, #6f7781 50%, #e9edf1 56%, #a7afb8 78%, #f7f9fb 100%);
+        --chrome-soft: linear-gradient(180deg, #ffffff 0%, #eef1f4 35%, #9fa7b0 55%, #f4f6f8 70%, #c9ced5 100%);
+        --glass: linear-gradient(180deg, rgba(38,40,44,.86), rgba(9,10,12,.92));
+        --rib: repeating-linear-gradient(90deg, rgba(255,255,255,.075) 0px, rgba(255,255,255,0) 5px, rgba(0,0,0,.28) 10px, rgba(255,255,255,0) 15px);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      body { font-family: var(--cap-font); }
+
+      /* ---------- stage: a-roll + halftone + chrome words + subject matte share the camera ---------- */
+      #base { position: absolute; inset: 0; background: #000; }
+      #stage { position: absolute; inset: 0; z-index: 5; }
+      #cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
+      #a-roll, #subject { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #a-roll { filter: contrast(1.05) saturate(.92) brightness(.97); }
+      #subject { z-index: 4; filter: contrast(1.05) saturate(.92) brightness(.97); }
+      #behind { position: absolute; inset: 0; z-index: 2; }   /* chrome words that sit BEHIND the subject */
+      .dots { position: absolute; left: 0; width: 1080px; opacity: 0;
+        background-image: radial-gradient(circle, rgba(255,255,255,.55) 1.6px, rgba(255,255,255,0) 2.4px);
+        background-size: 16px 16px;
+        -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 75%);
+        mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 75%); }
+      #grade { position: absolute; inset: 0; z-index: 9; pointer-events: none;
+        background: linear-gradient(180deg, rgba(0,0,0,.45) 0, rgba(0,0,0,0) 260px),
+                    linear-gradient(0deg, rgba(0,0,0,.72) 0, rgba(0,0,0,.35) 380px, rgba(0,0,0,0) 760px),
+                    radial-gradient(ellipse 85% 70% at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,.35) 100%); }
+
+      /* ---------- chrome headline ---------- */
+      .chrome { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; opacity: 0; }
+      .chrome .word { position: relative; display: inline-block; }
+      .chrome .lt { display: inline-block; font-family: var(--head-font); font-weight: 700; text-transform: uppercase;
+        line-height: .92; letter-spacing: -.01em; padding: .06em .015em .02em; margin: -.06em -.015em -.02em;
+        background: var(--chrome); background-size: 100% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+      .chrome .scan { position: absolute; inset: 0; white-space: nowrap; pointer-events: none; }
+      .chrome .scan .lt { background: linear-gradient(180deg, #ffffff 0%, var(--cy1) 35%, var(--cy2) 60%, #ffffff 100%);
+        -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px rgba(111,211,245,.9)); }
+      .chrome .sheen { position: absolute; inset: 0; white-space: nowrap; pointer-events: none; mix-blend-mode: screen; }
+      .chrome .sheen .lt { background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 58%);
+        background-size: 300% 100%; background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; filter: none; }
+      .hline { position: absolute; height: 3px; border-radius: 3px; opacity: 0;
+        background: linear-gradient(90deg, rgba(189,240,255,0), rgba(220,248,255,1) 20%, #fff 50%, rgba(220,248,255,1) 80%, rgba(189,240,255,0));
+        box-shadow: 0 0 10px rgba(111,211,245,1), 0 0 26px rgba(47,169,223,.9); }
+      .hband { position: absolute; height: 120px; opacity: 0; mix-blend-mode: screen;
+        background: linear-gradient(180deg, rgba(111,211,245,0), rgba(111,211,245,.35) 50%, rgba(111,211,245,0)); }
+      .spark { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; opacity: 0; mix-blend-mode: screen; }
+
+      /* ---------- captions ---------- */
+      #caps { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+      .cg { position: absolute; left: 30px; right: 30px; text-align: center; opacity: 0; }
+      .cg .ln { display: block; white-space: nowrap; position: relative; }
+      .cg .wd { display: inline-block; }
+      .cg .gap { display: inline-block; width: .26em; }
+      .ln.sm { z-index: 2; margin-bottom: 6px; font-family: var(--cap-font); font-weight: 700; text-transform: uppercase; color: #fff; letter-spacing: -.005em; line-height: 1.1;
+        text-shadow: 0 2px 10px rgba(0,0,0,.65), 0 1px 2px rgba(0,0,0,.6); }
+      .ln.serif { font-family: var(--serif-font); font-style: italic; font-weight: 500; line-height: 1.0; letter-spacing: -.02em; margin-top: -4px;
+        filter: drop-shadow(0 4px 12px rgba(0,0,0,.55)); }
+      .ln.serif .wd { padding: .12em .06em .16em; margin: -.12em -.06em -.16em;
+        background: var(--chrome-soft); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .ln.sm .cy { color: var(--cy1); text-shadow: 0 0 14px rgba(111,211,245,.8), 0 2px 10px rgba(0,0,0,.6); }
+
+      /* ---------- glass UI ---------- */
+      #ui { position: absolute; inset: 0; z-index: 18; pointer-events: none; perspective: 1400px; }
+      .u { position: absolute; opacity: 0; }
+      .gl { background: var(--rib), var(--glass); border: 1.5px solid rgba(255,255,255,.17);
+        box-shadow: 0 16px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.6); }
+      .pill { display: flex; align-items: center; gap: 22px; padding: 14px 34px 14px 14px; border-radius: 24px; white-space: nowrap;
+        font-family: var(--cap-font); font-weight: 500; font-size: 38px; color: #fff; letter-spacing: -.01em; }
+      .itile { width: 66px; height: 66px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none;
+        background: linear-gradient(160deg, #3a3d42, #121315); border: 1px solid rgba(255,255,255,.14);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 10px rgba(0,0,0,.5); }
+      .card { width: 660px; border-radius: 28px; overflow: hidden; }
+      .card .hd { height: 74px; display: flex; align-items: center; justify-content: center; gap: 12px;
+        font-family: var(--cap-font); font-weight: 700; font-size: 32px; color: #fff; text-transform: uppercase; letter-spacing: -.01em;
+        background: var(--rib), linear-gradient(180deg, #2a2c30, #0d0e10); }
+      .card img { display: block; width: 100%; height: 300px; object-fit: cover; }
+      .badge { width: 124px; height: 124px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        font-family: var(--cap-font); font-weight: 500; font-size: 28px; color: #fff; }
+      .chk { display: inline-flex; width: 38px; height: 38px; border-radius: 50%; align-items: center; justify-content: center;
+        background: radial-gradient(circle at 35% 30%, #9fe4ff, #3aa8e8 60%, #1d7fc0); box-shadow: 0 0 12px rgba(80,180,240,.8); }
+      /* rolling counter */
+      .counter { display: flex; align-items: center; justify-content: center; gap: 10px; left: 0; right: 0; }
+      .dg { position: relative; width: 104px; height: 168px; border-radius: 18px; overflow: hidden; }
+      .dg .strip { position: absolute; left: 0; right: 0; top: 0; }
+      .dg .n, .csym { font-family: var(--head-font); font-weight: 600; font-size: 136px; line-height: 168px; text-align: center; height: 168px;
+        background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .dg::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 74%, rgba(0,0,0,.75) 100%); }
+      .csym { width: auto; padding: 0 2px; }
+      .csep { font-family: var(--head-font); font-weight: 600; font-size: 90px; color: #e9edf1; align-self: flex-end; margin: 0 -4px 6px; }
+      /* stepper */
+      .stepper { left: 120px; width: 840px; height: 236px; border-radius: 34px; }
+      .node { position: absolute; z-index: 2; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-family: var(--cap-font); font-weight: 800; font-size: 36px; color: #062b3a;
+        background: radial-gradient(circle at 35% 30%, #e8fbff, var(--cy2) 55%, var(--cy3)); border: 3px solid rgba(255,255,255,.85);
+        box-shadow: 0 0 16px rgba(111,211,245,.95), 0 0 44px rgba(47,169,223,.6); }
+      .nlab { position: absolute; width: 220px; margin-left: -110px; text-align: center; font-family: var(--cap-font); font-weight: 500;
+        font-size: 30px; line-height: 1.1; color: #e8eef3; }
+      .wire { position: absolute; height: 5px; margin-top: -2.5px; border-radius: 3px; transform-origin: 0 50%;
+        background: linear-gradient(90deg, var(--cy2), var(--cy1)); box-shadow: 0 0 10px rgba(111,211,245,.9); }
+
+      /* ---------- full-screen fluted-glass scenes ---------- */
+      #scenes { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+      .scene { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+      .flute { position: absolute; inset: 0;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0px, rgba(255,255,255,.015) 14px, rgba(0,0,0,.34) 30px, rgba(255,255,255,.025) 44px),
+          radial-gradient(ellipse 70% 45% at 55% 80%, rgba(110,118,128,.55) 0%, rgba(60,64,70,.2) 55%, rgba(0,0,0,0) 80%),
+          linear-gradient(180deg, #141618 0%, #1d2023 45%, #2b2f33 100%); }
+      .diag { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.12));
+        clip-path: polygon(100% 0%, 100% 100%, 0% 100%); }
+      .dline { position: absolute; left: 0; top: 0; width: 2240px; height: 2px; transform-origin: 0 50%;
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55) 15%, rgba(255,255,255,.55) 85%, rgba(255,255,255,0)); }
+      .kick { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--cap-font); font-weight: 700; text-transform: uppercase;
+        color: #fff; font-size: 44px; white-space: nowrap; }
+      .kick .wd { display: inline-block; } .kick .gap { display: inline-block; width: .26em; }
+      .row { height: 140px; border-radius: 30px; display: flex; align-items: center; gap: 28px; padding: 0 36px;
+        font-family: var(--cap-font); font-weight: 500; font-size: 52px; color: #fff; white-space: nowrap; }
+      .num { width: 68px; height: 68px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none;
+        font-family: var(--cap-font); font-weight: 600; font-size: 38px; color: #07303f;
+        background: linear-gradient(160deg, #c9f3ff, var(--cy2)); box-shadow: 0 0 14px rgba(111,211,245,.55); }
+      .orb { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; opacity: 0;
+        background: radial-gradient(circle at 38% 34%, #ffffff, var(--cy1) 35%, var(--cy2) 70%, var(--cy3));
+        box-shadow: 0 0 18px rgba(111,211,245,1), 0 0 50px rgba(47,169,223,.8); }
+      .search { left: 135px; width: 810px; height: 104px; border-radius: 52px; display: flex; align-items: center; gap: 22px; padding: 0 36px;
+        font-family: var(--cap-font); font-weight: 600; font-size: 46px; color: #fff; white-space: nowrap; }
+      .caret { display: inline-block; width: 3px; height: 52px; background: #fff; margin-left: 2px; vertical-align: middle; }
+      .ch { display: inline; }
+      .res { width: 236px; height: 284px; border-radius: 30px; padding: 22px 24px; }
+      .res .av { width: 86px; height: 86px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(160deg, #6a7078, #2b2f34); border: 2px solid rgba(255,255,255,.25); }
+      .res .t1 { margin-top: 16px; font-family: var(--cap-font); font-weight: 600; font-size: 42px; color: #fff; }
+      .res .t2 { font-family: var(--cap-font); font-weight: 500; font-size: 28px; color: #aab3bc; }
+      .res .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.18); margin-top: 12px; overflow: hidden; }
+      .res .bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, var(--cy3), var(--cy1));
+        box-shadow: 0 0 8px rgba(111,211,245,.9); }
+      .res .rchk { position: absolute; right: 18px; top: 18px; }
+      /* 3D board flyover */
+      .board-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 30%, #1b1d20, #050506 80%); }
+      .persp { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 50% 20%; }
+      .plane { position: absolute; left: 50%; top: 0; width: 1500px; margin-left: -750px; transform-style: preserve-3d; transform-origin: 50% 0%; }
+      .tile { position: absolute; border-radius: 34px; overflow: hidden; }
+      .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .tile .tt { position: absolute; left: 0; right: 0; top: 36%; text-align: center; font-family: var(--head-font); font-weight: 700; text-transform: uppercase;
+        font-size: 120px; line-height: .95; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .tile .ts { position: absolute; left: 0; right: 0; top: 16%; text-align: center; font-family: var(--cap-font); font-weight: 700; font-size: 34px; color: #fff; text-transform: uppercase; }
+      .tile .tser { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-family: var(--serif-font); font-style: italic; font-size: 96px; color: #fff; }
+      /* intro grid */
+      .gridbg { position: absolute; inset: 0; background:
+          linear-gradient(rgba(170,210,220,.22) 2px, transparent 2px) 0 0 / 290px 290px,
+          linear-gradient(90deg, rgba(170,210,220,.22) 2px, transparent 2px) 0 0 / 290px 290px,
+          radial-gradient(ellipse at 50% 50%, #173038, #0b1418 75%); transform: perspective(1400px) rotateX(8deg) rotateZ(-1deg) scale(1.15); }
+
+      /* ---------- transitions / extras ---------- */
+      #white { position: absolute; inset: 0; z-index: 46; opacity: 0; background: #fff; pointer-events: none; }
+      #progress { position: absolute; left: 26px; right: 40px; bottom: 30px; height: 10px; z-index: 47; border-radius: 6px; background: rgba(255,255,255,.92); opacity: 0; overflow: hidden; }
+      #progress i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: #E9765B; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="icoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6e9ed"/><stop offset="1" stop-color="#9aa2ab"/></linearGradient>
+        <radialGradient id="starG"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e8fbff"/><stop offset="1" stop-color="#6FD3F5" stop-opacity="0"/></radialGradient>
+      </defs>
+    </svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="14" data-width="1080" data-height="1920">
+      <div id="base"></div>
+      <div id="stage">
+        <div id="cam">
+          <video id="a-roll" class="clip" src="a-roll.mp4" playsinline
+            data-start="0" data-duration="14" data-track-index="0" data-has-audio="true"></video>
+          <div id="behind"></div>
+          <video id="subject" class="clip" src="subject.webm" playsinline muted
+            data-start="0" data-duration="14" data-track-index="1"></video>
+        </div>
+      </div>
+      <div id="grade" data-layout-allow-occlusion></div>
+      <div id="ui"></div>
+      <div id="caps"></div>
+      <div id="scenes"></div>
+      <!--BGM-->
+      <!--/BGM-->
+      <!--SFX-->
+      <!--/SFX-->
+      <div id="white"></div>
+      <div id="progress"><i></i></div>
+    </div>
+
+    <script src="edit.js"></script>
+    <script src="engine.js"></script>
+    <script>
+      // Inline registration: the HyperFrames 0.8 static linter only reads inline scripts
+      // (without it `check` fails with missing_timeline_registry). engine.js builds the timeline.
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = window.__chromeTimeline;
+    </script>
+  </body>
+</html>
