@@ -22,6 +22,12 @@ function Write-Step($msg)  { Write-Host "  -> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)    { Write-Host "  [OK] $msg" -ForegroundColor Green }
 function Write-Err($msg)   { Write-Host "  [LOI] $msg" -ForegroundColor Red }
 
+# Shortcut ngoài Desktop + icon app (start\create-shortcut.ps1). Tự bỏ qua nếu
+# đã có và đúng; lỗi gì cũng không chặn việc khởi động.
+function Add-DesktopShortcut {
+    try { & (Join-Path $PSScriptRoot "create-shortcut.ps1") } catch { }
+}
+
 Write-Host ""
 Write-Host "  AI Edit Video by: Digizone Việt Nam" -ForegroundColor White
 Write-Host "  ==========================" -ForegroundColor DarkGray
@@ -93,6 +99,7 @@ if ($webUp -or $apiUp) {
 
     if ($webUp -and $apiUp -and $runStamp -eq $srcStamp) {
         Write-Ok "Hệ thống đang chạy sẵn (đúng bản mới nhất) - mở trình duyệt."
+        Add-DesktopShortcut
         Start-Process $WebUrl
         exit 0
     }
@@ -239,6 +246,7 @@ if ($ready) {
     )
 
     Write-Ok "Hệ thống đã sẵn sàng!"
+    Add-DesktopShortcut
     Start-Process $WebUrl
     Write-Host ""
     Write-Host "  Dashboard : $WebUrl" -ForegroundColor White
