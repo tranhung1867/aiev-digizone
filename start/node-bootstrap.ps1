@@ -18,6 +18,20 @@ function Get-AievNodeMajor {
     return 0
 }
 
+# Ghi .runtime\node vào PATH của TÀI KHOẢN (HKCU, không cần admin) để mở cửa
+# sổ terminal mới gõ được `node`, `npm` và `claude` (doctor cài Claude Code
+# bằng npm -g, nên lệnh `claude` nằm chung thư mục này - người dùng cần nó để
+# chạy `claude` -> /login). Chỉ thêm, không xóa gì của PATH cũ.
+function Add-AievNodeToUserPath([string]$dir) {
+    try {
+        $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+        $parts = @($userPath -split ";" | Where-Object { $_ })
+        if ($parts -notcontains $dir) {
+            [Environment]::SetEnvironmentVariable("Path", (@($dir) + $parts) -join ";", "User")
+        }
+    } catch { }
+}
+
 function Use-AievNode {
     param([Parameter(Mandatory = $true)][string]$Root)
 
@@ -27,6 +41,7 @@ function Use-AievNode {
     #    Cửa sổ log (Start-Process cmd) và mọi tiến trình con kế thừa PATH này.
     if (Test-Path (Join-Path $nodeDir "node.exe")) {
         $env:Path = "$nodeDir;$env:Path"
+        Add-AievNodeToUserPath $nodeDir
     }
     if ((Get-AievNodeMajor) -ge 22) { return $true }
 
@@ -66,6 +81,7 @@ function Use-AievNode {
         Remove-Item $zip, $work -Recurse -Force -ErrorAction SilentlyContinue
 
         $env:Path = "$nodeDir;$env:Path"
+        Add-AievNodeToUserPath $nodeDir
         $major = Get-AievNodeMajor
         if ($major -ge 22) {
             Write-Host "  [OK] Đã cài Node.js $($rel.version) vào .runtime\node" -ForegroundColor Green

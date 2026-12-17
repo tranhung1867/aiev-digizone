@@ -577,10 +577,10 @@ export function runDoctor() {
           kind: "ffmpeg-win-local",
           size: "~150 MB",
           target: RUNTIME_DIRS.bin,
-          cmd: ["winget", ["install", "--id", "Gyan.FFmpeg", "-e", "--silent",
+          cmd: ["winget", ["install", "--id", "Gyan.FFmpeg", "-e", "--source", "winget", "--silent",
             "--accept-source-agreements", "--accept-package-agreements"]],
-          manual: "winget install --id Gyan.FFmpeg -e",
-          command: "winget install --id Gyan.FFmpeg -e",
+          manual: "winget install --id Gyan.FFmpeg -e --source winget",
+          command: "winget install --id Gyan.FFmpeg -e --source winget",
         }
       : IS_MAC
         ? hasBrew()
@@ -601,10 +601,10 @@ export function runDoctor() {
       ? {
           auto: true,
           size: "~120 MB",
-          cmd: ["winget", ["install", "--id", "Google.Chrome", "-e", "--silent",
+          cmd: ["winget", ["install", "--id", "Google.Chrome", "-e", "--source", "winget", "--silent",
             "--accept-source-agreements", "--accept-package-agreements"]],
-          manual: "winget install --id Google.Chrome -e",
-          command: "winget install --id Google.Chrome -e",
+          manual: "winget install --id Google.Chrome -e --source winget",
+          command: "winget install --id Google.Chrome -e --source winget",
         }
       : IS_MAC
         ? hasBrew()
@@ -636,7 +636,10 @@ export function runDoctor() {
     fix: {
       auto: true,
       size: "~40 MB",
-      cmd: [NPM, ["install", "-g", "@anthropic-ai/claude-code", "--no-audit", "--no-fund"]],
+      // --allow-scripts: npm 11.2x chặn postinstall của gói global chưa được duyệt,
+      // mà postinstall của claude-code là bước đặt binary thật - thiếu nó lệnh
+      // `claude` có thể không chạy. npm cũ không biết cờ này thì chỉ cảnh báo.
+      cmd: [NPM, ["install", "-g", "@anthropic-ai/claude-code", "--allow-scripts=@anthropic-ai/claude-code", "--no-audit", "--no-fund"]],
       manual: "npm install -g @anthropic-ai/claude-code",
       command: "npm install -g @anthropic-ai/claude-code",
     },
@@ -842,10 +845,12 @@ export function runDoctor() {
       ? {
           auto: true,
           size: "~20 MB",
-          cmd: ["winget", ["install", "--id", "Cloudflare.cloudflared", "--silent",
+          // Tải thẳng file .exe chính thức vào .runtime/bin; winget chỉ là đường lui
+          kind: "cloudflared-win-local",
+          cmd: ["winget", ["install", "--id", "Cloudflare.cloudflared", "--source", "winget", "--silent",
             "--accept-source-agreements", "--accept-package-agreements"]],
-          manual: "winget install --id Cloudflare.cloudflared",
-          command: "winget install --id Cloudflare.cloudflared",
+          manual: "winget install --id Cloudflare.cloudflared --source winget",
+          command: "winget install --id Cloudflare.cloudflared --source winget",
         }
       : IS_MAC
         ? { auto: true, size: "~20 MB", kind: "cloudflared-mac", manual: "brew install cloudflared", command: "brew install cloudflared" }
@@ -952,6 +957,21 @@ async function downloadFile(url, dest, log) {
   );
 }
 
+/** Windows: tải cloudflared.exe chính thức (GitHub Releases) về .runtime/bin, không cần admin */
+async function installCloudflaredWindowsLocal(log) {
+  ensureRuntimeDirs();
+  const exe = os.arch() === "arm64" ? "cloudflared-windows-arm64.exe" : "cloudflared-windows-amd64.exe";
+  const dest = path.join(RUNTIME_DIRS.bin, "cloudflared.exe");
+  const tmp = path.join(RUNTIME_DIRS.tmp, exe);
+  if (!(await downloadFile(`https://github.com/cloudflare/cloudflared/releases/latest/download/${exe}`, tmp, log))) {
+    fs.rmSync(tmp, { force: true });
+    return false;
+  }
+  fs.renameSync(tmp, dest);
+  log(`cloudflared.exe -> ${RUNTIME_DIRS.bin}`);
+  return true;
+}
+
 /** macOS không có brew: tải thẳng binary chính thức về .runtime/bin */
 async function installCloudflaredMac(log) {
   if (hasBrew()) return spawnLogged("brew", ["install", "cloudflared"], log);
@@ -979,10 +999,17 @@ async function installCloudflaredMac(log) {
  * winget cài vào ổ hệ thống nên chỉ còn là ĐƯỜNG LUI khi tải hỏng. Node không
  * có giải nén zip nên phần bung file nhờ Expand-Archive của PowerShell.
  */
+// gyan.dev là nguồn chính (bản release essentials, nhẹ). Đã gặp thật: gyan.dev
+// trả 503 cả buổi -> thêm bản dựng của BtbN trên GitHub Releases làm đường lui
+// (URL cố định, zip cùng cấu trúc <thư mục>/bin/ffmpeg.exe).
+const FFMPEG_WIN_URLS = [
+  "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+  "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+];
+
 async function installFfmpegWindowsLocal(log) {
-  const url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
   ensureRuntimeDirs();
-  const zip = path.join(RUNTIME_DIRS.tmp, "ffmpeg-release-essentials.zip");
+  const zip = path.join(RUNTIME_DIRS.tmp, "ffmpeg-win.zip");
   const work = path.join(RUNTIME_DIRS.tmp, "ffmpeg-unzip");
   fs.rmSync(work, { recursive: true, force: true });
 
@@ -992,12 +1019,22 @@ async function installFfmpegWindowsLocal(log) {
   };
 
   try {
-    if (!(await downloadFile(url, zip, log))) return false;
+    let got = false;
+    for (const url of FFMPEG_WIN_URLS) {
+      if (await downloadFile(url, zip, log)) {
+        got = true;
+        break;
+      }
+      fs.rmSync(zip, { force: true });
+      log(`Nguồn ${new URL(url).host} không tải được - thử nguồn khác.`);
+    }
+    if (!got) return false;
     log("Giải nén...");
     if (!(await powershell(`Expand-Archive -Path ${psQuote(zip)} -DestinationPath ${psQuote(work)} -Force`, log))) {
       return false;
     }
-    // Zip của gyan.dev bung ra ffmpeg-<ver>-essentials_build/bin/*.exe
+    // Zip của gyan.dev bung ra ffmpeg-<ver>-essentials_build/bin/*.exe, của BtbN
+    // ra ffmpeg-master-latest-win64-gpl/bin/*.exe
     let src = null;
     for (const entry of fs.readdirSync(work)) {
       const candidate = path.join(work, entry, "bin");
@@ -1199,6 +1236,12 @@ export async function applyFix(id, { log = () => {} } = {}) {
   let ok;
   if (fix.kind === "cloudflared-mac") {
     ok = await installCloudflaredMac(log);
+  } else if (fix.kind === "cloudflared-win-local") {
+    ok = await installCloudflaredWindowsLocal(log);
+    if (!ok && fix.cmd) {
+      log("Tải bản riêng cho dự án không xong - thử winget (cài vào ổ hệ thống).");
+      ok = await spawnLogged(fix.cmd[0], fix.cmd[1], log);
+    }
   } else if (fix.kind === "pip") {
     ok = await pipInstall(fix.pkgs, log);
   } else if (fix.kind === "gateway-venv") {
