@@ -38,7 +38,6 @@ export const vi: Record<string, string> = {
   "nav.sfx": "Sound Effects",
   "nav.prompts": "Prompts",
   "nav.skills": "Skills",
-  "nav.source": "Mã nguồn GitHub",
   "nav.config": "Cấu hình",
   "nav.connections": "Kết nối",
   "shell.backend-checking": "Đang kiểm tra backend…",

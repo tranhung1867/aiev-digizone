@@ -1,9 +1,10 @@
 ﻿# Tạo shortcut "AI Edit Video - Digizone" ngoài Desktop, trỏ vào start\start.bat
 # và dùng icon start\aiev.ico.
 #
-# - start.ps1 gọi script này mỗi lần chạy xong. Chạy lại bao nhiêu lần cũng
-#   được: shortcut đúng rồi thì không làm gì, sai (thư mục AIEV bị chuyển chỗ,
-#   icon đổi) thì sửa lại.
+# - start.ps1 gọi script này ngay bước đầu tiên, nên lần chạy start.bat đầu
+#   tiên sau khi clone (tức là lúc cài) là có shortcut. Các lần sau: shortcut
+#   đúng rồi thì không làm gì, sai (thư mục AIEV bị chuyển chỗ, icon đổi) thì
+#   sửa lại.
 # - Người dùng tự XÓA shortcut thì không tạo lại nữa (nhớ ở .aiev\shortcut.json).
 #   Muốn có lại: nhấp đúp start\create-shortcut.bat (chạy với -Force).
 # - Không cần quyền admin: chỉ ghi vào Desktop của người dùng hiện tại.

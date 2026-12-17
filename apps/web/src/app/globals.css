@@ -845,8 +845,7 @@ textarea.input {
   overflow-x: hidden;
   transition: width var(--transition), padding var(--transition);
 }
-.shell-nav .nav-item,
-.shell-nav-source {
+.shell-nav .nav-item {
   justify-content: var(--shell-nav-justify);
   padding-left: var(--shell-nav-item-pad);
   padding-right: var(--shell-nav-item-pad);

@@ -38,7 +38,6 @@ export const en: Record<string, string> = {
   "nav.sfx": "Sound Effects",
   "nav.prompts": "Prompts",
   "nav.skills": "Skills",
-  "nav.source": "Source on GitHub",
   "nav.config": "Settings",
   "nav.connections": "Connections",
   "shell.backend-checking": "Checking backend…",
