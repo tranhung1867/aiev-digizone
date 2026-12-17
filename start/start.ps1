@@ -52,6 +52,10 @@ node (Join-Path $root "start\doctor.mjs") --fix
 # server (khởi động ở bước 6) thấy được ffmpeg/cloudflared vừa cài xong.
 $env:Path = ([Environment]::GetEnvironmentVariable("Path", "Machine"),
              [Environment]::GetEnvironmentVariable("Path", "User")) -join ";"
+# Nạp lại từ registry là MẤT Node portable trong .runtime\node (chỉ thêm vào PATH
+# của tiến trình này) -> bước 2 báo "'node' is not recognized". Đã gặp thật trên
+# máy mới. Đưa nó lên lại.
+$null = Use-AievNode -Root $root
 
 # 2. Đang chạy sẵn hay không - và nếu có thì có ĐÚNG là bản dựng từ code hiện
 #    tại không.
