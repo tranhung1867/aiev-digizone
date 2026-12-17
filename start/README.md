@@ -12,6 +12,7 @@ chmod +x start/*.sh start/*.command   # chỉ cần lần đầu (tải ZIP mớ
 
 Script (cả hai hệ) tự động:
 
+0. (Windows) Tạo shortcut **AI Edit Video - Digizone** ngoài Desktop, có icon app (`create-shortcut.ps1` + `aiev.ico`), ngay từ lần chạy đầu tiên lúc cài. Lần sau nhấp đúp shortcut là chạy. Xóa shortcut thì script không tạo lại; muốn có lại thì nhấp đúp `create-shortcut.bat`.
 1. Kiểm tra Node.js 22+
 2. **Kiểm tra môi trường + cài phần còn thiếu** (`doctor.mjs` — xem mục dưới)
 3. Cài dependencies nếu là lần chạy đầu (vài phút)
@@ -19,7 +20,6 @@ Script (cả hai hệ) tự động:
 5. Tạo file `.env` nếu chưa có
 6. Chạy server (port 6869) + web (port 6868) — Windows mở cửa sổ log riêng, macOS ghi log vào `start/server.log` (`tail -f start/server.log` để xem)
 7. Mở trình duyệt tại **http://localhost:6868**
-8. (Windows) Tạo shortcut **AI Edit Video - Digizone** ngoài Desktop, có icon app (`create-shortcut.ps1` + `aiev.ico`). Lần sau nhấp đúp shortcut là chạy. Xóa shortcut thì script không tạo lại; muốn có lại thì nhấp đúp `create-shortcut.bat`.
 
 Nếu hệ thống đang chạy sẵn, script chỉ mở lại trình duyệt; đang chạy dở dang (một trong hai port chết) thì tự dọn sạch và khởi động lại.
 

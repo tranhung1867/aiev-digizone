@@ -22,15 +22,18 @@ function Write-Step($msg)  { Write-Host "  -> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)    { Write-Host "  [OK] $msg" -ForegroundColor Green }
 function Write-Err($msg)   { Write-Host "  [LOI] $msg" -ForegroundColor Red }
 
-# Shortcut ngoài Desktop + icon app (start\create-shortcut.ps1). Tự bỏ qua nếu
-# đã có và đúng; lỗi gì cũng không chặn việc khởi động.
-function Add-DesktopShortcut {
-    try { & (Join-Path $PSScriptRoot "create-shortcut.ps1") } catch { }
-}
 
 Write-Host ""
 Write-Host "  AI Edit Video by: Digizone Việt Nam" -ForegroundColor White
 Write-Host "  ==========================" -ForegroundColor DarkGray
+
+# 0. Shortcut ngoài Desktop + icon app - làm NGAY bước đầu tiên của lần cài,
+#    trước cả kiểm tra Node/npm install/build: cài xong (kể cả lần cài đầu bị
+#    lỗi giữa chừng) người dùng đã có shortcut, không phải vào ổ đĩa tìm
+#    start.bat nữa. Chỉ tạo một lần; các lần sau shortcut đúng rồi thì bỏ qua,
+#    người dùng tự xóa thì không tạo lại (xem start\create-shortcut.ps1).
+#    Lỗi gì cũng không chặn việc cài/khởi động.
+try { & (Join-Path $PSScriptRoot "create-shortcut.ps1") } catch { }
 
 # 1. Kiểm tra Node.js
 try {
@@ -99,7 +102,6 @@ if ($webUp -or $apiUp) {
 
     if ($webUp -and $apiUp -and $runStamp -eq $srcStamp) {
         Write-Ok "Hệ thống đang chạy sẵn (đúng bản mới nhất) - mở trình duyệt."
-        Add-DesktopShortcut
         Start-Process $WebUrl
         exit 0
     }
@@ -246,7 +248,6 @@ if ($ready) {
     )
 
     Write-Ok "Hệ thống đã sẵn sàng!"
-    Add-DesktopShortcut
     Start-Process $WebUrl
     Write-Host ""
     Write-Host "  Dashboard : $WebUrl" -ForegroundColor White
