@@ -35,17 +35,12 @@ Write-Host "  ==========================" -ForegroundColor DarkGray
 #    Lỗi gì cũng không chặn việc cài/khởi động.
 try { & (Join-Path $PSScriptRoot "create-shortcut.ps1") } catch { }
 
-# 1. Kiểm tra Node.js
-try {
-    $nodeVer = (node --version) -replace "v", ""
-} catch {
-    Write-Err "Chưa cài Node.js. Tải tại https://nodejs.org (bản 22 trở lên) rồi chạy lại."
-    exit 1
-}
-if ([int]($nodeVer.Split(".")[0]) -lt 22) {
-    Write-Err "Node.js $nodeVer quá cũ - cần bản 22 trở lên."
-    exit 1
-}
+# 1. Node.js 22+ - máy mới chưa có thì TỰ TẢI bản portable vào .runtime\node
+#    (start\node-bootstrap.ps1). Phải làm bằng PowerShell trước doctor.mjs vì
+#    chính doctor cần Node mới chạy được.
+. (Join-Path $PSScriptRoot "node-bootstrap.ps1")
+if (-not (Use-AievNode -Root $root)) { exit 1 }
+$nodeVer = (node --version) -replace "v", ""
 Write-Ok "Node.js v$nodeVer"
 
 # 1b. Kiểm tra môi trường + cài phần còn thiếu.

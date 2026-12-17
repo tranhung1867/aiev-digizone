@@ -4,7 +4,7 @@ Repo này là bản tùy chỉnh (Digizone Việt Nam) của [notivn/AIEVv2](htt
 
 ## 1. Cài trên máy mới (Windows)
 
-Chuẩn bị một lần: Node.js 22+, Git, FFmpeg trên PATH, Google Chrome, và đăng nhập Claude Code trên máy.
+Chuẩn bị một lần: **Git** (để `git clone`) và đăng nhập Claude Code trên máy. Node.js, FFmpeg, Chrome không cần cài trước: lần chạy đầu script tự kiểm tra và tự cài phần còn thiếu (Node.js tải bản portable vào `.runtime\node`, không cần quyền admin).
 
 ```powershell
 git clone https://github.com/tranhung1867/aiev-digizone.git AIEV

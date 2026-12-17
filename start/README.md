@@ -13,7 +13,7 @@ chmod +x start/*.sh start/*.command   # chỉ cần lần đầu (tải ZIP mớ
 Script (cả hai hệ) tự động:
 
 0. (Windows) Tạo shortcut **AI Edit Video - Digizone** ngoài Desktop, có icon app (`create-shortcut.ps1` + `aiev.ico`), ngay từ lần chạy đầu tiên lúc cài. Lần sau nhấp đúp shortcut là chạy. Xóa shortcut thì script không tạo lại; muốn có lại thì nhấp đúp `create-shortcut.bat`.
-1. Kiểm tra Node.js 22+
+1. Kiểm tra Node.js 22+ — Windows chưa có thì tự tải Node 24 portable vào `.runtime\node` (không cần admin, `node-bootstrap.ps1`)
 2. **Kiểm tra môi trường + cài phần còn thiếu** (`doctor.mjs` — xem mục dưới)
 3. Cài dependencies nếu là lần chạy đầu (vài phút)
 4. Build backend + web UI nếu chưa build hoặc code mới hơn bản build
