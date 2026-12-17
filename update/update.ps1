@@ -124,6 +124,10 @@ foreach ($port in 6868, 6869) {
 
 # 3. Cài dependencies mới (nếu có)
 Write-Host "[STEP] install"
+# Node portable trong .runtime\node (nếu máy cài theo đường đó) phải lên PATH
+# trước npm - chạy update.bat bằng tay thì PATH chưa có nó.
+. (Join-Path $root "start\node-bootstrap.ps1")
+if (-not (Use-AievNode -Root $root)) { Stop-UpdateLog; exit 1 }
 Write-Host "  -> npm install..." -ForegroundColor Cyan
 npm install --include=dev --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) {
