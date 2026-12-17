@@ -17,6 +17,11 @@ Trong `.env` điền lại các khóa (GEMINI_API_KEY...). File này **không** 
 
 Rồi nhấp đúp `start\start.bat`. Lần đầu script tự kiểm tra môi trường, cài thư viện, build rồi mở `http://localhost:6868`.
 
+Chạy xong lần đầu, ngoài Desktop sẽ có shortcut **AI Edit Video - Digizone** (icon tròn đỏ Digizone). Từ đó chỉ cần nhấp đúp shortcut này, không phải mở thư mục nữa. Shortcut tạo cho tài khoản Windows đang dùng, không cần quyền admin; Desktop nằm trong OneDrive cũng được.
+
+- Lỡ xóa shortcut, hoặc chuyển thư mục AIEV sang chỗ khác: nhấp đúp `start\create-shortcut.bat` để tạo lại.
+- Không muốn có shortcut: cứ xóa nó đi, các lần chạy sau không tạo lại nữa.
+
 Những thứ **không** đi theo repo, muốn mang sang thì copy tay từ máy cũ:
 
 | Thư mục | Nội dung |
@@ -35,7 +40,7 @@ Bản ZIP không có git nên nút Cập nhật không chạy. Chuyển thư m�
 git init; git remote add origin https://github.com/tranhung1867/aiev-digizone.git; git fetch origin; git checkout -f -B main origin/main; npm install --include=dev
 ```
 
-Sau đó chạy `start\start.bat`.
+Sau đó chạy `start\start.bat`. Shortcut Desktop sẽ được tạo ở lần chạy này.
 
 ## 2. Cập nhật trên các máy
 
