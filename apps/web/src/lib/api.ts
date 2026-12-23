@@ -1145,11 +1145,58 @@ export const createProject = (input: {
   /** Bỏ trống → server tự sinh từ name (bỏ dấu tiếng Việt, kebab-case). */
   id?: string;
   name: string;
+  /** Có `channelId` thì bỏ được width/height/fps - lấy theo hồ sơ kênh. */
+  width?: number;
+  height?: number;
+  fps?: number;
+  tags?: string[];
+  /** Hồ sơ kênh - project nhận gu dựng + tài khoản đăng của kênh. */
+  channelId?: string;
+  /** Câu yêu cầu riêng của video, đặt lên đầu ghi chú cho AI. */
+  request?: string;
+  /** Không có footage: dựng motion graphics theo `request`. */
+  requestOnly?: boolean;
+}) => post<ProjectSummary>("/api/projects", input);
+
+// ============ Hồ sơ kênh ============
+
+/** Field của Brief thuộc về một video cụ thể - server không lưu vào hồ sơ kênh. */
+type PerVideoBriefKey =
+  | "sourceKind"
+  | "sourceUrl"
+  | "sourceText"
+  | "narrationFile"
+  | "sourceDescription"
+  | "mainKey"
+  | "relatedKeys";
+
+export interface ChannelInput {
+  name: string;
+  description: string;
   width: number;
   height: number;
   fps: number;
-  tags?: string[];
-}) => post<ProjectSummary>("/api/projects", input);
+  brief: Omit<Brief, PerVideoBriefKey>;
+  /** Tài khoản Zernio - video mới tự có kế hoạch đăng "Chờ duyệt". */
+  accountIds: string[];
+}
+
+export interface Channel extends ChannelInput {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const getChannels = () => request<Channel[]>("/api/channels");
+
+export const createChannel = (input: Partial<ChannelInput> & { name: string }) =>
+  post<Channel>("/api/channels", input);
+
+export const updateChannel = (id: string, patch: Partial<ChannelInput>) =>
+  jsonBody<Channel>(`/api/channels/${encodeURIComponent(id)}`, "PUT", patch);
+
+export const deleteChannel = (id: string) =>
+  request<void>(`/api/channels/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export const getProject = (id: string) =>
   request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`);

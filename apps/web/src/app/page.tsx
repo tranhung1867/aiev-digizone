@@ -36,6 +36,7 @@ import { Banner } from "@/components/Banner";
 import { Card } from "@/components/Card";
 import { Badge, ProjectBadge } from "@/components/Badge";
 import { ProgressBar } from "@/components/ProgressBar";
+import { QuickCreateCard } from "@/components/QuickCreateCard";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageHeader } from "@/components/PageHeader";
@@ -508,6 +509,8 @@ export default function DashboardPage() {
           </ul>
         </Banner>
       )}
+
+      <QuickCreateCard />
 
       {/* Hàng 1 - 5 stat tile. Số liệu cùng loại thì cùng hình dạng: "hàng chờ"
           trước đây là một card riêng ở hàng khác với cỡ chữ khác. */}

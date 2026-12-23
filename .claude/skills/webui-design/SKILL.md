@@ -163,8 +163,7 @@ Rail and panel widths are decided by **CSS custom properties driven by `data-nav
 
 **Space rule:** never leave dead whitespace. Lists and tables stretch with the screen. Only standalone forms (create project, edit skill) may cap their width for readability (~640px).
 
-Sidebar - **16 items**, source of truth is `NAV` in `apps/web/src/components/Shell.tsx` (do not re-list them here; this doc has drifted from that array before):
-Dashboard, Videos Project, Images Project, Auto cut, Text to video, Dịch video, Voices, Style Design, Phong cách dựng, Render Queue, Assets, Sound Effects, Prompts, Skills, Cấu hình, Kết nối.
+Sidebar - Dashboard on its own, then **five collapsible groups** (Studio, Kênh, Thư viện, Trợ lý AI, Hệ thống). Source of truth is `NAV_GROUPS` in `apps/web/src/components/Shell.tsx`; do not list the items here, this doc has drifted from that array before. A new page goes INTO one of the five groups - do not add a sixth. Which groups are folded lives in `data-nav-closed` on `<html>` (written before first paint, like `data-nav`); the group holding the current page is always open, and the 56px rail always shows every icon.
 
 **The Guide panel** (`components/GuidePanel.tsx`, content in `lib/guide/`): the **Hướng dẫn / Guide** button in the topbar opens a right-side panel on the section for the current route (`guideIdFor(pathname)` in `lib/guide/index.ts`), with a menu to switch sections. It is deliberately NOT a modal and NOT the `ShellRightPanel` slot - people read it while doing the steps, and the slot belongs to the AI chat. Content is typed data per language (`lib/guide/content/*.ts`, `Record<GuideId, GuideSection>`), not locale keys, so a missing section in either language is a tsc error. **When you add a page or change what a page does, update its guide section in both `vi` and `en`** (and map a new route in `guideIdFor`); `**bold**` labels must match the locale strings exactly.
 

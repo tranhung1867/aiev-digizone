@@ -173,6 +173,8 @@
   --shell-nav-label: inline; /* nhãn chữ cạnh icon */
   --shell-nav-extra: flex; /* badge phiên bản dưới đáy rail */
   --shell-nav-only-expanded: inline-flex;
+  --shell-nav-group-head: flex;
+  --shell-nav-items-forced: initial;
   --shell-nav-only-collapsed: none;
 
   /* Panel phải - giá trị của trạng thái MỞ */
@@ -193,6 +195,8 @@ html[data-nav="collapsed"] {
   --shell-nav-label: none;
   --shell-nav-extra: none;
   --shell-nav-only-expanded: none;
+  --shell-nav-group-head: none;
+  --shell-nav-items-forced: flex;
   --shell-nav-only-collapsed: inline-flex;
 }
 
@@ -206,6 +210,8 @@ html[data-nav="collapsed"] {
     --shell-nav-label: none;
     --shell-nav-extra: none;
     --shell-nav-only-expanded: none;
+    --shell-nav-group-head: none;
+    --shell-nav-items-forced: flex;
     --shell-nav-only-collapsed: inline-flex;
   }
 }
@@ -220,6 +226,8 @@ html[data-nav="expanded"] {
   --shell-nav-label: inline;
   --shell-nav-extra: flex;
   --shell-nav-only-expanded: inline-flex;
+  --shell-nav-group-head: flex;
+  --shell-nav-items-forced: initial;
   --shell-nav-only-collapsed: none;
 }
 
@@ -546,6 +554,60 @@ textarea.input {
   background: var(--primary-soft);
 }
 
+/* Nhóm menu trái. Gấp/mở đọc thẳng data-nav-closed trên <html> (SHELL_SCRIPT ghi
+   trước paint) nên tải trang không nháy. Rail 56px thì bỏ tiêu đề và hiện HẾT
+   mục: gấp nhóm lúc đó là giấu luôn đường tới trang mà không còn gì để bấm mở. */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+.nav-group-head {
+  display: var(--shell-nav-group-head);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+.nav-group-head:not(:disabled):hover {
+  background: var(--border);
+  color: var(--text);
+}
+.nav-group-head:disabled {
+  cursor: default;
+}
+.nav-group[data-current] .nav-group-chevron {
+  visibility: hidden;
+}
+.nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html[data-nav-closed~="studio"] .nav-group[data-group="studio"]:not([data-current]),
+html[data-nav-closed~="channel"] .nav-group[data-group="channel"]:not([data-current]),
+html[data-nav-closed~="library"] .nav-group[data-group="library"]:not([data-current]),
+html[data-nav-closed~="assistant"] .nav-group[data-group="assistant"]:not([data-current]),
+html[data-nav-closed~="system"] .nav-group[data-group="system"]:not([data-current]) {
+  --nav-group-shown: none;
+  --nav-group-turn: rotate(-90deg);
+}
+.nav-group:not([data-current]) .nav-group-items {
+  display: var(--shell-nav-items-forced, var(--nav-group-shown, flex));
+}
+.nav-group-chevron {
+  transform: var(--nav-group-turn, none);
+  transition: transform var(--transition);
+}
+
 /* Thanh tiến trình vô định - hiển thị khi AI đang làm việc.
    6px, ĐÚNG BẰNG <ProgressBar>: hai thanh này thay nhau xuất hiện ở cùng một
    chỗ (chưa đo được phần trăm → đo được), lệch chiều cao là mỗi lần đổi trạng
@@ -870,6 +932,7 @@ textarea.input {
   border-bottom: 1px solid var(--border);
   margin-bottom: 8px;
   padding-bottom: 8px;
+  box-shadow: 0 -16px 0 var(--bg-subtle);
 }
 
 .shell-nav-foot {
@@ -880,6 +943,9 @@ textarea.input {
   border-top: 1px solid var(--border);
   margin-top: auto;
   padding-top: 10px;
+  /* Che nốt phần đệm dưới đáy rail: sticky dừng ở mép trong của padding nên chữ
+     đang cuộn ló ra ngay bên dưới */
+  box-shadow: 0 16px 0 var(--bg-subtle);
 }
 /* Nút gấp/mở rail - một Ô đầy đủ chiều ngang rail chứ không phải icon trần:
    lúc rail còn 56px nó vẫn là ô vuông có viền, nhìn ra ngay là bấm được. */

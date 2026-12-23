@@ -8,14 +8,14 @@ import * as system from "@/lib/guide/content/system";
 export type { GuideBlock, GuideContent, GuideId, GuideSection } from "@/lib/guide/types";
 
 /**
- * Nhóm mục trong menu của bảng Hướng dẫn. Thứ tự bám theo thanh điều hướng
- * trái (NAV trong Shell.tsx) để người dùng tìm ở đâu trong menu cũng giống
- * tìm trên sidebar. `labelKey` là key trong locales.
+ * Nhóm mục trong menu của bảng Hướng dẫn. Đây là thứ tự ĐỌC (bắt đầu
+ * từ việc hay làm nhất), nên không trùng hẳn với năm nhóm menu trái trong
+ * Shell.tsx: Prompts và Skills nằm chung với các thư viện khác. `labelKey` là key trong locales.
  */
 export const GUIDE_GROUPS: { labelKey: string; ids: GuideId[] }[] = [
   {
     labelKey: "guide.group.start",
-    ids: ["overview", "dashboard", "projects", "project-detail", "editor"],
+    ids: ["overview", "dashboard", "projects", "channels", "project-detail", "editor"],
   },
   {
     labelKey: "guide.group.make",
@@ -60,6 +60,7 @@ export function guideIdFor(pathname: string): GuideId {
     case "projects":
       if (!second) return "projects";
       return third === "editor" ? "editor" : "project-detail";
+    case "channels":
     case "images":
     case "auto-cut":
     case "text-to-video":
