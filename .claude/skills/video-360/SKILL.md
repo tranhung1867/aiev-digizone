@@ -47,22 +47,67 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
 
 ## Step 2 - Direct
 
-- **Follow the story, not the scenery.** The speaker holds the frame; cut away only when something is
-  mentioned, pointed at, or reacts.
-- **Open on the strongest view** in the first 2-3 seconds, not on the camera's default front.
-- **Hard cut between directions, pan only to follow.** Going from the speaker to something behind the camera is
-  two shots, not a 180 degree pan. Stay under 45 degrees/second (the API warns above it).
-- **Shots of about 3-8 seconds** for short vertical video; hold longer while someone is explaining. A locked
-  shot needs ONE keyframe - do not add drift for its own sake.
-- **Cut at the end of a sentence**, never mid-word.
-- **Framing by fov:** 90 = standing person with surroundings, 65-80 = waist up, 50-60 = face (check sharpness),
-  100-115 = place/room, group. Above 110 the edges stretch: keep faces out of the edges.
-- **Headroom:** in 9:16 put the face in the upper third - aim `pitch` 10-20 degrees BELOW the face - and
-  leave the bottom free for captions.
-- **Avoid** the selfie stick/tripod (pitch below about -50), the photographer unless they are the subject, and
-  the stitch seam of raw footage (about yaw 90 and -90) running through a face.
-- **Resolution is finite.** A 5.7K source has 16 pixels per degree: fov 90 is about 1440 real pixels on the long
-  side, fov 50 only 800. Prefer a wider shot over a soft close-up.
+**Find the shots**
+
+- **Sweep every direction, not just the front.** At each place check the six headings 0, +-60, +-120, 180. The
+  one missed most often is directly BEHIND: people there look into the lens, wave, react. Overview sheets make
+  a person at the edge (yaw +-180) look split in two - confirm with a preview still aimed there.
+- **Choose where something happens:** a turn of the head, a laugh, a finished sentence, a completed action.
+  Watch the whole stretch and start on the action, not on the preparation. A shot where only the camera moves
+  past something still (sign, statue, building) is a 1-2 s insert between shots of people.
+- **Name the subject before the angle.** Per section write one line: what must the viewer see or feel, and
+  which visible thing proves it (a whole body next to a tower shows height). No line, no shot.
+- **Is the camera travelling or standing?** Standing or slow: you may reframe with moves. Travelling (walking,
+  bike, car): lock the direction - the displacement is already the motion, a pan on top makes people sick.
+- **Shaky, dark or jerky stretch:** no moves. Hard cut between two locked angles.
+
+**Frame them**
+
+- **Follow the story, not the scenery.** Keep one main angle, usually the speaker, and leave it only for a
+  reason: something is mentioned, pointed at, or reacts. Constant reframing exposes the 360 camera.
+- **People stay whole.** Either head to feet, or a clean waist-up / face shot - never cut at the ankles, never a
+  forehead at the bottom edge. The one HOLDING the camera needs only a complete head.
+- **fov:** 90-110 is the natural range (standing person, place, group); 65-80 waist up; 50-60 face, the tightest
+  usable. Above 110 edges stretch, so keep faces off the edges. Food or a small object being shown must be
+  recognisable: if it is not at fov 50, it was filmed too far away - pick another moment.
+- **pitch:** in 9:16 put the face in the upper third by aiming 10-20 degrees BELOW it, and keep the bottom free
+  for captions. Handheld pole footage: a hand or stick then enters at the bottom - raise the pitch until it is gone.
+- **Leave space ahead** of someone walking, riding or looking sideways: aim the yaw 5-15 degrees past them.
+- **Same person, same size across a cut:** aim so they land on the same spot. To make a subject N times
+  bigger: `tan(newFov/2) = tan(oldFov/2) / N`.
+- **Avoid** the stick/tripod (pitch below about -50), the photographer unless they are the subject, a passing
+  hand, and the stitch seam of raw footage (about yaw +-90) running through a face.
+- **Resolution is finite:** pixels on the long side = source width x fov / 360. 5.7K at fov 90 is about 1440,
+  at fov 50 only 800; 8K at fov 90 about 1920. Prefer a wider shot over a soft close-up.
+
+**Move the camera only when it pays**
+
+| Move | Keyframes | Use |
+|---|---|---|
+| Locked | 1 | The default. No drift for its own sake. |
+| Follow | one every 1-3 s, read off a dense sheet | Subject walks while the camera stands |
+| Push in | same yaw/pitch, fov 95 -> 70 over 1-1.7 s, then hold | A line or a reaction that matters |
+| Pull out | fov 65 -> 100 over 0.6-1 s, then hold | Show the place or the crowd around one person |
+| Pan reveal | up to 60 degrees over about 1.8-2.5 s, then hold | From a near thing to what it faces |
+
+- **Move, then hold.** End a move with two equal keyframes so the picture rests for about 40% of the shot (20% in
+  fast vertical shorts). Show the number, title or caption after the move has landed, not during it.
+- **Pan speed:** 6-30 degrees/s reads as calm; the API warns above 45. The easing peaks at 1.5x the average, so
+  60 degrees needs 2 s or more. Speaker to something behind the camera is a hard cut, not a 180 degree pan.
+- At most 1-2 deliberate moves per minute of each kind. Most joins stay hard cuts.
+
+**Pace them**
+
+- First 1-2 seconds: the strongest face, action or view - never the camera's default front out of habit.
+- 3-8 s per shot while someone talks; 4-6 s without speech or action; a slow look-around 8 s at most. Mix
+  lengths: equal 2-3 s shots all the way is the clearest sign of a machine edit.
+- Cut 0.3-0.5 s after the last syllable of a sentence, never mid-word. Never cut away from someone who is
+  speaking to the camera before the sentence ends, unless showing what they talk about.
+- **First and last second:** cameras get shaken or grabbed to start/stop recording. Report those seconds as trim
+  candidates.
+
+**Not available here - do not promise or fake:** roll, barrel roll, tiny planet, whip pans, automatic tracking (you
+track with keyframes), and any move that needs the camera to travel (orbit, crane, dolly zoom).
 
 ## Step 3 - Preview, then fix
 
@@ -81,8 +126,8 @@ POST http://localhost:6869/api/projects/<id>/view360/preview
 Shots run in order and cover the whole clip (gaps keep the previous angle; overlaps are rejected). `reason` is
 shown to the user on the dashboard: write it in Vietnamese, concretely.
 
-Read every still. For each: is the subject inside the frame, head not cut, horizon level, nothing ugly at the
-edge? Off target -> fix the yaw by what you see (half a frame width in 9:16 at fov 90 is about 29 degrees; in
+Read every still - start, middle and end of each shot: is the subject inside the frame, hair, feet and shoulders
+not touching the edge, horizon level, no hand or stick coming in? Off target -> fix the yaw by what you see (half a frame width in 9:16 at fov 90 is about 29 degrees; in
 16:9 about 45) and preview again. Preview is cheap, rendering is not. Do not render with a bad still left.
 
 ## Step 4 - Render
@@ -111,3 +156,10 @@ replaced under the same name with the same duration, so the timeline stays valid
 - **`INSV_LAYOUT_UNSUPPORTED`:** older cameras write one file per lens (`_00_` and `_10_`). Both must be in
   `assets/` with matching names.
 - **`NOT_360`:** the file is not 2:1. It is probably already flat - use it as normal footage.
+- **Renamed `.insv` files:** the camera's own names pair the lenses; never rename or upload only one of a pair.
+
+## Credits
+
+Several shot-choice rules in Step 2 are adapted from
+[AV8D 360 Studio](https://github.com/ShaChris1010/AV8D-360-studio) (MIT, Copyright (c) 2026 ShaChris1010),
+rewritten for this API; full notice in `LICENSE-AV8D-360-studio.txt` next to this file.
