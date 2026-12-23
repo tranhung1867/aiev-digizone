@@ -21,7 +21,7 @@ export function briefWarnings(
   const out: string[] = [];
   const NO = "(?:không|đừng|khỏi|bỏ|tắt)";
 
-  if (/\{[^{}\n]{2,160}\}/.test(text)) out.push("briefcheck.placeholder");
+  if (/\{[^{}\n]{2,160}\}|\[điền [^\]\n]{1,80}\]/.test(text)) out.push("briefcheck.placeholder");
   if (
     brief.subtitles &&
     new RegExp(`${NO}[^.,;\\n]{0,20}(?:phụ đề|caption|sub(?![a-z]))`).test(text)

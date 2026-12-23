@@ -12,7 +12,14 @@ import { useT } from "@/lib/i18n";
  * chủ lấy được), nên link phải mang `?t=<token>`; trang tự cất token rồi gỡ khỏi
  * thanh địa chỉ. Link này = quyền vào toàn bộ dashboard: không gửi cho người khác.
  */
-export function RemoteDashboardLink({ baseUrl }: { baseUrl: string }) {
+export function RemoteDashboardLink({
+  baseUrl,
+  path = "/",
+}: {
+  baseUrl: string;
+  /** Trang mở ra trên điện thoại - mặc định là Dashboard */
+  path?: string;
+}) {
   const { t } = useT();
   const [link, setLink] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -22,13 +29,13 @@ export function RemoteDashboardLink({ baseUrl }: { baseUrl: string }) {
     getDashboardToken()
       .then((token) => {
         if (!alive || !token) return;
-        setLink(`${baseUrl.replace(/\/+$/, "")}/?t=${encodeURIComponent(token)}`);
+        setLink(`${baseUrl.replace(/\/+$/, "")}${path}?t=${encodeURIComponent(token)}`);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [baseUrl]);
+  }, [baseUrl, path]);
 
   useEffect(() => {
     if (!link) return;

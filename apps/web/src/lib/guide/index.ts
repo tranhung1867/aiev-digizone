@@ -15,7 +15,7 @@ export type { GuideBlock, GuideContent, GuideId, GuideSection } from "@/lib/guid
 export const GUIDE_GROUPS: { labelKey: string; ids: GuideId[] }[] = [
   {
     labelKey: "guide.group.start",
-    ids: ["overview", "dashboard", "projects", "channels", "project-detail", "editor"],
+    ids: ["overview", "dashboard", "projects", "channels", "ideas", "project-detail", "editor"],
   },
   {
     labelKey: "guide.group.make",
@@ -60,6 +60,7 @@ export function guideIdFor(pathname: string): GuideId {
     case "projects":
       if (!second) return "projects";
       return third === "editor" ? "editor" : "project-detail";
+    case "ideas":
     case "channels":
     case "images":
     case "auto-cut":

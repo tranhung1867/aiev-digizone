@@ -196,6 +196,30 @@ DELETE /api/channels/:id    → 204 (project đã tạo từ kênh giữ nguyên
   `pending_review`. Không có đường nào tự đăng công khai.
 - File hỏng → 500 `CHANNELS_INVALID`, không bao giờ ghi đè.
 
+## Ý tưởng video + kịch bản (trang /ideas)
+
+Lưu ở `apps/server/data/ideas.json` (không commit - có trích bình luận của khách).
+
+```
+Idea = { id, channelId: string|null, title, angle, seconds, origin: "ai"|"user",
+         quotes: string[], commentCount, status: "suggested"|"saved"|"made"|"dismissed",
+         script: { opening, body, ending, updatedAt }|null, projectId: string|null, createdAt, updatedAt }
+
+GET    /api/ideas                      → Idea[] (bỏ các ý "dismissed", mới nhất trước)
+POST   /api/ideas                      { title, angle?, seconds?, channelId? } → Idea (201)
+GET    /api/ideas/sources?channelId=   → { comments } số bình luận dùng được trong 30 ngày qua
+POST   /api/ideas/suggest              { channelId?, topic? } → Idea[] (201, gọi AI ~30 giây)
+GET    /api/ideas/:id                  → Idea
+PATCH  /api/ideas/:id                  { title?, angle?, seconds?, channelId?, projectId?, status?, script? } → Idea
+DELETE /api/ideas/:id                  → 204 (muốn AI không gợi ý lại thì PATCH status "dismissed")
+POST   /api/ideas/:id/script           { instruction? } → Idea (gọi AI viết / viết lại kịch bản)
+```
+- Nguồn: `social_comments` nhóm `question`, `lead`, `complaint`, lọc theo `accountIds` của kênh.
+  Không có tên người bình luận; số điện thoại và email bị che trước khi gửi AI.
+- `quotes` và `commentCount` lấy từ dữ liệu thật theo số thứ tự AI trả về, không lấy chữ AI chép lại.
+- Không có bình luận, không có mô tả kênh, không có chủ đề → 400 `IDEAS_NO_CONTEXT`.
+- Nhắc chữ: trang web `/m/prompter/<id>`, đọc `GET /api/ideas/:id`.
+
 ## Project Brief — kịch bản edit (AI đọc phần này khi edit)
 
 `meta.json` của project có thêm field `brief`:

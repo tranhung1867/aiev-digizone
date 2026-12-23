@@ -1158,6 +1158,66 @@ export const createProject = (input: {
   requestOnly?: boolean;
 }) => post<ProjectSummary>("/api/projects", input);
 
+// ============ Ý tưởng video + kịch bản ============
+
+export type IdeaStatus = "suggested" | "saved" | "made" | "dismissed";
+
+export interface IdeaScript {
+  opening: string;
+  body: string;
+  ending: string;
+  updatedAt: string;
+}
+
+export interface Idea {
+  id: string;
+  channelId: string | null;
+  title: string;
+  angle: string;
+  seconds: number;
+  origin: "ai" | "user";
+  /** Vài bình luận thật làm gốc (đã che số điện thoại / email). */
+  quotes: string[];
+  /** Tổng số bình luận hỏi cùng ý. */
+  commentCount: number;
+  status: IdeaStatus;
+  script: IdeaScript | null;
+  projectId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type IdeaPatch = Partial<
+  Pick<Idea, "title" | "angle" | "seconds" | "channelId" | "projectId" | "status">
+> & { script?: Omit<IdeaScript, "updatedAt"> | null };
+
+export const getIdeas = () => request<Idea[]>("/api/ideas");
+
+export const getIdea = (id: string) =>
+  request<Idea>(`/api/ideas/${encodeURIComponent(id)}`);
+
+/** Số câu hỏi / hỏi mua / phàn nàn của khách trong 30 ngày qua. */
+export const getIdeaSources = (channelId: string | null) =>
+  request<{ comments: number }>(
+    `/api/ideas/sources${channelId ? `?channelId=${encodeURIComponent(channelId)}` : ""}`
+  );
+
+/** AI đọc bình luận rồi gợi ý - mất chừng nửa phút. */
+export const suggestIdeas = (input: { channelId: string | null; topic?: string }) =>
+  post<Idea[]>("/api/ideas/suggest", input);
+
+export const createIdea = (input: IdeaPatch & { title: string }) =>
+  post<Idea>("/api/ideas", input);
+
+export const updateIdea = (id: string, patch: IdeaPatch) =>
+  jsonBody<Idea>(`/api/ideas/${encodeURIComponent(id)}`, "PATCH", patch);
+
+export const deleteIdea = (id: string) =>
+  request<void>(`/api/ideas/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const writeIdeaScript = (id: string, instruction?: string) =>
+  post<Idea>(`/api/ideas/${encodeURIComponent(id)}/script`, { instruction });
+
 // ============ Hồ sơ kênh ============
 
 /** Field của Brief thuộc về một video cụ thể - server không lưu vào hồ sơ kênh. */

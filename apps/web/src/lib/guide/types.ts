@@ -14,6 +14,7 @@ export const GUIDE_IDS = [
   "projects",
   "project-detail",
   "editor",
+  "ideas",
   "channels",
   "images",
   "auto-cut",
