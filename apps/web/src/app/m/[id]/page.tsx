@@ -213,7 +213,7 @@ export default function MobileUploadPage() {
           <input
             ref={pickRef}
             type="file"
-            accept="video/*,image/*,audio/*"
+            accept="video/*,image/*,audio/*,.insv"
             multiple
             className="hidden"
             onChange={(e) => {

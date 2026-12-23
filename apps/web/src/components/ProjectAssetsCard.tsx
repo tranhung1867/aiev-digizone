@@ -530,7 +530,9 @@ export function ProjectAssetsCard({
       ref={inputRef}
       type="file"
       multiple
-      accept="video/*,image/*,audio/*"
+      // .insv (video 360 gốc của Insta360) không có MIME video nên phải ghi rõ đuôi,
+      // thiếu nó thì hộp chọn file của Windows ẩn file đi
+      accept="video/*,image/*,audio/*,.insv"
       className="hidden"
       onChange={(e) => {
         if (e.target.files) uploadFiles(e.target.files);
