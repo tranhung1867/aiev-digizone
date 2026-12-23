@@ -168,6 +168,8 @@ export type JobType =
    * sceneId mang mức mạnh tay (natural | default | tight).
    */
   | "auto-trim"
+  /** Xuất video 360 thành video phẳng theo góc AI chọn. projectId là video project */
+  | "view360"
   /** Text to video: projectId là id phiên, không dùng sceneId */
   | "text-to-video"
   /** Dịch video: projectId là id phiên dịch, sceneId mang step (transcribe | render) */
@@ -175,8 +177,9 @@ export type JobType =
 export type JobStatus = "queued" | "running" | "done" | "failed" | "canceled";
 
 /**
- * Các loại job tạo được qua POST /api/jobs. CỐ Ý thiếu "text-to-video" và
- * "translate-video" - hai loại đó chỉ được tạo qua route riêng của chúng.
+ * Các loại job tạo được qua POST /api/jobs. CỐ Ý thiếu "text-to-video",
+ * "translate-video" và "view360" - ba loại đó chỉ được tạo qua route riêng của chúng
+ * (view360 cần kịch bản góc máy đi kèm).
  * Thêm vào đây là POST /api/jobs sẽ chạy projectExists() trên một id PHIÊN
  * (không phải video project) và trả 404.
  */
@@ -298,7 +301,7 @@ export function getRunningJobs(): JobRow[] {
 export type JobOwner = "video" | "image" | "auto-cut" | "text-to-video" | "translate-video";
 
 const JOB_TYPES_OF_OWNER: Record<JobOwner, JobType[]> = {
-  video: ["scene-draft", "scene-final", "assemble-draft", "assemble-final", "auto-trim"],
+  video: ["scene-draft", "scene-final", "assemble-draft", "assemble-final", "auto-trim", "view360"],
   image: ["image-gen"],
   "auto-cut": ["auto-cut"],
   "text-to-video": ["text-to-video"],

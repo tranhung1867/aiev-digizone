@@ -205,13 +205,13 @@ export const vi: Pick<GuideContent, Ids> = {
           "Chờ tải xong, danh sách tự làm mới. File nào lỗi được báo riêng, các file khác vẫn lên bình thường.",
         ],
         paragraphs: [
-          "Mỗi file tối đa 2 GB. Tên file được tự đổi sang chữ không dấu nối bằng gạch; trùng tên thì tự thêm hậu tố -2, -3 chứ không ghi đè file cũ.",
+          "Mỗi file tối đa 20 GB (mở dashboard qua domain công cộng thì tối đa 2 GB). Tên file được tự đổi sang chữ không dấu nối bằng gạch; trùng tên thì tự thêm hậu tố -2, -3 chứ không ghi đè file cũ.",
         ],
       },
       {
         heading: "Loại file được nhận",
         bullets: [
-          "Video: mp4, mov, webm, mkv, avi, m4v.",
+          "Video: mp4, mov, webm, mkv, avi, m4v; video 360 nhận MP4 đã ghép và file gốc .insv của Insta360.",
           "Audio: mp3, wav, ogg, m4a, aac, flac.",
           "Ảnh: png, jpg, jpeg, gif, webp, bmp, avif.",
           "Font, phụ đề và ghi chú: ttf, otf, woff, woff2, srt, vtt, json, txt, md, csv.",
@@ -632,13 +632,13 @@ export const en: Pick<GuideContent, Ids> = {
           "Wait for the upload to finish; the list refreshes on its own. Any file that fails is reported separately while the rest still go through.",
         ],
         paragraphs: [
-          "Each file can be up to 2 GB. File names are converted to plain lowercase words joined by hyphens, and a name clash gets a -2, -3 suffix instead of overwriting the existing file.",
+          "Each file can be up to 20 GB (2 GB when the dashboard is opened through a public domain). File names are converted to plain lowercase words joined by hyphens, and a name clash gets a -2, -3 suffix instead of overwriting the existing file.",
         ],
       },
       {
         heading: "Accepted file types",
         bullets: [
-          "Video: mp4, mov, webm, mkv, avi, m4v.",
+          "Video: mp4, mov, webm, mkv, avi, m4v; for 360 video, stitched MP4 and raw Insta360 .insv files.",
           "Audio: mp3, wav, ogg, m4a, aac, flac.",
           "Images: png, jpg, jpeg, gif, webp, bmp, avif.",
           "Fonts, subtitles and notes: ttf, otf, woff, woff2, srt, vtt, json, txt, md, csv.",

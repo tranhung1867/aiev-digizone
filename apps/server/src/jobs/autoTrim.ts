@@ -19,6 +19,7 @@ import { updateJob } from "../db.js";
 import { findDeadWeight, type DeadWeightReport } from "../deadWeight.js";
 import { briefOf, projectAssetsDirOf, projectDirOf, readMeta } from "../meta.js";
 import type { JobCtx } from "../queue.js";
+import { is360Video } from "../view360.js";
 import { HttpError, ensureDir, fileKind, ffprobeDurationMs, nowIso, toRepoRel } from "../util.js";
 
 /**
@@ -160,6 +161,8 @@ function pickDefaultSource(projectId: string): string | null {
     if (!e.isFile() || fileKind(e.name) !== "video") continue;
     if (/\.cut\./i.test(e.name)) continue;
     const abs = path.join(assetsDir, e.name);
+    // File 360 gốc luôn lớn hơn bản phẳng của nó - không loại là cắt nhầm khung trải phẳng
+    if (is360Video(abs)) continue;
     try {
       videos.push({ abs, name: e.name, size: fs.statSync(abs).size });
     } catch {
@@ -181,7 +184,7 @@ export function resolveTrimSource(projectId: string, source?: string | null): st
     throw new HttpError(
       404,
       "TRIM_SOURCE_NOT_FOUND",
-      `Project "${projectId}" không có video nguồn trong assets/ (bỏ qua các bản *.cut.*). ` +
+      `Project "${projectId}" không có video nguồn trong assets/ (bỏ qua các bản *.cut.* và video 360 chưa chọn góc). ` +
         "Truyền `source` để chỉ đúng file cần cắt.",
     );
   }

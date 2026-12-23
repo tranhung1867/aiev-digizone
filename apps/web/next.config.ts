@@ -27,7 +27,8 @@ const nextConfig: NextConfig = {
     proxyTimeout: 10 * 60 * 1000,
     // Proxy mặc định CẮT body ở 10MB: phần vượt bị bỏ, multer chờ hết stream
     // rồi timeout -> upload video qua domain công cộng chết với lỗi 500 khó hiểu.
-    // Nới bằng mức multer đang cho phép (2GB) để một chỗ không âm thầm chặn chỗ kia.
+    // Multer nhận tới 20GB (video 360) nhưng chỉ cho đường đi thẳng backend trong máy/LAN;
+    // qua domain công cộng giữ 2GB vì chưa thử body lớn hơn đi qua proxy của Next.
     proxyClientMaxBodySize: 2 * 1024 * 1024 * 1024,
   },
   // Header an toàn cho mọi trang dashboard. KHÔNG đặt CSP đầy đủ (script-src...):

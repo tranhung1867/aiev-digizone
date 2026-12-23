@@ -57,6 +57,7 @@ const JOB_TYPE_LABEL: Record<Job["type"], string> = {
   "image-gen": "dash.job.image-gen",
   "auto-cut": "dash.job.auto-cut",
   "auto-trim": "dash.job.auto-trim",
+  view360: "dash.job.view360",
   "text-to-video": "dash.job.text-to-video",
   "translate-video": "dash.job.translate-video",
 };

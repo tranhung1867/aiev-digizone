@@ -28,7 +28,7 @@ const upload = multer({
     },
     filename: (_req, _file, cb) => cb(null, `up-${Date.now()}-${Math.round(Math.random() * 1e9)}`),
   }),
-  limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // footage có thể lớn
+  limits: { fileSize: 20 * 1024 * 1024 * 1024 }, // video 360 5.7K-8K nặng khoảng 1GB mỗi phút
   // Trình duyệt gửi tên file multipart bằng UTF-8 thô; multer mặc định giải mã
   // latin1 nên "Giọng đọc.mp3" ra mojibake và sanitizeFileName cắt thành
   // "gi-ng-a-c.mp3" thay vì "giong-doc.mp3"
@@ -46,7 +46,7 @@ function qs(value: unknown): string {
  */
 const ALLOWED_UPLOAD_EXT = new Set([
   // video
-  ".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v",
+  ".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".insv",
   // audio
   ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac",
   // ảnh

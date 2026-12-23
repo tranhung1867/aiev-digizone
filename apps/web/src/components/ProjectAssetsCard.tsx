@@ -735,6 +735,11 @@ export function ProjectAssetsCard({
   function renderGradeChip(f: FileInfo) {
     if (f.kind !== "video") return null;
     const label = gradeLabelOf(f);
+    if (f.is360) {
+      return (
+        <Badge tone="running" dot={false} className="shrink-0" label={t("view360.badge")} />
+      );
+    }
     if (!label) return null;
     return (
       <Badge

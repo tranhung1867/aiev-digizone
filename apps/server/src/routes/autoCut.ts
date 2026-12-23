@@ -38,6 +38,7 @@ import {
   toKebabAscii,
   toRepoRel,
 } from "../util.js";
+import { is360Video } from "../view360.js";
 
 /**
  * Auto cut videos - tab cắt video dài thành nhiều video ngắn, mỗi đoạn tự thành
@@ -521,6 +522,14 @@ router.post("/", async (req, res) => {
       400,
       "INVALID_SOURCE",
       `"${sourceRel}" không phải video (mp4/mov/webm/mkv/avi/m4v)`,
+    );
+  }
+  if (is360Video(sourceAbs)) {
+    throw new HttpError(
+      400,
+      "SOURCE_IS_360",
+      "Đây là video 360 chưa chọn góc nhìn. Tải nó vào một Video project để AI chọn góc trước, " +
+        "rồi dùng bản *.flat.mp4 của project đó làm nguồn cắt.",
     );
   }
 

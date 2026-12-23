@@ -32,6 +32,7 @@ const TYPE_LABEL: Record<Job["type"], string> = {
   "image-gen": "queue.type.image-gen",
   "auto-cut": "queue.type.auto-cut",
   "auto-trim": "queue.type.auto-trim",
+  view360: "queue.type.view360",
   "text-to-video": "queue.type.text-to-video",
   "translate-video": "queue.type.translate-video",
 };

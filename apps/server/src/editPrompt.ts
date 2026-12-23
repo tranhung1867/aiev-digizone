@@ -2,7 +2,7 @@ import { buildFilterChain, normAdjust } from "./color.js";
 import { countBrandLogos } from "./brandLogos.js";
 import fs from "node:fs";
 import path from "node:path";
-import { activeVideoStyleId, projectDirOf, SOURCE_ARTICLE_REL } from "./meta.js";
+import { activeVideoStyleId, listProjectAssets, projectDirOf, SOURCE_ARTICLE_REL } from "./meta.js";
 import type { Brief, FileInfoWithDescription, FinishMode, ProjectMeta } from "./meta.js";
 import type { MusicEntry } from "./routes/music.js";
 import type { SfxEntry } from "./routes/sfx.js";
@@ -186,6 +186,38 @@ function narrationLines(id: string, brief: Brief): string[] {
       "(nguồn bài viết/yêu cầu ở trên là bối cảnh để chọn hình ảnh, số liệu, key). Phụ đề karaoke (nếu bật) lấy từ " +
       "transcript này. \"Tự động cắt\" không áp dụng cho file giọng. Nhạc nền phải duck dưới giọng.",
   ];
+}
+
+/**
+ * Video 360 trong assets/ - chỉ in khi có. AI phải tự chọn góc nhìn trước mọi bước
+ * khác: file 360 đưa thẳng vào timeline là một khung trải phẳng méo.
+ */
+function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit" | "editor"): string[] {
+  const files = assets.filter((f) => f.is360);
+  if (files.length === 0) return [];
+  const api = `http://localhost:6869/api/projects/${id}/view360`;
+  const lines = [
+    mode === "edit"
+      ? "## VIDEO 360: BẠN TỰ CHỌN GÓC NHÌN (làm TRƯỚC mọi bước dựng)"
+      : "## VIDEO 360 (áp khi người dùng nhờ đổi góc nhìn)",
+    ...files.map((f) =>
+      f.flatRelPath
+        ? `- \`${f.relPath}\` - ĐÃ có bản phẳng \`${f.flatRelPath}\`: dùng luôn, chỉ làm lại khi được yêu cầu đổi góc.`
+        : `- \`${f.relPath}\` - CHƯA chọn góc nhìn.`,
+    ),
+    "- File 360 chứa mọi hướng quanh máy quay. KHÔNG BAO GIỜ đưa thẳng file 360 vào scene/timeline và KHÔNG tự gõ " +
+      "ffmpeg v360: đọc skill `video-360` rồi đi đúng ba API của server:",
+    `  1. \`POST ${api}/analyze\` → ảnh trải phẳng có lưới góc. Read TỪNG ảnh, xác định người/hành động nằm ở yaw nào.`,
+    `  2. Viết kịch bản góc máy, \`POST ${api}/preview\` → Read ảnh, sửa tới khi khung nào cũng đúng chủ thể.`,
+    `  3. \`POST ${api}/apply\` → đợi job \`view360\` xong → \`assets/<tên>.flat.mp4\`.`,
+    "- Bản phẳng dài ĐÚNG bằng bản 360 và giữ nguyên tiếng. Từ đây mọi bước (bóc băng, tự động cắt, phụ đề, scene) " +
+      "dùng bản phẳng; gọi `/auto-trim` thì truyền `source` là bản phẳng.",
+  ];
+  if (mode === "edit") {
+    lines.push("- Báo cáo cuối PHẢI có bảng góc nhìn đã chọn: mốc giây | hướng nhìn | lý do.");
+  }
+  lines.push("");
+  return lines;
 }
 
 function briefSwitchLines(id: string, brief: Brief, mode: "edit" | "editor"): string[] {
@@ -719,6 +751,8 @@ export function buildEditPrompt(input: {
 
   lines.push(...sourceLines(id, brief));
 
+  lines.push(...view360Lines(id, assets, "edit"));
+
   lines.push(...styleDesignLines(brief, style, videoStyle, brandLogoFile));
 
   lines.push(...brandLogoLibraryLines(brandLogoLibraryCount));
@@ -1055,6 +1089,7 @@ export function buildEditorChatPrompt(input: {
     );
     if (brief.notes.trim()) lines.push(`- Ghi chú: ${brief.notes.trim()}`);
     lines.push("");
+    lines.push(...view360Lines(id, listProjectAssets(id), "editor"));
     lines.push(...styleDesignLines(brief, style, videoStyle, brandLogoFile));
     lines.push(...brandLogoLibraryLines(countBrandLogos()));
     lines.push(...videoStyleLines(brief, videoStyle));
