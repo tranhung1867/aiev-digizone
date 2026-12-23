@@ -21,8 +21,10 @@ import {
   parsePlan,
   previewTimes,
   probe360,
+  resolutionWarning,
   sampleTimes,
   type Sheet360,
+  type Source360,
 } from "../view360.js";
 
 /**
@@ -82,6 +84,11 @@ function secondsOf(raw: unknown, fallback: number, min: number, max: number, lab
   return raw;
 }
 
+function resolutionWarnings(src: Source360, projectId: string): string[] {
+  const w = resolutionWarning(src, outputSizeOf(projectId));
+  return w ? [w] : [];
+}
+
 /** Ảnh xem để ở renders/ (đã gitignore), không lẫn vào asset của người dùng */
 function sheetDirOf(projectId: string, sourceAbs: string): string {
   const stem = path.basename(sourceAbs, path.extname(sourceAbs));
@@ -123,6 +130,7 @@ router.post("/:id/view360/analyze", async (req, res) => {
     target: outputSizeOf(id),
     fov: { min: FOV_MIN, max: FOV_MAX, default: FOV_DEFAULT },
     level,
+    warnings: resolutionWarnings(src, id),
     everySec: times.length > 1 ? Math.round((times[1] - times[0]) * 100) / 100 : everySec,
     sheets: sheetsJson(sheets),
   });
@@ -142,7 +150,7 @@ router.post("/:id/view360/preview", async (req, res) => {
     outDir: sheetDirOf(id, src.abs),
     prefix: "preview",
   });
-  res.json({ warnings, sheets: sheetsJson(sheets) });
+  res.json({ warnings: [...resolutionWarnings(src, id), ...warnings], sheets: sheetsJson(sheets) });
 });
 
 // POST /:id/view360/apply - { source?, level?, lensFov?, shots[] } -> 202 { job, output, warnings }
@@ -165,7 +173,11 @@ router.post("/:id/view360/apply", async (req, res) => {
   const api = db.jobToApi(job);
   broadcast("job", api);
   queue.enqueue(job.id);
-  res.status(202).json({ job: api, output: toRepoRel(flatPathOf(src.abs)), warnings });
+  res.status(202).json({
+    job: api,
+    output: toRepoRel(flatPathOf(src.abs)),
+    warnings: [...resolutionWarnings(src, id), ...warnings],
+  });
 });
 
 export default router;

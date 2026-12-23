@@ -68,7 +68,7 @@ function videoStreamsOf(json: ProbeJson): ProbeStream[] {
 }
 
 /** Metadata cầu ghi rõ, hoặc khung đúng 2:1 từ 4K trở lên (bản encode lại hay mất metadata) */
-function looksEquirect(v: ProbeStream): boolean {
+function isMarkedEquirect(v: ProbeStream): boolean {
   const spherical = (v.side_data_list ?? []).some(
     (d) =>
       String(d.side_data_type ?? "") === "Spherical Mapping" &&
@@ -78,6 +78,63 @@ function looksEquirect(v: ProbeStream): boolean {
   const w = v.width ?? 0;
   const h = v.height ?? 0;
   return w >= 3840 && w === h * 2;
+}
+
+const SEAM_W = 320;
+const SEAM_H = 160;
+
+/**
+ * Khung này có phải ảnh trải cầu không, xét bằng hai dấu hiệu video phẳng không có:
+ * mép trái nối liền mép phải, và hàng trên cùng + dưới cùng gần như một màu (mỗi hàng
+ * là MỘT điểm - đỉnh đầu / dưới chân - bị kéo giãn ra).
+ */
+function frameWraps(px: Buffer): boolean {
+  const at = (x: number, y: number): number => px[y * SEAM_W + (x % SEAM_W)];
+  const rowDetail = (y: number): number => {
+    let sum = 0;
+    for (let x = 0; x < SEAM_W; x++) sum += Math.abs(at(x, y) - at(x + 5, y));
+    return sum / SEAM_W;
+  };
+  let wrap = 0;
+  let near = 0;
+  let far = 0;
+  let detail = 0;
+  // Bỏ hai cực: ở đó hàng nào cũng phẳng nên không nói lên điều gì về mép
+  const y0 = SEAM_H / 8;
+  const rows = SEAM_H - 2 * y0;
+  for (let y = y0; y < SEAM_H - y0; y++) {
+    wrap += Math.abs(at(0, y) - at(SEAM_W - 1, y)) / rows;
+    detail += rowDetail(y) / rows;
+    for (let x = 0; x < SEAM_W - 1; x++) near += Math.abs(at(x, y) - at(x + 1, y)) / (rows * (SEAM_W - 1));
+    for (let x = 0; x < SEAM_W; x++) far += Math.abs(at(x, y) - at(x + SEAM_W / 2, y)) / (rows * SEAM_W);
+  }
+  return (
+    wrap < near * 2 + 3 &&
+    // Khung tối đen / một màu thì mép nào cũng "liền" - không đủ căn cứ
+    wrap < far * 0.4 &&
+    rowDetail(0) < detail * 0.4 &&
+    rowDetail(SEAM_H - 1) < detail * 0.4
+  );
+}
+
+/**
+ * Bản 360 xuất nhẹ (ví dụ 1280x640) thường mất metadata, mà khung 2:1 cỡ này cũng có
+ * thể là video phẳng quay bằng điện thoại 18:9 - phải nhìn vào hình mới biết.
+ */
+function wrapsAround(abs: string, durationSec: number): boolean {
+  let hits = 0;
+  for (const at of [0.2, 0.5, 0.8]) {
+    const r = spawnSync(
+      "ffmpeg",
+      ffmpegSafeArgs([
+        "-v", "error", "-ss", (durationSec * at).toFixed(2), "-i", abs, "-frames:v", "1",
+        "-vf", `scale=${SEAM_W}:${SEAM_H}:flags=area,format=gray`, "-f", "rawvideo", "pipe:1",
+      ]),
+      { timeout: 8_000, windowsHide: true },
+    );
+    if (r.stdout?.length === SEAM_W * SEAM_H && frameWraps(r.stdout)) hits++;
+  }
+  return hits >= 2;
 }
 
 const detectCache = new Map<string, boolean>();
@@ -108,8 +165,12 @@ export function is360Video(abs: string): boolean {
   if (r.error) return false;
   let result = false;
   try {
-    const v = videoStreamsOf(JSON.parse(r.stdout) as ProbeJson)[0];
-    result = !!v && looksEquirect(v);
+    const json = JSON.parse(r.stdout) as ProbeJson;
+    const v = videoStreamsOf(json)[0];
+    result =
+      !!v &&
+      (isMarkedEquirect(v) ||
+        (v.width === (v.height ?? 0) * 2 && wrapsAround(abs, Number(json.format?.duration) || 0)));
   } catch {
     result = false;
   }
@@ -181,7 +242,7 @@ export async function probe360(inputAbs: string): Promise<Source360> {
   let partnerAbs: string | null = null;
   if (!isRaw) {
     // Người gọi chỉ đích danh file này: tỉ lệ 2:1 là đủ, không đòi 4K như lúc tự dò
-    if (!looksEquirect(v) && w !== h * 2) {
+    if (!isMarkedEquirect(v) && w !== h * 2) {
       throw new HttpError(
         400,
         "NOT_360",
@@ -385,6 +446,20 @@ export function parsePlan(
     }
   }
   return { plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), shots }, warnings };
+}
+
+/** Dưới mức này khung cắt ra phải phóng to quá đà - nói trước, đừng để render xong mới thấy mờ */
+const MIN_SOURCE_SHARE = 0.5;
+
+/** Nguồn đủ nét cho khung đích không? Tính ở góc nhìn mặc định; null = đủ */
+export function resolutionWarning(src: Source360, size: Size): string | null {
+  const real = Math.round((src.width * FOV_DEFAULT) / 360);
+  const need = Math.max(size.width, size.height);
+  if (real >= need * MIN_SOURCE_SHARE) return null;
+  return (
+    `Nguồn ${src.width}x${src.height} quá nhỏ: ở fov ${FOV_DEFAULT} chỉ có khoảng ${real}px thật cho cạnh ${need}px, ` +
+    "hình sẽ mờ. Xuất lại video 360 ở độ phân giải gốc (5.7K/8K) nếu có."
+  );
 }
 
 /** Về (-180, 180] */

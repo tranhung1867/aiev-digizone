@@ -33,8 +33,8 @@ body: {}      # or { "source": "assets/clip.mp4", "start": 12, "end": 20, "every
 ```
 
 Returns `sheets[]` (two moments per image, a grid line every 30 degrees, time in the corner) plus
-`durationSec`, `target`, `everySec`. **Read every sheet.** At most 40 moments per call, so long clips are
-sampled more sparsely: check the returned `everySec`.
+`durationSec`, `target`, `everySec`, `warnings` (source too small: tell the user).
+**Read every sheet.** At most 40 moments per call, so long clips are sampled more sparsely: check the returned `everySec`.
 
 Write down, per moment: who/what is there, at which yaw and pitch (eye level of the face, not the belly), and
 what they do. If a transcript exists, line it up: who is speaking, what is being pointed at.
@@ -94,6 +94,9 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
   fast vertical shorts). Show the number, title or caption after the move has landed, not during it.
 - **Pan speed:** 6-30 degrees/s reads as calm; the API warns above 45. The easing peaks at 1.5x the average, so
   60 degrees needs 2 s or more. Speaker to something behind the camera is a hard cut, not a 180 degree pan.
+- **Selfie footage (the speaker HOLDS the camera):** following them keeps them still in frame while the room turns
+  behind, so a pan warning up to about 60 is acceptable there - they still swing through every yaw, so sample every
+  0.5 s. When they spin faster than that, cut to a locked view of the room for those 1-2 seconds.
 - At most 1-2 deliberate moves per minute of each kind. Most joins stay hard cuts.
 
 **Pace them**
@@ -150,9 +153,13 @@ replaced under the same name with the same duration, so the timeline stays valid
 ## Known issues
 
 - **Raw `.insv`:** the server merges the two fisheye lenses with plain geometry. There is NO gyro stabilisation and
-  no optical-flow stitching: handheld footage shakes, and a seam is visible near yaw +-90. Say so in the report
-  and recommend a stitched 360 export when the result is not usable. Doubled or missing strip at the seam ->
-  try `lensFov` between 185 and 204 (default 190), same value in all three calls.
+  no optical-flow stitching: handheld footage can shake and turns with the camera, and near objects are doubled at
+  the seam near yaw +-90 - keep that zone out of close shots. If the result is not usable, say so and recommend a
+  stitched 360 export AT FULL RESOLUTION. Checked on a real Insta360 X5 clip (two 1920x1920 streams): the default
+  `lensFov` 190 gives the cleanest seam. Another camera with a doubled or missing strip -> try 185-204, same value
+  in all three calls.
+- **Selfie in raw `.insv`:** the panorama turns with the hand, so the speaker stays at almost the same yaw for the
+  whole clip - one locked keyframe is enough. In a stitched, stabilised export the same speaker sweeps every yaw.
 - **`INSV_LAYOUT_UNSUPPORTED`:** older cameras write one file per lens (`_00_` and `_10_`). Both must be in
   `assets/` with matching names.
 - **`NOT_360`:** the file is not 2:1. It is probably already flat - use it as normal footage.
