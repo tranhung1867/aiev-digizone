@@ -194,6 +194,39 @@ export function reportPathOf(sourceAbs: string): string {
   return path.join(path.dirname(sourceAbs), `${stem}.view360.json`);
 }
 
+/**
+ * Các khoảng tiny planet / xoay khung trong bản phẳng (giây) - [] nếu file không phải bản phẳng 360.
+ * Những cú này thường đặt đúng chỗ KHÔNG có tiếng (mở đầu, vẫy tay chào): bước tự
+ * động cắt mà coi là khoảng lặng thì xén mất hiệu ứng, nên nó phải chừa ra.
+ */
+export function effectSpansOf(flatAbs: string): Array<{ start: number; end: number }> {
+  const m = /^(.*)\.flat\.mp4$/i.exec(flatAbs);
+  if (!m) return [];
+  let shots: unknown;
+  try {
+    shots = (JSON.parse(fs.readFileSync(`${m[1]}.view360.json`, "utf8")) as { plan?: { shots?: unknown } }).plan
+      ?.shots;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(shots)) return [];
+  const out: Array<{ start: number; end: number }> = [];
+  for (const shot of shots as Shot360[]) {
+    const keys = shot?.keyframes;
+    if (!Array.isArray(keys) || keys.length < 2) continue;
+    for (let i = 1; i < keys.length; i++) {
+      const a = keys[i - 1];
+      const b = keys[i];
+      const rolls = (a.roll ?? 0) !== (b.roll ?? 0);
+      if (!(shot.projection === "planet" || rolls) || !(b.t > a.t)) continue;
+      const last = out[out.length - 1];
+      if (last && a.t - last.end < 0.05) last.end = b.t;
+      else out.push({ start: a.t, end: b.t });
+    }
+  }
+  return out;
+}
+
 /** `VID_20240416_213000_00_001.insv` <-> `..._10_001.insv` (tên có thể đã đổi "_" thành "-") */
 const LENS_NAME = /^(.*\d{8}[-_]\d{6}[-_])(00|10)([-_]\d+(?:-\d+)?\.insv)$/i;
 

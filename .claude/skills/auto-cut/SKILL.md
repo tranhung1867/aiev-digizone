@@ -102,6 +102,9 @@ body: { "cutCandidates": [{ "start": 51.81, "end": 52.25 }, …] }   # ONLY what
 user's decision, not an error to work around: do not cut, and do not hand-roll ffmpeg instead. Say
 in the report that the switch is off; the user turns it on in the edit brief if they want the cut.
 
+On a 360 flat file (`<name>.flat.mp4`) the job keeps every tiny planet and barrel roll even when nobody speaks there:
+they are read from `<name>.view360.json` and guarded like speech. To shorten one, change the shot plan instead.
+
 Send an empty list if you approved nothing - the measured silences still get cut. Then poll
 `GET /api/jobs/<jobId>` until it finishes. The job:
 

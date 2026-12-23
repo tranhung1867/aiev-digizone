@@ -109,6 +109,11 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
   lengths: equal 2-3 s shots all the way is the clearest sign of a machine edit.
 - Cut 0.3-0.5 s after the last syllable of a sentence, never mid-word. Never cut away from someone who is
   speaking to the camera before the sentence ends, unless showing what they talk about.
+- **Join on motion, in one direction:** cut while something moves, and let the next shot keep that direction (pan
+  right -> next pan or walk goes right). A zoom join works the same way: end pushing in, start still pushing in.
+- **Same brightness on both sides of a cut.** Window side to dark side reads as a mistake: put a wide shot between.
+- **Look away on the words that ask for it:** "all this furniture", "this area" -> 2-3 s of the room without the
+  speaker while the voice goes on, then back to the face for the number or the offer.
 - **First and last second:** cameras get shaken or grabbed to start/stop recording. Report those seconds as trim
   candidates.
 
@@ -128,6 +133,8 @@ Best places: the opening hook, the goodbye, one change of place. Skip them for s
   interesting sky or ceiling.
 - **Barrel roll:** `flat` shot, same yaw/pitch/fov ~95, roll 0 -> 360 over 1.8-3 s, still for 0.4 s before and
   after. Put it where the speaker turns or walks on. Under 1.8 s the API warns.
+- **Tiny planet as proof of size:** on a floor area or "the whole place", out and back within about 2.7 s, fully open on
+  the number itself.
 - The hand, stick or tripod is in the CENTRE of a tiny planet. Look at the preview: if it is ugly, use pitch -70.
 - Fast moves need the subject centred: aim the yaw exactly at them on both ends.
 
@@ -201,7 +208,7 @@ replaced under the same name with the same duration, so the timeline stays valid
 
 ## Credits
 
-Shooting distance, resolution and barrel-roll timing: Insta360's public tips blog (insta360.com/blog).
+Shooting distance, resolution, barrel-roll timing and joining cuts on motion: Insta360's public tips blog (insta360.com/blog).
 
 Several shot-choice rules in Step 2 are adapted from
 [AV8D 360 Studio](https://github.com/ShaChris1010/AV8D-360-studio) (MIT, Copyright (c) 2026 ShaChris1010),
