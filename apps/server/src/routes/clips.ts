@@ -318,7 +318,7 @@ function pickSourceVideo(id: string, meta: ProjectMeta): SourceVideo {
 
   const assetsDir = projectAssetsDirOf(id);
   const biggest = listProjectAssets(id)
-    .filter((f) => f.kind === "video")
+    .filter((f) => f.kind === "video" && !f.is360 && path.extname(f.name).toLowerCase() !== ".insv")
     .sort((a, b) => b.size - a.size)[0];
   if (!biggest) {
     throw new HttpError(

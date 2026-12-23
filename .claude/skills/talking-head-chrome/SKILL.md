@@ -76,6 +76,14 @@ Brief sections still apply on top of this skill:
 - **Footage with screen-recording / phone B-roll after the talking head**: no chrome word on the B-roll part (it would hide the content). Shrink the footage with a camera key `[t, 0.72, 0, 330]` and put captions / tags / counter / stepper above y 1250.
 - **Element visible before its animation** - every `fromTo(..., {immediateRender:false})` needs `gsap.set(opacity:0)` at build time (the `hide` and `popIn` helpers already do it).
 - **Gradient text loses Vietnamese diacritics** - `background-clip:text` goes on each letter/word, never on the parent; serif words carry padding for the diacritics (`.wd`). Check the first and last frame of every reveal.
+- **A dot-below hidden by the hair changes the word** (TẶNG "give" reads as TĂNG "increase", LẠI as LAI) - a chrome word
+  with Ạ Ặ Ậ Ệ Ị Ọ Ộ Ợ Ụ Ự sits HIGHER: lower `size` / `y` until the dot clears the top of the head.
+- **White shirt**: silver captions vanish on it → `--cap-shade: .6` in `:root` (dark plate behind the captions).
+- **Bright, airy result wanted (or footage already graded, e.g. a 360 flat file)**: the default look darkens the footage →
+  set `--footage` and `--grade-op` in `:root` (bright values are in the comments there).
+- **Scene title with Â Ê Ô touches the kicker** → `kickerY: 270, titleY: 385`.
+- **360 footage** (`video-360`): no chrome word during a tiny planet, a barrel roll or a pan - only on locked shots, face
+  centred, at least 20 % of the frame free above the hair. Time the words from the cut transcript, as usual.
 - **Editing `index.html` after `build-sfx` ran**: never copy the template over it again (the SFX block is lost) - edit the exact lines, or copy again and rerun `build-sfx` + `apply-edit`. The `<!--SFX-->` / `<!--BGM-->` markers must not appear anywhere else in `index.html`.
 - **GSAP and the fonts load from the Internet** (jsDelivr, Google Fonts; HyperFrames caches the fonts) - an offline machine renders without animation.
 

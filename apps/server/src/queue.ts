@@ -28,6 +28,7 @@ import { runAutoCut } from "./jobs/autoCut.js";
 import { runAutoTrim } from "./jobs/autoTrim.js";
 import { runTextToVideo } from "./jobs/textToVideo.js";
 import { runTranslateVideo } from "./jobs/translateVideo.js";
+import { runView360 } from "./jobs/view360.js";
 
 /**
  * Hàng đợi render trong process - chạy SONG SONG tối đa `queueConcurrency` job
@@ -74,7 +75,7 @@ interface Current {
  * và job video trùng id vẫn chạy song song được; nhưng hai job CÙNG namespace và
  * CÙNG id thì không bao giờ chạy đồng thời (tránh giẫm renders/meta).
  *
- * "auto-trim" CỐ Ý rơi vào nhánh mặc định "vid:" cùng scene/assemble: nó ghi đè
+ * "auto-trim" và "view360" CỐ Ý rơi vào nhánh mặc định "vid:" cùng scene/assemble: nó ghi đè
  * asset của chính video project đó, chạy song song với một job render đang đọc
  * asset ấy là hỏng cả hai.
  */
@@ -210,6 +211,8 @@ class RenderQueue {
         await runAutoCut(ctx);
       } else if (fresh.type === "auto-trim") {
         await runAutoTrim(ctx);
+      } else if (fresh.type === "view360") {
+        await runView360(ctx);
       } else {
         await runAssemble(ctx);
       }

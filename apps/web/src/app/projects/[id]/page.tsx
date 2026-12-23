@@ -125,6 +125,7 @@ import {
 } from "@/components/BriefFields";
 import { ProjectAssetsCard } from "@/components/ProjectAssetsCard";
 import { ProjectSourceCard } from "@/components/ProjectSourceCard";
+import { Project360Card } from "@/components/Project360Card";
 import { ProjectAutoTrimCard } from "@/components/ProjectAutoTrimCard";
 import { ProjectClipsCard } from "@/components/ProjectClipsCard";
 import { ProjectReviewCard } from "@/components/ProjectReviewCard";
@@ -1841,6 +1842,12 @@ export default function ProjectDetailPage() {
             projectId={projectId}
             version={draftVersion}
             onChanged={load}
+          />
+
+          {/* Góc nhìn AI chọn cho video 360 - tự ẩn khi project không có video 360 */}
+          <Project360Card
+            assets={assets}
+            version={versionAfter(lastDoneAt("view360")) ?? ""}
           />
 
           {/* Báo cáo cắt tự động - tự ẩn khi project chưa chạy cắt lần nào */}

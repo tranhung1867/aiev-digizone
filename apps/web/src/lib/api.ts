@@ -106,6 +106,10 @@ export interface FileInfo {
   colorGrade?: string;
   /** Thông số chỉnh tay cộng chồng lên preset - chỉ có khi khác mặc định. */
   colorAdjust?: Record<string, number>;
+  /** Video 360 - AI phải chọn góc nhìn trước khi dựng. */
+  is360?: boolean;
+  /** Bản phẳng AI đã xuất từ file 360 này. */
+  flatRelPath?: string;
 }
 
 /**
@@ -361,6 +365,8 @@ export type JobType =
   | "auto-cut"
   /** Cắt khoảng lặng + mỡ thừa ĐÃ DUYỆT của một video project - `sceneId` = mức mạnh tay. */
   | "auto-trim"
+  /** Xuất video 360 thành video phẳng theo góc AI đã chọn. */
+  | "view360"
   /** Phiên dựng video từ bài viết - `projectId` = id phiên. */
   | "text-to-video"
   /** Phiên dịch video (bóc lời + đóng phụ đề) - `projectId` = id phiên. */
@@ -2374,6 +2380,43 @@ export async function getAutoTrimReport(
   try {
     const report = await request<AutoTrimReport>(url);
     return report ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// ================= Góc nhìn video 360 =================
+
+/** Báo cáo job view360 để lại - khớp View360Report của server (jobs/view360.ts). */
+export interface View360Report {
+  createdAt: string;
+  /** relPath từ repo root. */
+  source: string;
+  output: string;
+  durationSec: number;
+  plan: {
+    shots: Array<{
+      start: number;
+      end: number;
+      /** Thiếu ở báo cáo tạo trước khi có tiny planet. */
+      projection?: "flat" | "planet";
+      keyframes: Array<{ t: number; yaw: number; pitch: number; fov: number; roll?: number }>;
+      reason: string;
+    }>;
+  };
+  warnings: string[];
+}
+
+/** Báo cáo nằm cạnh file 360 (`<tên>.view360.json`), đọc qua /media. null = chưa xuất. */
+export async function getView360Report(
+  sourceRelPath: string,
+  version: string
+): Promise<View360Report | null> {
+  const base = mediaUrl(sourceRelPath.replace(/\.[^./]+$/, ".view360.json"));
+  try {
+    return await request<View360Report>(
+      `${base}${base.includes("?") ? "&" : "?"}v=${encodeURIComponent(version)}`
+    );
   } catch {
     return null;
   }

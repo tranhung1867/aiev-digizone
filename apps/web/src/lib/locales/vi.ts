@@ -216,6 +216,7 @@ export const vi: Record<string, string> = {
   "dash.job.image-gen": "Tạo ảnh",
   "dash.job.auto-cut": "Cắt tự động",
   "dash.job.auto-trim": "Cắt tự động (đo)",
+  "dash.job.view360": "Góc nhìn 360",
   "dash.job.text-to-video": "Text to video",
   "dash.job.translate-video": "Dịch video",
   "dash.health.ffmpeg": "FFmpeg không có trên PATH - render sẽ thất bại.",
@@ -273,6 +274,7 @@ export const vi: Record<string, string> = {
   "queue.type.image-gen": "Tạo ảnh",
   "queue.type.auto-cut": "Cắt tự động",
   "queue.type.auto-trim": "Cắt tự động (đo)",
+  "queue.type.view360": "Góc nhìn 360",
   "queue.type.text-to-video": "Text to video",
   "queue.type.translate-video": "Dịch video",
   "queue.log-title": "Log - {id}",
@@ -1324,6 +1326,18 @@ export const vi: Record<string, string> = {
   "autotrim.residual-value": "{total}, dài nhất {longest}",
   "autotrim.fail-no-reason":
     "Chưa đạt mức đã chọn nhưng báo cáo không ghi lý do - xem log job auto-trim.",
+
+  // ===== Góc nhìn video 360 =====
+  "view360.title": "Góc nhìn 360",
+  "view360.shots": "{n} góc máy",
+  "view360.open": "Xem video phẳng",
+  "view360.dir": "hướng {yaw}°",
+  "view360.pan": "hướng {from}° → {to}°",
+  "view360.planet": "tiny planet",
+  "view360.roll": "lộn khung một vòng",
+  "view360.badge": "360°",
+  "view360.pending":
+    "AI sẽ xem mọi hướng quanh máy quay và tự chọn góc khi bạn bấm bắt đầu edit. Muốn ưu tiên ai hay cảnh nào thì ghi trong Kịch bản edit.",
 
   // ===== Duyệt draft + Cắt short + Tái chế tỉ lệ =====
   "review.title": "Duyệt bản draft",

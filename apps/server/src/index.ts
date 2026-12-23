@@ -59,6 +59,7 @@ import reviewRouter from "./routes/review.js";
 import timelineRouter, { libraryRouter } from "./routes/timeline.js";
 import autoCutRouter from "./routes/autoCut.js";
 import autoTrimRouter from "./routes/autoTrim.js";
+import view360Router from "./routes/view360.js";
 import textToVideoRouter from "./routes/textToVideo.js";
 import translateVideoRouter from "./routes/translateVideo.js";
 import ttsRouter from "./routes/tts.js";
@@ -288,6 +289,7 @@ app.use("/api/projects", publishRouter); // phụ đề .srt/.vtt + gói metadat
 app.use("/api/projects", qcRouter); // QC tự động trên bản draft
 app.use("/api/projects", clipsRouter); // cắt short + tái chế tỉ lệ khung
 app.use("/api/projects", reviewRouter); // ghi chú duyệt draft theo mốc thời gian
+app.use("/api/projects", view360Router); // chọn góc nhìn cho video 360
 app.use("/api/projects", autoTrimRouter); // cắt khoảng lặng + mỡ thừa của một video project
 // Trình chỉnh sửa video: timeline (meta.json), lịch sử, media-info, render + chat từ editor
 app.use("/api/projects", timelineRouter);

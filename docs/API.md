@@ -976,6 +976,32 @@ Dữ liệu chung file `data/social.sqlite` (bảng `post_metrics`, `social_comm
 - CSV có BOM (Excel đọc được tiếng Việt), ô bắt đầu bằng `= + - @` được thêm `'` chống CSV injection.
 - Mỗi thay đổi bình luận phát SSE `social-engagement` `{ counts }`.
 
+## Video 360 (chọn góc nhìn)
+
+Video 360 (MP4 trải phẳng 2:1, hoặc `.insv` gốc của Insta360) được AI chọn góc rồi xuất thành
+`assets/<stem>.flat.mp4` theo khung của project. Quy trình cho agent ở skill `video-360`.
+
+```
+POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, level?, lensFov? }
+     -> 200 { source, output, layout, width, height, fps, durationSec, target, fov, level, warnings, everySec, sheets }
+POST /api/projects/:id/view360/preview  { source?, level?, lensFov?, look?, shots } -> 200 { warnings, look, sheets }
+POST /api/projects/:id/view360/apply    { source?, level?, lensFov?, look?, shots } -> 202 { job, output, warnings }
+
+shots  = [{ start, end, reason, projection?: "flat"|"planet", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
+look   = "auto" (mặc định) | "off" | { tone?: "auto"|"off", smooth?, sharpen?, denoise? }   (0..1, mặc định 0.5)
+sheets = [{ image: relPath, times: number[] }]
+source thiếu thì lấy file 360 duy nhất trong assets/; có nhiều file -> 400 SOURCE_REQUIRED
+Lỗi: 400 INVALID_PLAN | INVALID_LOOK | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PATH_OUTSIDE_PROJECT, 404 NO_360_SOURCE, 409 BUSY
+```
+
+`yaw` 0 = giữa khung trải phẳng, dương = sang phải; `pitch` dương = ngước lên; `fov` tính theo cạnh dài
+của khung đích (40-120; `planet` là chiếu nổi cho tiny planet, 60-320); `roll` 0 -> 360 là lộn khung một vòng.
+`look` khử nhiễu, cân trắng, nâng sáng theo mặt người, mịn da và làm nét: đo một lần rồi dùng chung một bộ số cho cả
+video để hình không nhấp nháy; bộ số đã dùng nằm trong file báo cáo. `analyze` và `preview` không encode video. `apply` đi qua render queue (job type
+`view360`, không tạo được qua POST /api/jobs) và giữ nguyên thời lượng + tiếng của nguồn; góc đã dùng ghi ở
+`assets/<stem>.view360.json`. `warnings` báo khi nguồn quá nhỏ so với khung đích. File MP4 2:1 dưới 4K không có
+metadata thì server soi hình (hai mép nối liền nhau) để biết có phải 360. File trong `GET /api/assets?scope=project` có thêm `is360` và `flatRelPath`.
+
 ## Auto-trim: cắt khoảng lặng + mỡ thừa của MỘT video project
 
 Khác hẳn mục "Auto cut videos" ở trên (mục đó cắt một video dài thành nhiều video ngắn).
@@ -1468,16 +1494,17 @@ hoặc env `QUEUE_CONCURRENCY`). Ràng buộc: **2 job của cùng một project
 
 ```
 Job = { id, projectId, type: "scene-draft"|"scene-final"|"assemble-draft"|"assemble-final"
-              |"image-gen"|"auto-cut"|"auto-trim"|"text-to-video",
+              |"image-gen"|"auto-cut"|"auto-trim"|"view360"|"text-to-video",
         sceneId: string|null, status: "queued"|"running"|"done"|"failed"|"canceled",
         progress: 0..100, step: string, outputPath: string|null,
         createdAt, startedAt: string|null, finishedAt: string|null }
 
-8 loại job. Tạo được qua POST /api/jobs: scene-draft, scene-final, assemble-draft, assemble-final,
+9 loại job. Tạo được qua POST /api/jobs: scene-draft, scene-final, assemble-draft, assemble-final,
 image-gen (projectId = image project, sceneId = step all|background|compose),
 auto-cut (projectId = id phiên cắt, sceneId = step plan|cut),
 auto-trim (projectId = video project, sceneId = mức natural|default|tight).
 "text-to-video" KHÔNG tạo tay được - chỉ sinh qua POST /api/text-to-video/:id/build.
+"view360" cũng vậy - chỉ sinh qua POST /api/projects/:id/view360/apply (cần kịch bản góc máy).
 `auto-trim` tạo thẳng qua POST /api/jobs thì chạy với mức trong brief và KHÔNG có ứng viên mỡ thừa
 nào được duyệt - muốn truyền `cutCandidates` thì phải đi qua POST /api/projects/:id/auto-trim/apply.
 Cả hai đường đều trả 409 AUTO_CUT_DISABLED khi brief của project TẮT "Tự động cắt" (`brief.autoCut = false`).

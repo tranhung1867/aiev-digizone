@@ -1,17 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { TrimAggressiveness } from "./autoTrim.js";
-import { paths } from "./config.js";
+import { paths, repoRoot } from "./config.js";
 import { defaultVoice, normTtsSpeed, type TextToVideoVoice } from "./textToVideoMeta.js";
 import { isTtsEngine } from "./ttsTypes.js";
 import { IMAGE_TEXT_POSITIONS, type ImageTextPosition } from "./imageMeta.js";
 import { videoStyleExists } from "./videoStyles.js";
+import { flatPathOf, is360Video, isSecondLens } from "./view360.js";
 import {
   HttpError,
   ensureDir,
   isKebabCase,
   listFilesRecursive,
   nowIso,
+  toRepoRel,
   type FileInfo,
 } from "./util.js";
 
@@ -637,6 +639,10 @@ export type FileInfoWithDescription = FileInfo & {
   colorGrade?: string;
   /** Thông số chỉnh tay cộng chồng lên preset (GradeAdjust) - chỉ có khi khác mặc định */
   colorAdjust?: Record<string, number>;
+  /** Video 360 (đã ghép hoặc .insv gốc) - phải chọn góc nhìn trước khi dựng, xem view360.ts */
+  is360?: boolean;
+  /** relPath bản phẳng AI đã xuất từ file 360 này - chỉ có khi file đã tồn tại */
+  flatRelPath?: string;
 };
 
 export interface AssetEntry {
@@ -724,9 +730,15 @@ export function listProjectAssets(id: string): FileInfoWithDescription[] {
   );
   const entries = readAssetEntries(id);
   return files.map((f) => {
-    const e = entries[f.name];
-    if (!e) return f;
     const out: FileInfoWithDescription = { ...f };
+    const abs = path.join(repoRoot, f.relPath);
+    if (f.kind === "video" && is360Video(abs) && !isSecondLens(abs)) {
+      out.is360 = true;
+      const flat = flatPathOf(abs);
+      if (fs.existsSync(flat)) out.flatRelPath = toRepoRel(flat);
+    }
+    const e = entries[f.name];
+    if (!e) return out;
     if (e.description !== undefined) out.description = e.description;
     if (e.colorGrade !== undefined) out.colorGrade = e.colorGrade;
     if (e.colorAdjust !== undefined) out.colorAdjust = e.colorAdjust;

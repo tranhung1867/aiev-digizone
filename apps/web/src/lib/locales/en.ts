@@ -216,6 +216,7 @@ export const en: Record<string, string> = {
   "dash.job.image-gen": "Image generation",
   "dash.job.auto-cut": "Auto cut",
   "dash.job.auto-trim": "Auto-trim",
+  "dash.job.view360": "360 angles",
   "dash.job.text-to-video": "Text to video",
   "dash.job.translate-video": "Translate video",
   "dash.health.ffmpeg": "FFmpeg is not on PATH - renders will fail.",
@@ -273,6 +274,7 @@ export const en: Record<string, string> = {
   "queue.type.image-gen": "Image generation",
   "queue.type.auto-cut": "Auto cut",
   "queue.type.auto-trim": "Auto-trim",
+  "queue.type.view360": "360 angles",
   "queue.type.text-to-video": "Text to video",
   "queue.type.translate-video": "Translate video",
   "queue.log-title": "Log - {id}",
@@ -1324,6 +1326,18 @@ export const en: Record<string, string> = {
   "autotrim.residual-value": "{total}, longest {longest}",
   "autotrim.fail-no-reason":
     "Below the level you picked, but the report gives no reason - check the auto-trim job log.",
+
+  // ===== Góc nhìn video 360 =====
+  "view360.title": "360 angles",
+  "view360.shots": "{n} shots",
+  "view360.open": "Open flat video",
+  "view360.dir": "facing {yaw}°",
+  "view360.pan": "facing {from}° → {to}°",
+  "view360.planet": "tiny planet",
+  "view360.roll": "full frame roll",
+  "view360.badge": "360°",
+  "view360.pending":
+    "AI looks in every direction around the camera and picks the angles when you start the edit. To favour a person or a scene, say so in the edit brief.",
 
   // ===== Duyệt draft + Cắt short + Tái chế tỉ lệ =====
   "review.title": "Review draft",

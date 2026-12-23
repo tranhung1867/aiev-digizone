@@ -93,7 +93,7 @@ router.post("/:id/thumbnail", async (req, res) => {
       if (fs.existsSync(abs)) videoAbs = abs;
     }
     if (!videoAbs) {
-      const firstVideo = listProjectAssets(id).find((f) => f.kind === "video");
+      const firstVideo = listProjectAssets(id).find((f) => f.kind === "video" && !f.is360);
       if (firstVideo) videoAbs = path.join(repoRoot, firstVideo.relPath);
     }
   }

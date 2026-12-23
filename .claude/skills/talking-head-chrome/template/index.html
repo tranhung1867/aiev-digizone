@@ -27,6 +27,9 @@
         --cy1-rgb: 189,240,255; --cy2-rgb: 111,211,245; --cy3-rgb: 47,169,223; /* same accent as r,g,b for glows - keep in sync */
         --wire-rgb: 142,221,247;                      /* flow-chain wire (lighter accent tint) */
         --on-accent: #062b3a;                         /* text on accent-filled shapes (node numbers, picked pill) */
+        --footage: contrast(1.05) saturate(.92) brightness(.97); /* moody default; brighter: contrast(1.03) saturate(1.04) brightness(1.04) */
+        --grade-op: 1;                                /* dark gradient over the footage; .5-.6 = bright, airy look */
+        --cap-shade: 0;                               /* dark plate behind the captions: 0 = off, .5-.65 = speaker in white/bright clothes */
         --chrome: linear-gradient(180deg, #ffffff 0%, #f1f4f7 22%, #b9c0c8 44%, #6f7781 50%, #e9edf1 56%, #a7afb8 78%, #f7f9fb 100%);
         --chrome-soft: linear-gradient(180deg, #ffffff 0%, #eef1f4 35%, #9fa7b0 55%, #f4f6f8 70%, #c9ced5 100%);
         --glass: linear-gradient(180deg, rgba(38,40,44,.86), rgba(9,10,12,.92));
@@ -41,15 +44,15 @@
       #stage { position: absolute; inset: 0; z-index: 5; }
       #cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
       #a-roll, #subject { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-      #a-roll { filter: contrast(1.05) saturate(.92) brightness(.97); }
-      #subject { z-index: 4; filter: contrast(1.05) saturate(.92) brightness(.97); }
+      #a-roll { filter: var(--footage); }
+      #subject { z-index: 4; filter: var(--footage); }
       #behind { position: absolute; inset: 0; z-index: 2; }   /* chrome words that sit BEHIND the subject */
       .dots { position: absolute; left: 0; width: 1080px; opacity: 0;
         background-image: radial-gradient(circle, rgba(255,255,255,.55) 1.6px, rgba(255,255,255,0) 2.4px);
         background-size: 16px 16px;
         -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 75%);
         mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 75%); }
-      #grade { position: absolute; inset: 0; z-index: 9; pointer-events: none;
+      #grade { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: var(--grade-op);
         background: linear-gradient(180deg, rgba(0,0,0,.45) 0, rgba(0,0,0,0) 260px),
                     linear-gradient(0deg, rgba(0,0,0,.72) 0, rgba(0,0,0,.35) 380px, rgba(0,0,0,0) 760px),
                     radial-gradient(ellipse 85% 70% at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,.35) 100%); }
@@ -58,11 +61,12 @@
       .chrome { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; opacity: 0; }
       .chrome .word { position: relative; display: inline-block; }
       .chrome .lt { display: inline-block; font-family: var(--head-font); font-weight: 700; text-transform: uppercase;
-        line-height: .92; letter-spacing: -.01em; padding: .06em .015em .02em; margin: -.06em -.015em -.02em;
-        background: var(--chrome); background-size: 100% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-        filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+        line-height: .92; letter-spacing: -.01em; padding: .4em .015em .34em; margin: -.4em -.015em -.34em;
+        /* gradient covers the letter (1em); the solid colour paints the marks above and below it (Ễ Ặ Ệ Ộ Ợ) */
+        background: var(--chrome) 0 .34em / 100% 1em no-repeat #f7f9fb; -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
       .chrome .scan { position: absolute; inset: 0; white-space: nowrap; pointer-events: none; }
-      .chrome .scan .lt { background: linear-gradient(180deg, #ffffff 0%, var(--cy1) 35%, var(--cy2) 60%, #ffffff 100%);
+      .chrome .scan .lt { background: linear-gradient(180deg, #ffffff 0%, var(--cy1) 35%, var(--cy2) 60%, #ffffff 100%) 0 .34em / 100% 1em no-repeat #fff;
         -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px rgba(var(--cy2-rgb),.9)); }
       .chrome .sheen { position: absolute; inset: 0; white-space: nowrap; pointer-events: none; mix-blend-mode: screen; }
       .chrome .sheen .lt { background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 58%);
@@ -77,6 +81,8 @@
       /* ---------- captions ---------- */
       #caps { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
       .cg { position: absolute; left: 30px; right: 30px; text-align: center; opacity: 0; }
+      .cg::before { content: ""; position: absolute; inset: -110px -90px -100px; opacity: var(--cap-shade);
+        background: radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, rgba(0,0,0,.82) 35%, rgba(0,0,0,.28) 70%, rgba(0,0,0,0) 100%); }
       .cg .ln { display: block; white-space: nowrap; position: relative; }
       .cg .wd { display: inline-block; }
       .cg .gap { display: inline-block; width: .26em; }

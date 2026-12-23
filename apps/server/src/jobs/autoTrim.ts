@@ -19,6 +19,7 @@ import { updateJob } from "../db.js";
 import { findDeadWeight, type DeadWeightReport } from "../deadWeight.js";
 import { briefOf, projectAssetsDirOf, projectDirOf, readMeta } from "../meta.js";
 import type { JobCtx } from "../queue.js";
+import { effectSpansOf, is360Video } from "../view360.js";
 import { HttpError, ensureDir, fileKind, ffprobeDurationMs, nowIso, toRepoRel } from "../util.js";
 
 /**
@@ -160,6 +161,8 @@ function pickDefaultSource(projectId: string): string | null {
     if (!e.isFile() || fileKind(e.name) !== "video") continue;
     if (/\.cut\./i.test(e.name)) continue;
     const abs = path.join(assetsDir, e.name);
+    // File 360 gốc luôn lớn hơn bản phẳng của nó - không loại là cắt nhầm khung trải phẳng
+    if (is360Video(abs)) continue;
     try {
       videos.push({ abs, name: e.name, size: fs.statSync(abs).size });
     } catch {
@@ -181,7 +184,7 @@ export function resolveTrimSource(projectId: string, source?: string | null): st
     throw new HttpError(
       404,
       "TRIM_SOURCE_NOT_FOUND",
-      `Project "${projectId}" không có video nguồn trong assets/ (bỏ qua các bản *.cut.*). ` +
+      `Project "${projectId}" không có video nguồn trong assets/ (bỏ qua các bản *.cut.* và video 360 chưa chọn góc). ` +
         "Truyền `source` để chỉ đúng file cần cắt.",
     );
   }
@@ -289,12 +292,15 @@ export async function analyzeProjectTrim(input: {
   isCanceled?: () => boolean;
 }): Promise<TrimAnalyzeResult> {
   const t = readSourceTranscript(input.projectId);
+  // Tiny planet / xoay khung 360 được chừa ra như thể đang có tiếng nói
+  const effects = effectSpansOf(input.sourceAbs);
+  const guard = [...(t?.words ?? []), ...effects].sort((a, b) => a.start - b.start);
   const silence = await analyzeSilence(input.sourceAbs, input.level, {
     isCanceled: input.isCanceled,
     // Hàng rào chữ là TOÀN BỘ lý do route này tồn tại: mức âm thanh một mình
     // không phân biệt được "đang nghỉ" với "đang nói nhỏ" (đo trên bản gốc:
     // 30,4s trong 48,6s mà ffmpeg gọi là lặng thật ra nằm bên trong chữ).
-    ...(t ? { words: t.words } : {}),
+    ...(guard.length > 0 ? { words: guard } : {}),
   });
   const deadWeight = findDeadWeight(t?.json ?? null);
   return {
@@ -303,12 +309,15 @@ export async function analyzeProjectTrim(input: {
     guarded: !!t,
     silence,
     deadWeight,
-    note: t
+    note: (t
       ? `Có hàng rào transcript (${t.relPath}, ${t.words.length} mốc chữ) - chỉ khoảng TRỐNG GIỮA CHỮ mới được cắt.`
       : "KHÔNG có transcript (đã tìm " +
         SOURCE_TRANSCRIPT_RELS.join(", ") +
         ") - đo bằng mức âm thanh một mình, con số này không đáng tin theo cả hai chiều và " +
-        "danh sách mỡ thừa rỗng. Bóc băng trước rồi phân tích lại.",
+        "danh sách mỡ thừa rỗng. Bóc băng trước rồi phân tích lại.") +
+      (effects.length > 0
+        ? ` Chừa lại ${effects.length} đoạn hiệu ứng 360 (tiny planet/xoay khung).`
+        : ""),
   };
 }
 
@@ -583,6 +592,13 @@ export async function runAutoTrim(ctx: JobCtx): Promise<void> {
     ctx.log("[trim] Không có transcript để dời mốc.");
   }
 
+  // Hiệu ứng 360 đã chừa lúc cắt thì lúc chấm cũng phải chừa, theo mốc của bản cắt
+  const effects = effectSpansOf(sourceAbs);
+  const cutEffects = cut
+    ? flattenWords(remapWordTimestamps({ segments: [{ words: effects }] }, cutKeep))
+    : effects;
+  const verifyWords = [...cutWords, ...cutEffects].sort((a, b) => a.start - b.start);
+
   // ---- 5. Nghiệm thu ------------------------------------------------------
   ctx.progress(88, "Nghiệm thu bản đã cắt");
   const measuredAbs = cut ? outAbs : sourceAbs;
@@ -590,7 +606,7 @@ export async function runAutoTrim(ctx: JobCtx): Promise<void> {
     isCanceled: () => ctx.isCanceled(),
     // PHẢI là chữ của CHÍNH file vừa đo (đã dời mốc). Truyền bản gốc vào đây là
     // chấm bằng một cái thước khác cái thước đã dùng để cắt.
-    ...(cutWords.length > 0 ? { words: cutWords } : {}),
+    ...(verifyWords.length > 0 ? { words: verifyWords } : {}),
   });
   if (ctx.isCanceled()) return;
 
