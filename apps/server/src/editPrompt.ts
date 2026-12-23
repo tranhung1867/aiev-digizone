@@ -210,6 +210,9 @@ function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit
     `  1. \`POST ${api}/analyze\` → ảnh trải phẳng có lưới góc. Read TỪNG ảnh, xác định người/hành động nằm ở yaw nào.`,
     `  2. Viết kịch bản góc máy, \`POST ${api}/preview\` → Read ảnh, sửa tới khi khung nào cũng đúng chủ thể.`,
     `  3. \`POST ${api}/apply\` → đợi job \`view360\` xong → \`assets/<tên>.flat.mp4\`.`,
+    "- Server TỰ làm đẹp bản phẳng (sáng, cân trắng, giảm nhiễu, mịn da, nét). File 360 nào đã có preset màu ở mục Chỉnh màu " +
+      'thì gửi `"look": { "tone": "off" }` rồi áp preset lên bản phẳng, đừng chỉnh màu hai lần.',
+    "- Tiny planet và xoay lộn khung: có sẵn, chỉ dùng khi hợp nội dung (mở đầu, chào kết, đổi chỗ), tối đa 3-4 lần cả video.",
     "- Bản phẳng dài ĐÚNG bằng bản 360 và giữ nguyên tiếng. Từ đây mọi bước (bóc băng, tự động cắt, phụ đề, scene) " +
       "dùng bản phẳng; gọi `/auto-trim` thì truyền `source` là bản phẳng.",
   ];

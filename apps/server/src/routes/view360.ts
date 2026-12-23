@@ -22,6 +22,7 @@ import {
   previewTimes,
   probe360,
   resolutionWarning,
+  resolveLook,
   sampleTimes,
   type Sheet360,
   type Source360,
@@ -136,24 +137,27 @@ router.post("/:id/view360/analyze", async (req, res) => {
   });
 });
 
-// POST /:id/view360/preview - { source?, level?, lensFov?, shots[] }
+// POST /:id/view360/preview - { source?, level?, lensFov?, look?, shots[] }
 router.post("/:id/view360/preview", async (req, res) => {
   const id = req.params.id;
   const body = bodyOf(req.body);
   const src = await probe360(resolveSource(id, body.source));
   const { plan, warnings } = parsePlan(body, src.durationSec);
+  const size = outputSizeOf(id);
+  const look = await resolveLook(src, plan, size, sheetDirOf(id, src.abs));
   const sheets = await buildPreviewSheets({
     src,
     plan,
-    size: outputSizeOf(id),
+    size,
+    look,
     times: previewTimes(plan, MAX_PREVIEW_FRAMES),
     outDir: sheetDirOf(id, src.abs),
     prefix: "preview",
   });
-  res.json({ warnings: [...resolutionWarnings(src, id), ...warnings], sheets: sheetsJson(sheets) });
+  res.json({ warnings: [...resolutionWarnings(src, id), ...warnings], look, sheets: sheetsJson(sheets) });
 });
 
-// POST /:id/view360/apply - { source?, level?, lensFov?, shots[] } -> 202 { job, output, warnings }
+// POST /:id/view360/apply - { source?, level?, lensFov?, look?, shots[] } -> 202 { job, output, warnings }
 router.post("/:id/view360/apply", async (req, res) => {
   const id = req.params.id;
   const body = bodyOf(req.body);
@@ -167,7 +171,7 @@ router.post("/:id/view360/apply", async (req, res) => {
   writeView360Request(id, {
     jobId,
     sourceRel: path.relative(projectDirOf(id), src.abs).split(path.sep).join("/"),
-    plan: { level: body.level, lensFov: body.lensFov, shots: body.shots },
+    plan: { level: body.level, lensFov: body.lensFov, look: body.look, shots: body.shots },
   });
   const job = db.createJob({ id: jobId, projectId: id, type: "view360" });
   const api = db.jobToApi(job);

@@ -1333,6 +1333,8 @@ export const vi: Record<string, string> = {
   "view360.open": "Xem video phẳng",
   "view360.dir": "hướng {yaw}°",
   "view360.pan": "hướng {from}° → {to}°",
+  "view360.planet": "tiny planet",
+  "view360.roll": "lộn khung một vòng",
   "view360.badge": "360°",
   "view360.pending":
     "AI sẽ xem mọi hướng quanh máy quay và tự chọn góc khi bạn bấm bắt đầu edit. Muốn ưu tiên ai hay cảnh nào thì ghi trong Kịch bản edit.",

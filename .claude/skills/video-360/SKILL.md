@@ -21,7 +21,10 @@ description: Turn 360 footage (Insta360, GoPro MAX, Theta - stitched 2:1 equirec
 |---|---|
 | `yaw` | 0 = centre of the overview image, positive = to the right, `-180`/`180` = directly behind |
 | `pitch` | 0 = horizon, positive = look up, negative = look down |
-| `fov` | field of view along the LONG side of the frame, 40-120, default 90 |
+| `fov` | field of view along the LONG side of the frame, 40-120, default 90 (`planet`: 60-320, default 270) |
+| `roll` | tilts the frame around the viewing axis, default 0; 0 -> 360 is one full turn |
+
+A shot may carry `"projection": "planet"` (stereographic, see Signature moves). The default is `"flat"`.
 
 Pans take the short way around: 170 -> -170 is a 20 degree move, not a 340 degree spin.
 
@@ -109,8 +112,24 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
 - **First and last second:** cameras get shaken or grabbed to start/stop recording. Report those seconds as trim
   candidates.
 
-**Not available here - do not promise or fake:** roll, barrel roll, tiny planet, whip pans, automatic tracking (you
-track with keyframes), and any move that needs the camera to travel (orbit, crane, dolly zoom).
+**Not available here - do not promise or fake:** automatic tracking (you track with keyframes), changing speed inside
+the flat file (do it on the timeline), and any move that needs the camera to travel (orbit, crane, dolly zoom).
+
+### Signature moves (tiny planet, barrel roll)
+
+They are seasoning: at most 3-4 in a whole video, never two in a row, never across a line the viewer must follow.
+Best places: the opening hook, the goodbye, one change of place. Skip them for serious topics (law, health, news).
+
+- **Tiny planet in** (0-2.5 s): `planet` shot. pitch -89 / fov 280 held 0.3-0.5 s -> pitch -20 / fov 95 aimed at the
+  speaker at about 2.2 s, held to the end. Start the yaw 50-70 degrees off so the planet turns while it opens. Then
+  cut to a normal `flat` shot. At fov 95 the two projections look almost the same, so the cut is invisible.
+- **Tiny planet out** (last 2-3 s): the reverse, starting right after the goodbye or the wave.
+- **Tunnel / inverted planet:** pitch +89 with fov 270-290: the ceiling or sky becomes a hole. Only with an
+  interesting sky or ceiling.
+- **Barrel roll:** `flat` shot, same yaw/pitch/fov ~95, roll 0 -> 360 over 1.8-3 s, still for 0.4 s before and
+  after. Put it where the speaker turns or walks on. Under 1.8 s the API warns.
+- The hand, stick or tripod is in the CENTRE of a tiny planet. Look at the preview: if it is ugly, use pitch -70.
+- Fast moves need the subject centred: aim the yaw exactly at them on both ends.
 
 ## Step 3 - Preview, then fix
 
@@ -132,6 +151,21 @@ shown to the user on the dashboard: write it in Vietnamese, concretely.
 Read every still - start, middle and end of each shot: is the subject inside the frame, hair, feet and shoulders
 not touching the edge, horizon level, no hand or stick coming in? Off target -> fix the yaw by what you see (half a frame width in 9:16 at fov 90 is about 29 degrees; in
 16:9 about 45) and preview again. Preview is cheap, rendering is not. Do not render with a bad still left.
+
+### Picture quality: `look`
+
+By default the server beautifies the flat file: it measures the frames of your plan once, then removes noise, fixes
+white balance, brightens (aiming at the FACE when there is one), smooths skin and sharpens. The preview stills already
+show it, so judge them: skin natural, white shirt still has folds, night still looks like night.
+
+- Add `"look"` next to `"shots"`, the same in preview and apply: `{ "smooth": 0.5, "sharpen": 0.5, "denoise": 0.5 }`, each 0-1.
+  Plastic skin -> smooth 0.2-0.3. Grain left in a dark room -> denoise 0.8.
+- **The user already approved a colour preset for this 360 file** (section "Chỉnh màu" of the prompt) -> send
+  `"look": { "tone": "off" }` and apply that preset to the flat file. Two gradings on top of each other look harsh.
+- `"look": "off"` keeps the camera picture untouched. HDR sources are never brightened automatically: tonemap first.
+- It cannot invent detail. When the API warns that the source is too small, tell the user to export at full resolution
+  and to shoot at 8K (5.7K with Active HDR when backlit), with the subject about 80 cm or more from the camera and never
+  beside it on the seam.
 
 ## Step 4 - Render
 
@@ -166,6 +200,8 @@ replaced under the same name with the same duration, so the timeline stays valid
 - **Renamed `.insv` files:** the camera's own names pair the lenses; never rename or upload only one of a pair.
 
 ## Credits
+
+Shooting distance, resolution and barrel-roll timing: Insta360's public tips blog (insta360.com/blog).
 
 Several shot-choice rules in Step 2 are adapted from
 [AV8D 360 Studio](https://github.com/ShaChris1010/AV8D-360-studio) (MIT, Copyright (c) 2026 ShaChris1010),

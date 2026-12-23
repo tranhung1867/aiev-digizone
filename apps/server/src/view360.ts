@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ffmpegSafeArgs, ffprobeSafeArgs, isPlaylistFormat } from "./ffmpegSafe.js";
 import type { ReframeEncoder } from "./reframe.js";
+import { isPlainLook, lookGraph, measureTone, parseLook, type Look360, type LookRequest } from "./view360Look.js";
 import { HttpError, ensureDir, execFileCaptureAll } from "./util.js";
 
 /**
@@ -43,6 +44,8 @@ export interface Source360 {
   fps: number;
   durationSec: number;
   hasAudio: boolean;
+  /** HLG/PQ: phải tonemap riêng, không tự nâng sáng */
+  hdr: boolean;
 }
 
 interface ProbeStream {
@@ -51,6 +54,7 @@ interface ProbeStream {
   height?: number;
   r_frame_rate?: string;
   avg_frame_rate?: string;
+  color_transfer?: string;
   side_data_list?: Array<Record<string, unknown>>;
   disposition?: { attached_pic?: number };
 }
@@ -280,6 +284,7 @@ export async function probe360(inputAbs: string): Promise<Source360> {
     fps: parseRate(v.avg_frame_rate) || parseRate(v.r_frame_rate) || 30,
     durationSec,
     hasAudio: (json.streams ?? []).some((s) => s.codec_type === "audio"),
+    hdr: v.color_transfer === "arib-std-b67" || v.color_transfer === "smpte2084",
   };
 }
 
@@ -299,11 +304,21 @@ export interface Keyframe360 {
   pitch: number;
   /** Góc nhìn theo CẠNH DÀI của khung đích, độ */
   fov: number;
+  /** Xoay khung quanh trục nhìn, độ; dương = hình nghiêng ngược chiều kim đồng hồ. Không gập về ±180 */
+  roll: number;
 }
+
+/**
+ * flat   - phối cảnh thường, đường thẳng ra thẳng
+ * planet - chiếu nổi (stereographic): nhìn xuống + fov lớn thành "tiny planet", thu fov về
+ *          khoảng 100 thì gần như trùng khung thường nên bay từ hành tinh vào người được
+ */
+export type Projection360 = "flat" | "planet";
 
 export interface Shot360 {
   start: number;
   end: number;
+  projection: Projection360;
   keyframes: Keyframe360[];
   reason: string;
 }
@@ -312,6 +327,7 @@ export interface Plan360 {
   level: Level360;
   /** Góc mở của mỗi mắt cá - chỉ dùng cho file .insv chưa ghép */
   lensFov: number;
+  look: LookRequest;
   shots: Shot360[];
 }
 
@@ -321,6 +337,13 @@ export const FOV_DEFAULT = 90;
 const LENS_FOV_DEFAULT = 190;
 /** Lia nhanh hơn mức này là người xem chóng mặt - cảnh báo, không chặn */
 const PAN_WARN_DEG_PER_SEC = 45;
+/** Hành tinh xoay quanh tâm khung, mắt chịu được nhanh hơn lia ngang */
+const PLANET_WARN_DEG_PER_SEC = 90;
+const ROLL_WARN_DEG_PER_SEC = 300;
+const PLANET_FOV_MIN = 60;
+const PLANET_FOV_MAX = 320;
+const PLANET_FOV_DEFAULT = 270;
+const MAX_ROLL = 1080;
 const MIN_SHOT_SEC = 0.5;
 const MAX_SHOTS = 400;
 const MAX_KEYFRAMES = 4000;
@@ -389,6 +412,10 @@ export function parsePlan(
     if (!Array.isArray(o.keyframes) || o.keyframes.length === 0) {
       throw invalid(`${label}.keyframes phải có ít nhất một mốc { t, yaw, pitch?, fov? }`);
     }
+    const projection = o.projection ?? "flat";
+    if (projection !== "flat" && projection !== "planet") throw invalid(`${label}.projection phải là "flat" hoặc "planet"`);
+    const [fovMin, fovMax, fovDefault] =
+      projection === "planet" ? [PLANET_FOV_MIN, PLANET_FOV_MAX, PLANET_FOV_DEFAULT] : [FOV_MIN, FOV_MAX, FOV_DEFAULT];
     total += o.keyframes.length;
     if (total > MAX_KEYFRAMES) throw invalid(`Tối đa ${MAX_KEYFRAMES} keyframe`);
     const keyframes = o.keyframes
@@ -403,7 +430,8 @@ export function parsePlan(
           t: Math.min(end, Math.max(start, t)),
           yaw: wrapDeg(numberIn(ko.yaw, null, -360, 360, `${kl}.yaw`)),
           pitch: numberIn(ko.pitch, 0, -90, 90, `${kl}.pitch`),
-          fov: numberIn(ko.fov, FOV_DEFAULT, FOV_MIN, FOV_MAX, `${kl}.fov`),
+          fov: numberIn(ko.fov, fovDefault, fovMin, fovMax, `${kl}.fov`),
+          roll: numberIn(ko.roll, 0, -MAX_ROLL, MAX_ROLL, `${kl}.roll`),
         };
       })
       .sort((a, b) => a.t - b.t)
@@ -412,6 +440,7 @@ export function parsePlan(
     return {
       start,
       end,
+      projection,
       keyframes,
       reason: typeof o.reason === "string" ? o.reason.trim().slice(0, 500) : "",
     };
@@ -434,18 +463,28 @@ export function parsePlan(
 
   for (const s of shots) {
     const path360 = shotPath(s);
-    let peak = 0;
-    for (let t = s.start; t + 0.1 <= s.end; t += 0.1) {
-      peak = Math.max(peak, Math.abs(path360.yaw(t + 0.1) - path360.yaw(t)) / 0.1);
-    }
-    if (peak > PAN_WARN_DEG_PER_SEC) {
+    const peakOf = (curve: (t: number) => number): number => {
+      let peak = 0;
+      for (let t = s.start; t + 0.1 <= s.end; t += 0.1) peak = Math.max(peak, Math.abs(curve(t + 0.1) - curve(t)) / 0.1);
+      return Math.round(peak);
+    };
+    const panLimit = s.projection === "planet" ? PLANET_WARN_DEG_PER_SEC : PAN_WARN_DEG_PER_SEC;
+    const pan = peakOf(path360.yaw);
+    if (pan > panLimit) {
       warnings.push(
-        `Shot ${s.start}-${s.end}s lia tới ${Math.round(peak)}°/s (nên dưới ${PAN_WARN_DEG_PER_SEC}°/s) - ` +
+        `Shot ${s.start}-${s.end}s lia tới ${pan}°/s (nên dưới ${panLimit}°/s) - ` +
           "tách thành hai shot (cắt thẳng) hoặc giãn keyframe.",
       );
     }
+    const roll = peakOf(path360.roll);
+    if (roll > ROLL_WARN_DEG_PER_SEC) {
+      warnings.push(`Shot ${s.start}-${s.end}s xoay khung tới ${roll}°/s (nên dưới ${ROLL_WARN_DEG_PER_SEC}°/s) - giãn keyframe.`);
+    }
   }
-  return { plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), shots }, warnings };
+  return {
+    plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), look: parseLook(body.look), shots },
+    warnings,
+  };
 }
 
 /** Dưới mức này khung cắt ra phải phóng to quá đà - nói trước, đừng để render xong mới thấy mờ */
@@ -511,6 +550,8 @@ interface ShotPath {
   yaw(t: number): number;
   pitch(t: number): number;
   fov(t: number): number;
+  /** LIÊN TỤC như yaw: 0 -> 360 là lộn trọn một vòng */
+  roll(t: number): number;
 }
 
 function shotPath(shot: Shot360): ShotPath {
@@ -525,6 +566,7 @@ function shotPath(shot: Shot360): ShotPath {
     yaw: monotoneCurve(ts, yaws),
     pitch: monotoneCurve(ts, shot.keyframes.map((k) => k.pitch)),
     fov: monotoneCurve(ts, shot.keyframes.map((k) => k.fov)),
+    roll: monotoneCurve(ts, shot.keyframes.map((k) => k.roll)),
   };
 }
 
@@ -534,57 +576,88 @@ export interface Size {
 }
 
 /** Góc theo cạnh dài -> góc theo ĐƯỜNG CHÉO: v360 tự suy ra cả hai chiều từ một số này */
-export function diagonalFov(longSideFov: number, size: Size): number {
+export function diagonalFov(longSideFov: number, size: Size, projection: Projection360): number {
   const long = Math.max(size.width, size.height);
-  const half = Math.tan((longSideFov * Math.PI) / 360);
-  return (Math.atan((half * Math.hypot(size.width, size.height)) / long) * 360) / Math.PI;
+  // Phẳng: r = tan(góc/2); chiếu nổi: r = 2tan(góc/4)
+  const part = projection === "planet" ? 720 : 360;
+  const half = Math.tan((longSideFov * Math.PI) / part);
+  return (Math.atan((half * Math.hypot(size.width, size.height)) / long) * part) / Math.PI;
 }
 
 interface ViewState {
   yaw: string;
   pitch: string;
+  roll: string;
   d_fov: string;
 }
 
-function viewAt(p: ShotPath, t: number, size: Size): ViewState {
+function viewAt(p: ShotPath, t: number, size: Size, projection: Projection360): ViewState {
   return {
     yaw: wrapDeg(p.yaw(t)).toFixed(2),
     pitch: p.pitch(t).toFixed(2),
-    d_fov: diagonalFov(p.fov(t), size).toFixed(2),
+    roll: wrapDeg(p.roll(t)).toFixed(2),
+    d_fov: diagonalFov(p.fov(t), size, projection).toFixed(2),
   };
 }
 
-const VIEW_KEYS = ["yaw", "pitch", "d_fov"] as const;
+const VIEW_KEYS = ["yaw", "pitch", "roll", "d_fov"] as const;
+
+const viewOptions = (v: ViewState): string => VIEW_KEYS.map((k) => `${k}=${v[k]}`).join(":");
+const outputOf = (projection: Projection360): string => (projection === "planet" ? "sg" : "flat");
+
+/** Một dải shot liền nhau cùng kiểu chiếu: v360 không đổi được kiểu chiếu giữa chừng */
+export interface ViewSegment {
+  projection: Projection360;
+  /** Mốc giây tuyệt đối, lùi nửa frame để làm tròn không đẩy lệnh/điểm cắt sang frame sau */
+  from: number;
+  to: number | null;
+  initial: ViewState;
+  /** Nội dung file lệnh cho filter `sendcmd` */
+  commands: string;
+}
 
 /**
- * File lệnh cho filter `sendcmd`: mỗi frame một dòng, CHỈ ghi thông số vừa đổi.
- * Mỗi lệnh bắt v360 tính lại cả bảng ánh xạ (~0,1s ở 1080x1920) nên shot đứng yên
- * không được phát lệnh nào. Mốc lùi nửa frame để làm tròn không đẩy lệnh sang frame sau.
+ * Kịch bản -> lệnh cho từng frame, CHỈ ghi thông số vừa đổi. Mỗi lệnh bắt v360 tính lại
+ * cả bảng ánh xạ (~0,1s ở 1080x1920) nên shot đứng yên không được phát lệnh nào.
  */
-export function buildCommandFile(
-  shots: Shot360[],
-  fps: number,
-  size: Size,
-): { initial: ViewState; commands: string } {
-  const initial = viewAt(shotPath(shots[0]), 0, size);
-  let state = initial;
-  const lines: string[] = [];
+export function buildSegments(shots: Shot360[], fps: number, size: Size): ViewSegment[] {
+  const segments: ViewSegment[] = [];
   const frames = Math.ceil(shots[shots.length - 1].end * fps) + 1;
+  let state: ViewState | null = null;
+  let lines: string[] = [];
   let si = 0;
   let current = shotPath(shots[0]);
-  for (let f = 1; f < frames; f++) {
+  const flush = (): void => {
+    const last = segments[segments.length - 1];
+    if (last) last.commands = lines.join("\n") + "\n";
+    lines = [];
+  };
+  for (let f = 0; f < frames; f++) {
     const t = f / fps;
     while (si < shots.length - 1 && t >= shots[si + 1].start - 0.5 / fps) {
       si++;
       current = shotPath(shots[si]);
     }
-    const next = viewAt(current, t, size);
-    const changed = VIEW_KEYS.filter((k) => next[k] !== state[k]);
+    const { projection } = shots[si];
+    const next = viewAt(current, t, size, projection);
+    const at = (f - 0.5) / fps;
+    const open = segments[segments.length - 1];
+    if (!state || open.projection !== projection) {
+      flush();
+      if (open) open.to = at;
+      segments.push({ projection, from: Math.max(0, at), to: null, initial: next, commands: "" });
+      state = next;
+      continue;
+    }
+    const before: ViewState = state;
+    const changed = VIEW_KEYS.filter((k) => next[k] !== before[k]);
     if (changed.length === 0) continue;
-    lines.push(`${((f - 0.5) / fps).toFixed(5)} ${changed.map((k) => `v360@view ${k} ${next[k]}`).join(", ")};`);
+    const name = `v360@view${segments.length - 1}`;
+    lines.push(`${at.toFixed(5)} ${changed.map((k) => `${name} ${k} ${next[k]}`).join(", ")};`);
     state = next;
   }
-  return { initial, commands: lines.join("\n") + "\n" };
+  flush();
+  return segments;
 }
 
 // ------------------------------------------------------------------ Lệnh ffmpeg
@@ -629,20 +702,35 @@ export function buildRenderArgs(input: {
   plan: Plan360;
   size: Size;
   fps: number;
-  initial: ViewState;
-  /** Tên file TƯƠNG ĐỐI với cwd: "C:\..." trong chuỗi filter phải escape hai tầng, dễ hỏng */
-  commandFile: string;
+  segments: ViewSegment[];
+  look: Look360;
+  /** Mỗi segment một tên file, TƯƠNG ĐỐI với cwd: "C:\..." trong chuỗi filter phải escape hai tầng, dễ hỏng */
+  commandFiles: string[];
   outAbs: string;
   encoder: ReframeEncoder;
 }): string[] {
-  const { src, plan, size, initial } = input;
-  // Đặt TÊN cho filter: lệnh gửi tới "v360" trần sẽ trúng cả v360 cân chân trời phía trước
-  const view =
-    `v360@view=e:flat:w=${size.width}:h=${size.height}:interp=cubic:reset_rot=1` +
-    `:yaw=${initial.yaw}:pitch=${initial.pitch}:d_fov=${initial.d_fov}`;
-  const filter =
-    toEquirect(src, { level: plan.level, lensFov: plan.lensFov, width: null, head: `fps=${input.fps}` }) +
-    `;[eq]sendcmd=f=${input.commandFile},${view},setsar=1,format=yuv420p[v]`;
+  const { src, plan, size, segments } = input;
+  const many = segments.length > 1;
+  const views = segments.map((seg, i) => {
+    const end = seg.to === null ? "" : `:end=${seg.to.toFixed(5)}`;
+    const cut = many ? `trim=start=${seg.from.toFixed(5)}${end},` : "";
+    // Góc đứng yên từ đầu tới cuối thì không có lệnh nào, mà sendcmd gặp file trống là lỗi
+    const send = seg.commands.trim() ? `sendcmd=f=${input.commandFiles[i]},` : "";
+    // Đặt TÊN cho filter: lệnh gửi tới "v360" trần sẽ trúng cả v360 cân chân trời phía trước
+    return (
+      `[eq${many ? i : ""}]${cut}${send}` +
+      `v360@view${i}=e:${outputOf(seg.projection)}:w=${size.width}:h=${size.height}:interp=lanczos:reset_rot=1:` +
+      `${viewOptions(seg.initial)},setsar=1${many ? ",setpts=PTS-STARTPTS" : ""}[seg${i}]`
+    );
+  });
+  const labels = (name: string): string => segments.map((_, i) => `[${name}${i}]`).join("");
+  const filter = [
+    toEquirect(src, { level: plan.level, lensFov: plan.lensFov, width: null, head: `fps=${input.fps}` }),
+    ...(many ? [`[eq]split=${segments.length}${labels("eq")}`] : []),
+    ...views,
+    many ? `${labels("seg")}concat=n=${segments.length}:v=1:a=0[view]` : "[seg0]null[view]",
+    isPlainLook(input.look) ? "[view]format=yuv420p[v]" : lookGraph(input.look, "view", "v"),
+  ].join(";");
   const enc =
     input.encoder === "nvenc"
       ? ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "19"]
@@ -660,6 +748,8 @@ export function buildRenderArgs(input: {
     "-map",
     "0:a:0?",
     ...enc,
+    // Ghi rõ hệ màu: thiếu là trình phát tự đoán và lệch màu so với ảnh xem trước
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
     // Keyframe dày: trình chỉnh sửa và Remotion tua liên tục trong file này
     "-g",
     String(Math.round(input.fps * 2)),
@@ -817,6 +907,53 @@ export interface Sheet360 {
   times: number[];
 }
 
+/** Cỡ khung mẫu để đo màu: đủ cho thống kê, nhỏ cho nhanh */
+const PROBE_LONG_SIDE = 320;
+const PROBE_FRAMES = 10;
+
+/** Đo màu trên chính các góc trong kịch bản rồi chốt bộ số làm đẹp dùng cho cả video */
+export async function resolveLook(src: Source360, plan: Plan360, size: Size, tmpDir: string): Promise<Look360> {
+  if (plan.look.tone === "off" || src.hdr) return { ...plan.look, tone: "off", fix: null };
+  ensureDir(tmpDir);
+  const tile = scaledSize(size, PROBE_LONG_SIDE);
+  // Chỉ đo khung thường: hành tinh toàn trần/sàn, kéo lệch độ sáng của mặt người
+  const flat = plan.shots.filter((s) => s.projection === "flat");
+  const shots = flat.length > 0 ? flat : plan.shots;
+  const times = thin(
+    shots.flatMap((s) => [s.start + (s.end - s.start) * 0.25, s.start + (s.end - s.start) * 0.75]),
+    PROBE_FRAMES,
+  );
+  const frames = await mapLimit(times, GRAB_CONCURRENCY, (t, i) =>
+    grabBitmap(src, t, viewFilter(src, plan, size, tile, t, 1440), path.join(tmpDir, `look-tmp-${i}.ppm`)),
+  );
+  const ok = frames.filter((f): f is Bitmap => f !== null);
+  return { ...plan.look, fix: ok.length > 0 ? measureTone(ok.map((f) => f.data)) : null };
+}
+
+function scaledSize(size: Size, longSide: number): Size {
+  const k = longSide / Math.max(size.width, size.height);
+  return { width: Math.round((size.width * k) / 2) * 2, height: Math.round((size.height * k) / 2) * 2 };
+}
+
+/** Filter lấy MỘT khung tĩnh của kịch bản tại giây `t`, nhãn ra [out] */
+function viewFilter(
+  src: Source360,
+  plan: Plan360,
+  size: Size,
+  tile: Size,
+  t: number,
+  eqWidth: number,
+  look?: Look360,
+): string {
+  const shot = plan.shots.find((s) => t < s.end) ?? plan.shots[plan.shots.length - 1];
+  const v = viewAt(shotPath(shot), t, size, shot.projection);
+  const view =
+    toEquirect(src, { level: plan.level, lensFov: plan.lensFov, width: eqWidth }) +
+    `;[eq]v360=e:${outputOf(shot.projection)}:w=${tile.width}:h=${tile.height}:${viewOptions(v)}`;
+  if (!look || isPlainLook(look)) return `${view}[out]`;
+  return `${view}[view];${lookGraph(look, "view", "out", tile.width / size.width)}`;
+}
+
 async function sheetsOf(
   tiles: Array<{ t: number; img: Bitmap | null }>,
   perSheet: number,
@@ -876,26 +1013,19 @@ export async function buildPreviewSheets(input: {
   src: Source360;
   plan: Plan360;
   size: Size;
+  look: Look360;
   times: number[];
   outDir: string;
   prefix: string;
 }): Promise<Sheet360[]> {
   ensureDir(input.outDir);
   const portrait = input.size.height > input.size.width;
-  const long = portrait ? 640 : 480;
-  const k = long / Math.max(input.size.width, input.size.height);
-  const tile: Size = {
-    width: Math.round((input.size.width * k) / 2) * 2,
-    height: Math.round((input.size.height * k) / 2) * 2,
-  };
-  const eq = toEquirect(input.src, { level: input.plan.level, lensFov: input.plan.lensFov, width: 2880 });
+  const tile = scaledSize(input.size, portrait ? 640 : 480);
   const tiles = await mapLimit(input.times, GRAB_CONCURRENCY, async (t, i) => {
-    const shot = input.plan.shots.find((s) => t < s.end) ?? input.plan.shots[input.plan.shots.length - 1];
-    const v = viewAt(shotPath(shot), t, input.size);
     const img = await grabBitmap(
       input.src,
       t,
-      `${eq};[eq]v360=e:flat:w=${tile.width}:h=${tile.height}:yaw=${v.yaw}:pitch=${v.pitch}:d_fov=${v.d_fov}[out]`,
+      viewFilter(input.src, input.plan, input.size, tile, t, 2880, input.look),
       path.join(input.outDir, `${input.prefix}-tmp-${i}.ppm`),
     );
     if (img) drawText(img, `${t.toFixed(1)}s`, 0, 0, 3, [255, 255, 255]);

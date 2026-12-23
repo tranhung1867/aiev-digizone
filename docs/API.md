@@ -984,17 +984,20 @@ Video 360 (MP4 trải phẳng 2:1, hoặc `.insv` gốc của Insta360) được
 ```
 POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, level?, lensFov? }
      -> 200 { source, output, layout, width, height, fps, durationSec, target, fov, level, warnings, everySec, sheets }
-POST /api/projects/:id/view360/preview  { source?, level?, lensFov?, shots } -> 200 { warnings, sheets }
-POST /api/projects/:id/view360/apply    { source?, level?, lensFov?, shots } -> 202 { job, output, warnings }
+POST /api/projects/:id/view360/preview  { source?, level?, lensFov?, look?, shots } -> 200 { warnings, look, sheets }
+POST /api/projects/:id/view360/apply    { source?, level?, lensFov?, look?, shots } -> 202 { job, output, warnings }
 
-shots  = [{ start, end, reason, keyframes: [{ t, yaw, pitch?, fov? }] }]   (giây, độ)
+shots  = [{ start, end, reason, projection?: "flat"|"planet", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
+look   = "auto" (mặc định) | "off" | { tone?: "auto"|"off", smooth?, sharpen?, denoise? }   (0..1, mặc định 0.5)
 sheets = [{ image: relPath, times: number[] }]
 source thiếu thì lấy file 360 duy nhất trong assets/; có nhiều file -> 400 SOURCE_REQUIRED
-Lỗi: 400 INVALID_PLAN | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PATH_OUTSIDE_PROJECT, 404 NO_360_SOURCE, 409 BUSY
+Lỗi: 400 INVALID_PLAN | INVALID_LOOK | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PATH_OUTSIDE_PROJECT, 404 NO_360_SOURCE, 409 BUSY
 ```
 
 `yaw` 0 = giữa khung trải phẳng, dương = sang phải; `pitch` dương = ngước lên; `fov` tính theo cạnh dài
-của khung đích (40-120). `analyze` và `preview` không encode video. `apply` đi qua render queue (job type
+của khung đích (40-120; `planet` là chiếu nổi cho tiny planet, 60-320); `roll` 0 -> 360 là lộn khung một vòng.
+`look` khử nhiễu, cân trắng, nâng sáng theo mặt người, mịn da và làm nét: đo một lần rồi dùng chung một bộ số cho cả
+video để hình không nhấp nháy; bộ số đã dùng nằm trong file báo cáo. `analyze` và `preview` không encode video. `apply` đi qua render queue (job type
 `view360`, không tạo được qua POST /api/jobs) và giữ nguyên thời lượng + tiếng của nguồn; góc đã dùng ghi ở
 `assets/<stem>.view360.json`. `warnings` báo khi nguồn quá nhỏ so với khung đích. File MP4 2:1 dưới 4K không có
 metadata thì server soi hình (hai mép nối liền nhau) để biết có phải 360. File trong `GET /api/assets?scope=project` có thêm `is360` và `flatRelPath`.

@@ -1333,6 +1333,8 @@ export const en: Record<string, string> = {
   "view360.open": "Open flat video",
   "view360.dir": "facing {yaw}°",
   "view360.pan": "facing {from}° → {to}°",
+  "view360.planet": "tiny planet",
+  "view360.roll": "full frame roll",
   "view360.badge": "360°",
   "view360.pending":
     "AI looks in every direction around the camera and picks the angles when you start the edit. To favour a person or a scene, say so in the edit brief.",

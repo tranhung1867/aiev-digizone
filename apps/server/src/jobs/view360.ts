@@ -6,16 +6,18 @@ import type { JobCtx } from "../queue.js";
 import { chooseEncoder, type ReframeEncoder } from "../reframe.js";
 import { ffprobeDurationMs, nowIso, toRepoRel } from "../util.js";
 import {
-  buildCommandFile,
   buildRenderArgs,
+  buildSegments,
   flatPathOf,
   parsePlan,
   probe360,
   reportPathOf,
+  resolveLook,
   type Layout360,
   type Plan360,
   type Size,
 } from "../view360.js";
+import type { Look360 } from "../view360Look.js";
 
 /**
  * Job "view360" - render kịch bản góc máy của AI thành video phẳng `<stem>.flat.mp4`.
@@ -42,6 +44,7 @@ export interface View360Report {
   fps: number;
   durationSec: number;
   plan: Plan360;
+  look: Look360;
   warnings: string[];
 }
 
@@ -85,15 +88,21 @@ export async function runView360(ctx: JobCtx): Promise<void> {
   }
   for (const w of warnings) ctx.log(`[360] ⚠ ${w}`);
 
-  const { initial, commands } = buildCommandFile(plan.shots, fps, size);
-  const commandFile = "view360-commands.txt";
-  const commandAbs = path.join(projectDir, commandFile);
+  ctx.progress(1, "Đo ánh sáng và màu");
+  const look = await resolveLook(src, plan, size, path.join(projectDir, "renders", "view360"));
+  if (look.fix) {
+    const { gain, gamma } = look.fix;
+    ctx.log(`[360] Làm đẹp: cân trắng ${gain.map((g) => g.toFixed(3)).join("/")}, nâng sáng gamma ${gamma.toFixed(2)}`);
+  }
+  if (src.hdr) ctx.log("[360] Nguồn HDR: không tự nâng sáng, cần tonemap trước.");
+  const segments = buildSegments(plan.shots, fps, size);
+  const commandFiles = segments.map((_, i) => `view360-commands-${i}.txt`);
   // Render ra file tạm rồi mới đổi tên: job hỏng/bị hủy không được phá bản phẳng cũ
   const tmpAbs = path.join(projectDir, "view360-tmp.mp4");
   const render = (encoder: ReframeEncoder): Promise<void> =>
     ctx.exec(
       "ffmpeg",
-      buildRenderArgs({ src, plan, size, fps, initial, commandFile, outAbs: tmpAbs, encoder }),
+      buildRenderArgs({ src, plan, size, fps, segments, look, commandFiles, outAbs: tmpAbs, encoder }),
       projectDir,
       (line) => {
         const m = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(line);
@@ -104,7 +113,7 @@ export async function runView360(ctx: JobCtx): Promise<void> {
     );
 
   try {
-    fs.writeFileSync(commandAbs, commands, "utf8");
+    segments.forEach((s, i) => fs.writeFileSync(path.join(projectDir, commandFiles[i]), s.commands, "utf8"));
     ctx.progress(1, "Xuất góc nhìn 360");
     const encoder = await chooseEncoder();
     try {
@@ -124,7 +133,7 @@ export async function runView360(ctx: JobCtx): Promise<void> {
     }
     fs.renameSync(tmpAbs, outAbs);
   } finally {
-    fs.rmSync(commandAbs, { force: true });
+    for (const f of commandFiles) fs.rmSync(path.join(projectDir, f), { force: true });
     fs.rmSync(tmpAbs, { force: true });
   }
 
@@ -138,6 +147,7 @@ export async function runView360(ctx: JobCtx): Promise<void> {
     fps,
     durationSec: src.durationSec,
     plan,
+    look,
     warnings,
   };
   fs.writeFileSync(reportPathOf(src.abs), JSON.stringify(report, null, 2) + "\n", "utf8");

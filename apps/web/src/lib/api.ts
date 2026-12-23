@@ -2398,7 +2398,9 @@ export interface View360Report {
     shots: Array<{
       start: number;
       end: number;
-      keyframes: Array<{ t: number; yaw: number; pitch: number; fov: number }>;
+      /** Thiếu ở báo cáo tạo trước khi có tiny planet. */
+      projection?: "flat" | "planet";
+      keyframes: Array<{ t: number; yaw: number; pitch: number; fov: number; roll?: number }>;
       reason: string;
     }>;
   };

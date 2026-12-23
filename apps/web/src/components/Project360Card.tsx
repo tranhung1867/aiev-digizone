@@ -21,8 +21,24 @@ function clock(sec: number): string {
   return `${m}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
 }
 
+type Shot360 = View360Report["plan"]["shots"][number];
+
+/** Góc quay của một shot, viết thành chữ */
+function useShotLabel(): (s: Shot360) => string {
+  const { t, tf } = useT();
+  return (s) => {
+    if (s.projection === "planet") return t("view360.planet");
+    const rolls = s.keyframes.map((k) => k.roll ?? 0);
+    if (Math.max(...rolls) - Math.min(...rolls) >= 180) return t("view360.roll");
+    const from = Math.round(s.keyframes[0].yaw);
+    const to = Math.round(s.keyframes[s.keyframes.length - 1].yaw);
+    return from === to ? tf("view360.dir", { yaw: from }) : tf("view360.pan", { from, to });
+  };
+}
+
 function Source360({ file, version }: { file: FileInfo; version: string }) {
   const { t, tf } = useT();
+  const labelOf = useShotLabel();
   const [report, setReport] = useState<View360Report | null>(null);
 
   useEffect(() => {
@@ -62,21 +78,14 @@ function Source360({ file, version }: { file: FileInfo; version: string }) {
             {tf("view360.shots", { n: report.plan.shots.length })}
           </span>
           <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-            {report.plan.shots.map((s) => {
-              const from = Math.round(s.keyframes[0].yaw);
-              const to = Math.round(s.keyframes[s.keyframes.length - 1].yaw);
-              return (
-                <li key={s.start} className="flex flex-col">
-                  <span className="text-sm">{s.reason || "-"}</span>
-                  <span className="text-meta text-[var(--text-muted)]">
-                    {clock(s.start)} - {clock(s.end)} ·{" "}
-                    {from === to
-                      ? tf("view360.dir", { yaw: from })
-                      : tf("view360.pan", { from, to })}
-                  </span>
-                </li>
-              );
-            })}
+            {report.plan.shots.map((s) => (
+              <li key={s.start} className="flex flex-col">
+                <span className="text-sm">{s.reason || "-"}</span>
+                <span className="text-meta text-[var(--text-muted)]">
+                  {clock(s.start)} - {clock(s.end)} · {labelOf(s)}
+                </span>
+              </li>
+            ))}
           </ul>
           {report.warnings.length > 0 && (
             <Banner tone="danger" message={report.warnings.join(" ")} />
