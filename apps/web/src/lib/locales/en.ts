@@ -610,7 +610,7 @@ export const en: Record<string, string> = {
   "assets.empty": "No assets yet. Upload source videos, images, music… for the AI to use while editing.",
   "assets.upload": "Upload",
   "assets.drop-here": "Drop files here to upload…",
-  "assets.drag-hint": "Drag video, image or audio files here - or",
+  "assets.drag-hint": "Drag video (360 .insv files too), image or audio files here - or",
   "assets.choose-files": "Choose files to upload",
   "assets.desc-label": "Description for the AI",
   "assets.saved": "Saved",

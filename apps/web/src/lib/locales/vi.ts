@@ -610,7 +610,7 @@ export const vi: Record<string, string> = {
   "assets.empty": "Chưa có asset nào. Tải lên video source, ảnh, nhạc nền… để AI dùng khi edit.",
   "assets.upload": "Tải lên",
   "assets.drop-here": "Thả file vào đây để tải lên…",
-  "assets.drag-hint": "Kéo thả video, ảnh, audio vào đây - hoặc",
+  "assets.drag-hint": "Kéo thả video (cả file 360 .insv), ảnh, audio vào đây - hoặc",
   "assets.choose-files": "Chọn file tải lên",
   "assets.desc-label": "Mô tả cho AI",
   "assets.saved": "Đã lưu",
