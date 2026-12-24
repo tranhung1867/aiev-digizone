@@ -162,7 +162,12 @@ the flat file (do it on the timeline), and any move that needs the camera to tra
 
 ### Signature moves (tiny planet, barrel roll)
 
-They are seasoning: at most 3-4 in a whole video, never two in a row, never across a line the viewer must follow.
+**Tours, vlogs, travel and event clips of 30 s or more use at least two:** an opening one (tiny planet in, while the
+greeting runs) and one more - tiny planet out at the goodbye, tiny planet on the floor area, or a barrel roll when they
+walk to the next place. Without any, a 360 clip looks like it came from a phone; users notice. If you leave them out, give
+the reason in the report (serious topic, the hand fills the centre, the user said no).
+
+They are seasoning all the same: at most 3-4 in a whole video, never two in a row, never across a line the viewer must follow.
 Best places: the opening hook, the goodbye, one change of place. Skip them for serious topics (law, health, news).
 
 - **Tiny planet in** (0-2.5 s): `planet` shot. pitch -89 / fov 280 held 0.3-0.5 s -> pitch -20 / fov 95 aimed at the

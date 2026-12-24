@@ -218,7 +218,9 @@ function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit
       "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Mỗi shot khai `show`: \"place\" (không có người nói) hoặc \"speaker\"; server từ chối khi người nói quá nửa thời lượng (409 ONE_DIRECTION).",
     "- Server TỰ làm đẹp bản phẳng (sáng, cân trắng, giảm nhiễu, mịn da, nét). File 360 nào đã có preset màu ở mục Chỉnh màu " +
       'thì gửi `"look": { "tone": "off" }` rồi áp preset lên bản phẳng, đừng chỉnh màu hai lần.',
-    "- Tiny planet và xoay lộn khung: có sẵn, chỉ dùng khi hợp nội dung (mở đầu, chào kết, đổi chỗ), tối đa 3-4 lần cả video.",
+    "- Cú đặc trưng 360 (tiny planet, xoay lộn khung): video tour, vlog, du lịch, sự kiện từ 30 giây dùng ít nhất HAI cú - " +
+      "một cú mở đầu, một cú ở chào kết / lúc nói diện tích / lúc đổi chỗ; tối đa 3-4 cú cả video. Nội dung nghiêm túc " +
+      "(luật, sức khỏe, tin tức) thì bỏ. Không dùng cú nào thì ghi lý do trong báo cáo.",
     "- Bản phẳng dài ĐÚNG bằng bản 360 và giữ nguyên tiếng. Từ đây mọi bước (bóc băng, tự động cắt, phụ đề, scene) " +
       "dùng bản phẳng; gọi `/auto-trim` thì truyền `source` là bản phẳng.",
   ];

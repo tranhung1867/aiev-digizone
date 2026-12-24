@@ -530,6 +530,15 @@ export function parsePlan(
   const stuck = oneDirectionProblem(coverage, durationSec);
   if (stuck) warnings.push(stuck);
   warnings.push(...speakerInPlaceShots(shots));
+  const signature = shots.some(
+    (s) => s.projection === "planet" || s.keyframes.some((k) => Math.abs(k.roll - s.keyframes[0].roll) >= 180),
+  );
+  if (durationSec >= 30 && !signature) {
+    warnings.push(
+      "Chưa có cú đặc trưng 360 nào (tiny planet, xoay lộn khung). Video tour/vlog/sự kiện nên có ít nhất hai cú: " +
+        "mở đầu và chào kết / lúc nói diện tích / lúc đổi chỗ. Nội dung nghiêm túc thì bỏ qua cảnh báo này.",
+    );
+  }
   return {
     plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), look: parseLook(body.look), shots },
     warnings,
