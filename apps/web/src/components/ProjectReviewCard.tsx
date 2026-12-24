@@ -28,6 +28,7 @@ import { Badge, type BadgeTone } from "@/components/Badge";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { DictateButton } from "@/components/DictateButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { IconButton } from "@/components/IconButton";
@@ -314,6 +315,13 @@ export function ProjectReviewCard({
                     setPinAt(null);
                   }
                 }}
+              />
+              <DictateButton
+                onText={(text) =>
+                  setNewText((cur) =>
+                    [cur.trim(), text].filter(Boolean).join(" ").slice(0, REVIEW_TEXT_MAX)
+                  )
+                }
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-meta text-[var(--text-muted)]">

@@ -207,6 +207,54 @@ router.get("/", (req, res) => {
   res.json(listFilesRecursive(dir));
 });
 
+/**
+ * Bảo mật "Kết nối điện thoại": upload từ máy KHÁC máy chủ (điện thoại
+ * LAN/tunnel) bắt buộc kèm token phiên upload còn hiệu lực - áp cho MỌI scope,
+ * không riêng "project" (imports cũng là ghi file vào repo). Token do modal QR
+ * tạo, ĐÓNG modal là thu hồi ngay → link hết hiệu lực.
+ *
+ * Dashboard mở qua tunnel mang TOKEN CHÍNH - đã là chủ máy, không phải bắt quét
+ * thêm mã QR (token chính vốn mở được cả agent lẫn xóa project).
+ */
+function assertUploadAllowed(req: Request, scope: string, projectId: string, token: string): void {
+  if (isLocalRequest(req) || hasMasterToken(req)) return;
+  // Token gắn với đúng project khi scope=project; scope khác chỉ cần token của
+  // một phiên còn hiệu lực (phiên nào cũng do người dùng vừa mở QR).
+  const ok =
+    scope === "project" ? isValidUploadToken(token, projectId) : isKnownUploadToken(token);
+  if (!ok) {
+    throw new HttpError(
+      403,
+      "UPLOAD_TOKEN_INVALID",
+      "Link upload đã hết hạn - mở lại mã QR trên máy tính.",
+    );
+  }
+}
+
+/** Đặt file tạm vào đúng thư mục, tên ép ASCII, không đè file trùng tên → tên cuối */
+function storeUpload(tmpAbs: string, originalName: string, scope: string, dir: string): string {
+  ensureDir(dir);
+  const safeName = sanitizeFileName(originalName);
+  const ext = path.extname(safeName).toLowerCase();
+  if (!ALLOWED_UPLOAD_EXT.has(ext)) {
+    throw new HttpError(
+      400,
+      "FILE_TYPE_NOT_ALLOWED",
+      `Không hỗ trợ định dạng "${ext || "(không có đuôi)"}" - chỉ nhận video, audio, ảnh, font, srt/vtt/txt/md/json.`,
+    );
+  }
+  let finalName = safeName;
+  const base = path.basename(safeName, ext);
+  // assets.json của project là file metadata (mô tả/preset màu đưa vào prompt AI) -
+  // upload trùng tên khi nó chưa tồn tại không được chiếm chỗ của nó
+  const reserved = (name: string): boolean => scope === "project" && name === "assets.json";
+  for (let n = 2; reserved(finalName) || fs.existsSync(path.join(dir, finalName)); n++) {
+    finalName = `${base}-${n}${ext}`;
+  }
+  moveFile(tmpAbs, path.join(dir, finalName));
+  return finalName;
+}
+
 // POST /api/assets - multipart: file + scope (+projectId) → FileInfo (tên ép ASCII kebab-case)
 // Tiến trình nhận file phát realtime qua SSE kênh "upload" (middleware uploadProgress)
 router.post("/", uploadProgress, upload.single("file"), (req, res) => {
@@ -218,64 +266,147 @@ router.post("/", uploadProgress, upload.single("file"), (req, res) => {
   try {
     const scope = qs(body.scope);
     const dir = resolveScopeDir(scope, projectId ?? "", true);
-
-    // Bảo mật "Kết nối điện thoại": upload từ máy KHÁC máy chủ (điện thoại
-    // LAN/tunnel) bắt buộc kèm token phiên upload còn hiệu lực - áp cho MỌI
-    // scope, không riêng "project" (imports cũng là ghi file vào repo).
-    // Token lấy từ field `token` (client append TRƯỚC file) hoặc query `?k=`;
-    // do modal QR tạo, ĐÓNG modal là thu hồi ngay → link hết hiệu lực.
+    // Token lấy từ field `token` (client append TRƯỚC file) hoặc query `?k=`.
     // Sai/thiếu → 403, file tạm đã nhận bị xóa ở catch bên dưới.
-    // Dashboard mở qua tunnel mang TOKEN CHÍNH - đã là chủ máy, không phải
-    // bắt quét thêm mã QR (token chính vốn mở được cả agent lẫn xóa project).
-    if (!isLocalRequest(req) && !hasMasterToken(req)) {
-      const token = qs(body.token) || qs(req.query.k);
-      // Token gắn với đúng project khi scope=project; scope khác chỉ cần token
-      // của một phiên còn hiệu lực (phiên nào cũng do người dùng vừa mở QR).
-      const ok =
-        scope === "project"
-          ? isValidUploadToken(token, projectId ?? "")
-          : isKnownUploadToken(token);
-      if (!ok) {
-        throw new HttpError(
-          403,
-          "UPLOAD_TOKEN_INVALID",
-          "Link upload đã hết hạn - mở lại mã QR trên máy tính."
-        );
-      }
-    }
-
-    ensureDir(dir);
-    const safeName = sanitizeFileName(uploaded.originalname);
-    const ext = path.extname(safeName).toLowerCase();
-    if (!ALLOWED_UPLOAD_EXT.has(ext)) {
-      throw new HttpError(
-        400,
-        "FILE_TYPE_NOT_ALLOWED",
-        `Không hỗ trợ định dạng "${ext || "(không có đuôi)"}" - chỉ nhận video, audio, ảnh, font, srt/vtt/txt/md/json.`
-      );
-    }
-    let finalName = safeName;
-    const base = path.basename(safeName, ext);
-    // assets.json của project là file metadata (mô tả/preset màu đưa vào prompt AI) -
-    // upload trùng tên khi nó chưa tồn tại không được chiếm chỗ của nó
-    const reserved = (name: string): boolean => scope === "project" && name === "assets.json";
-    for (let n = 2; reserved(finalName) || fs.existsSync(path.join(dir, finalName)); n++) {
-      finalName = `${base}-${n}${ext}`;
-    }
-
-    const destAbs = path.join(dir, finalName);
-    moveFile(uploaded.path, destAbs);
+    assertUploadAllowed(req, scope, projectId ?? "", qs(body.token) || qs(req.query.k));
+    const finalName = storeUpload(uploaded.path, uploaded.originalname, scope, dir);
     uploadTrackers.get(req)?.done(projectId, finalName);
-    res.status(201).json(fileInfoOf(destAbs));
+    res.status(201).json(fileInfoOf(path.join(dir, finalName)));
   } catch (err) {
     uploadTrackers.get(req)?.fail(projectId);
-    if (uploaded?.path && fs.existsSync(uploaded.path)) {
-      try {
-        fs.unlinkSync(uploaded.path);
-      } catch {
-        /* ignore */
+    fs.rmSync(uploaded.path, { force: true });
+    throw err;
+  }
+});
+
+// ============ Gửi theo từng khúc ============
+
+/**
+ * Cloudflare cắt mọi request quá 100MB (gói Free/Pro), nên clip quay bằng điện
+ * thoại gửi qua domain công cộng PHẢI chia khúc. Được thêm: rớt mạng hay khóa
+ * màn hình giữa chừng thì gửi tiếp từ chỗ đã nhận chứ không làm lại từ đầu.
+ *
+ * Vị trí ghi luôn là kích thước THẬT của file tạm: khúc đứt giữa chừng vẫn giữ
+ * phần đã tới, client hỏi lại bằng cách gửi tiếp và nhận 409 kèm `received`.
+ */
+const CHUNK_UPLOAD_ID = /^[A-Za-z0-9_-]{16,64}$/;
+const MAX_CHUNKED_BYTES = 20 * 1024 * 1024 * 1024;
+const STALE_CHUNK_MS = 24 * 60 * 60 * 1000;
+/** uploadId đang có request ghi dở - hai request cùng ghi một file là hỏng file */
+const chunkWriting = new Set<string>();
+/** Lượt vừa xong: đứt mạng đúng lúc trả lời thì client hỏi lại, không được bắt gửi lại cả file */
+const chunkFinished = new Map<string, string>();
+
+const chunkFileOf = (id: string): string => {
+  if (!CHUNK_UPLOAD_ID.test(id)) {
+    throw new HttpError(400, "INVALID_UPLOAD_ID", "Mã lượt gửi không hợp lệ");
+  }
+  return path.join(paths.uploadTmpDir, `chunk-${id}`);
+};
+const sizeOf = (abs: string): number => (fs.existsSync(abs) ? fs.statSync(abs).size : 0);
+
+/** Khúc của lượt gửi bỏ dở (đóng trang giữa chừng) - dọn khi có lượt mới bắt đầu */
+function removeStaleChunks(): void {
+  for (const name of fs.readdirSync(paths.uploadTmpDir)) {
+    if (!name.startsWith("chunk-") || chunkWriting.has(name.slice(6))) continue;
+    const abs = path.join(paths.uploadTmpDir, name);
+    try {
+      if (Date.now() - fs.statSync(abs).mtimeMs > STALE_CHUNK_MS) fs.rmSync(abs, { force: true });
+    } catch {
+      // file vừa bị lượt khác dọn - bỏ qua
+    }
+  }
+}
+
+// POST /api/assets/chunk?id&offset&size&scope&projectId - body thô application/octet-stream
+router.post("/chunk", async (req, res) => {
+  const id = qs(req.query.id);
+  const scope = qs(req.query.scope);
+  const projectId = qs(req.query.projectId);
+  const offset = Number(qs(req.query.offset));
+  const total = Number(qs(req.query.size));
+  const abs = chunkFileOf(id);
+  resolveScopeDir(scope, projectId, true);
+  assertUploadAllowed(req, scope, projectId, qs(req.query.k));
+  if (!Number.isInteger(total) || total <= 0 || total > MAX_CHUNKED_BYTES) {
+    throw new HttpError(400, "INVALID_SIZE", "Kích thước file không hợp lệ");
+  }
+  if (chunkWriting.has(id)) {
+    throw new HttpError(409, "UPLOAD_BUSY", "Khúc trước còn đang ghi - thử lại sau giây lát");
+  }
+  ensureDir(paths.uploadTmpDir);
+  let received = sizeOf(abs);
+  if (offset !== received) {
+    res.status(409).json({
+      error: { code: "UPLOAD_OFFSET", message: "Gửi sai vị trí - tiếp từ received" },
+      received,
+    });
+    return;
+  }
+  if (offset === 0) removeStaleChunks();
+
+  chunkWriting.add(id);
+  let lastSent = 0;
+  let stall: NodeJS.Timeout | undefined;
+  const armStall = () => {
+    clearTimeout(stall);
+    stall = setTimeout(() => req.destroy(new Error("Upload stall")), UPLOAD_STALL_MS);
+  };
+  const fd = fs.openSync(abs, "a");
+  try {
+    armStall();
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      armStall();
+      if (received + chunk.length > total) {
+        throw new HttpError(400, "UPLOAD_TOO_LONG", "Dữ liệu gửi lên dài hơn kích thước đã khai");
+      }
+      // Ghi thẳng, không qua stream: `received` phải khớp đúng số byte đã nằm trên đĩa
+      fs.writeSync(fd, chunk);
+      received += chunk.length;
+      if (Date.now() - lastSent >= UPLOAD_THROTTLE_MS) {
+        lastSent = Date.now();
+        broadcast("upload", { id, projectId, received, total, done: false });
       }
     }
+  } finally {
+    clearTimeout(stall);
+    fs.closeSync(fd);
+    chunkWriting.delete(id);
+  }
+  res.json({ received });
+});
+
+// POST /api/assets/chunk-finish { id, name, size, scope, projectId? } → FileInfo
+router.post("/chunk-finish", (req, res) => {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const id = qs(body.id);
+  const scope = qs(body.scope);
+  const projectId = qs(body.projectId);
+  const abs = chunkFileOf(id);
+  const dir = resolveScopeDir(scope, projectId, true);
+  assertUploadAllowed(req, scope, projectId, qs(req.query.k));
+  const finished = chunkFinished.get(id);
+  if (finished && fs.existsSync(finished)) {
+    res.status(201).json(fileInfoOf(finished));
+    return;
+  }
+  const received = sizeOf(abs);
+  if (chunkWriting.has(id) || received === 0 || received !== body.size) {
+    res.status(409).json({
+      error: { code: "UPLOAD_INCOMPLETE", message: "File chưa gửi đủ" },
+      received,
+    });
+    return;
+  }
+  try {
+    const finalName = storeUpload(abs, qs(body.name), scope, dir);
+    chunkFinished.set(id, path.join(dir, finalName));
+    if (chunkFinished.size > 50) chunkFinished.delete(chunkFinished.keys().next().value!);
+    broadcast("upload", { id, projectId, file: finalName, received, total: received, done: true });
+    res.status(201).json(fileInfoOf(path.join(dir, finalName)));
+  } catch (err) {
+    broadcast("upload", { id, projectId, done: true, error: true });
+    fs.rmSync(abs, { force: true });
     throw err;
   }
 });

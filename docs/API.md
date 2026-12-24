@@ -122,7 +122,7 @@ DELETE /api/upload-session/:token   → 204                                     
 
 URL/QR mang token qua query `?k=`; trang `/m` gửi lại qua field `token` (append TRƯỚC `file`). POST `/api/assets` từ máy KHÁC máy chủ (điện thoại LAN/tunnel - không phải loopback, hoặc có `x-forwarded-for`) bắt buộc token phiên upload hợp lệ, đúng project khi scope là `project` - sai/thiếu → `403 UPLOAD_TOKEN_INVALID` ("Link upload đã hết hạn — mở lại mã QR trên máy tính.").
 
-Phạm vi của `?k=` (middleware xác thực ở index.ts) là DANH SÁCH TRẮNG, đúng những gì trang `/m` gọi: `GET /api/projects/:id` (hiện tên project - chỉ ĐÚNG project của token đó) và `POST /api/assets` (upload). So trên đường dẫn đã chuẩn hóa như router Express (không phân biệt hoa thường, bỏ một `/` cuối); mọi đường khác - kể cả `/media/*`, `/api/lan-info`, timeline/export.xml/media-info/revisions của trình chỉnh sửa, viết hoa hay thường - trả `401 UNAUTHORIZED` dù token phiên còn hạn.
+Phạm vi của `?k=` (middleware xác thực ở index.ts) là DANH SÁCH TRẮNG, đúng những gì trang `/m` gọi: `GET /api/projects/:id` (hiện tên project - chỉ ĐÚNG project của token đó) và `POST /api/assets`, `/api/assets/chunk`, `/api/assets/chunk-finish` (upload). So trên đường dẫn đã chuẩn hóa như router Express (không phân biệt hoa thường, bỏ một `/` cuối); mọi đường khác - kể cả `/media/*`, `/api/lan-info`, timeline/export.xml/media-info/revisions của trình chỉnh sửa, viết hoa hay thường - trả `401 UNAUTHORIZED` dù token phiên còn hạn.
 
 Ngoại lệ: request mang `AIEV_API_TOKEN` (header `x-aiev-token`, cookie `aiev_token` với GET/HEAD, hoặc query `?t=`) được miễn token phiên QR. Đó là dashboard của chính chủ máy mở qua tunnel; token này vốn đã mở được cả chạy agent lẫn xóa project nên đòi thêm mã QR không thêm an toàn, chỉ chặn nhầm.
 
@@ -1683,12 +1683,32 @@ Brief đặt `musicMode: "auto"` → server soạn danh sách thư viện vào e
 hợp mood và cấu hình auto-ducking theo skill `background-music` (khai `meta.json` → `audio.music`).
 Thư viện trống → AI bỏ qua nhạc nền, KHÔNG tự tải nhạc từ mạng (bản quyền). CHỈ dùng nhạc không lời.
 
+## Thông báo đẩy (video xong thì báo)
+
+```
+GET  /api/push                                      → { publicKey }  (khóa VAPID, base64url)
+POST /api/push/status       { endpoint }            → { subscribed }
+POST /api/push/subscribe    { subscription, origin, lang } → 204
+POST /api/push/unsubscribe  { endpoint }            → 204
+POST /api/push/test         { endpoint }            → 204 | 502 PUSH_FAILED
+```
+
+Khóa và danh sách thiết bị ở `data/push.json` (không commit). Chỉ nhận endpoint của Google, Apple, Mozilla,
+Microsoft; khác → `400 INVALID_SUBSCRIPTION`. Tin được gửi khi phiên AI kết thúc hẳn (sẵn sàng duyệt / đã xong /
+bị vướng) hoặc `assemble-final` người dùng tự bấm đã xong hay hỏng. Người dùng tự bấm dừng thì không báo.
+
 ## Assets / Imports
+
+**Gửi theo khúc:** mở qua domain công cộng thì Cloudflare cắt request quá 100MB, nên client chia khúc 16MB. `offset`
+phải bằng số byte server đang giữ; lệch → `409 UPLOAD_OFFSET` kèm `received` để gửi tiếp từ đó, khúc trước còn ghi →
+`409 UPLOAD_BUSY`, chốt khi chưa đủ → `409 UPLOAD_INCOMPLETE` kèm `received`. Token phiên QR (`?k=`) dùng được, kiểm đúng project.
 
 ```
 GET  /api/assets?scope=imports|outputs            → FileInfo[]
 GET  /api/assets?scope=project&projectId=<id>     → FileInfo[] (assets/ của project)
 POST /api/assets  multipart: file + scope (+projectId) → FileInfo (tên file ép về ASCII kebab-case)
+POST /api/assets/chunk?id&scope&projectId&offset&size   body thô application/octet-stream → { received }
+POST /api/assets/chunk-finish { id, name, size, scope, projectId? } → 201 FileInfo
 ```
 
 ## Media (phát file trong trình duyệt)
