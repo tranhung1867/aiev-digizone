@@ -213,8 +213,9 @@ function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit
       "trong danh sách để tìm yaw của thứ đó (thường nằm SAU máy quay, yaw quanh ±90 tới 180).",
     `  2. Viết kịch bản góc máy, \`POST ${api}/preview\` → Read ảnh, sửa tới khi khung nào cũng đúng chủ thể.`,
     `  3. \`POST ${api}/apply\` → đợi job \`view360\` xong → \`assets/<tên>.flat.mp4\`.`,
-    "- Nhắc hoặc chỉ tới đâu thì CẮT THẲNG sang đúng chỗ đó 2-5 giây, không có người nói trong khung, rồi mới về lại mặt. " +
-      "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Server từ chối kịch bản chỉ nhìn một hướng (409 ONE_DIRECTION).",
+    "- Nhắc hoặc chỉ tới đâu thì CẮT THẲNG sang đúng chỗ đó, không có người nói trong khung. KHÔNG GIAN là chính, người nói chỉ 20-35% thời lượng " +
+      "(chào, giá/ưu đãi, kêu gọi cuối): hết một chỗ thì sang chỗ kế hoặc góc khác của cùng không gian, đừng quay về mặt sau mỗi chỗ. " +
+      "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Mỗi shot khai `show`: \"place\" (không có người nói) hoặc \"speaker\"; server từ chối khi người nói quá nửa thời lượng (409 ONE_DIRECTION).",
     "- Server TỰ làm đẹp bản phẳng (sáng, cân trắng, giảm nhiễu, mịn da, nét). File 360 nào đã có preset màu ở mục Chỉnh màu " +
       'thì gửi `"look": { "tone": "off" }` rồi áp preset lên bản phẳng, đừng chỉnh màu hai lần.',
     "- Tiny planet và xoay lộn khung: có sẵn, chỉ dùng khi hợp nội dung (mở đầu, chào kết, đổi chỗ), tối đa 3-4 lần cả video.",

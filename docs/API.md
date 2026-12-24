@@ -1050,15 +1050,16 @@ POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, leve
 POST /api/projects/:id/view360/preview  { source?, level?, lensFov?, look?, shots } -> 200 { warnings, coverage, look, sheets }
 POST /api/projects/:id/view360/apply    { source?, level?, lensFov?, look?, shots, oneDirection? } -> 202 { job, output, coverage, warnings }
 
-shots  = [{ start, end, reason, projection?: "flat"|"planet", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
+shots  = [{ start, end, reason, show?: "speaker"|"place", projection?: "flat"|"planet", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
 look   = "auto" (mặc định) | "off" | { tone?: "auto"|"off", smooth?, sharpen?, denoise? }   (0..1, mặc định 0.5)
 sheets = [{ image: relPath, times: number[] }]
 source thiếu thì lấy file 360 duy nhất trong assets/; có nhiều file -> 400 SOURCE_REQUIRED
 Lỗi: 400 INVALID_PLAN | INVALID_LOOK | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PATH_OUTSIDE_PROJECT, 404 NO_360_SOURCE, 409 BUSY | ONE_DIRECTION
-coverage = { mainYaw, mainShare: 0..1, awaySec }   (hướng giữ lâu nhất, tỷ lệ thời gian, số giây nhìn chỗ khác)
+coverage = { mainYaw, mainShare: 0..1, awaySec, speakerShare: 0..1 }
+           (hướng giữ lâu nhất, tỷ lệ thời gian, số giây nhìn chỗ khác, tỷ lệ có người nói trong khung)
 ```
 
-`apply` trả 409 ONE_DIRECTION khi video từ 30 giây trở lên mà từ 90% thời lượng nhìn quanh một hướng (±35°):
+`apply` trả 409 ONE_DIRECTION khi video từ 30 giây trở lên mà người nói chiếm quá nửa thời lượng (shot không khai `show` tính là người nói), hoặc từ 90% nhìn quanh một hướng (±35°):
 quay 360 nhưng ra như quay điện thoại. Cảnh thật sự chỉ có một hướng thì gửi `oneDirection` là lý do.
 
 `yaw` 0 = giữa khung trải phẳng, dương = sang phải; `pitch` dương = ngước lên; `fov` tính theo cạnh dài

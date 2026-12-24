@@ -354,6 +354,8 @@ export interface Shot360 {
   projection: Projection360;
   keyframes: Keyframe360[];
   reason: string;
+  /** Khung hình cho xem ai/cái gì. Agent không khai thì tính là người nói, để không lọt qua bước chặn */
+  show: "speaker" | "place";
 }
 
 export interface Plan360 {
@@ -385,6 +387,8 @@ const ONE_DIRECTION_MIN_SEC = 30;
 /** Hai hướng lệch nhau dưới mức này: chủ thể chính vẫn nằm trong khung, chưa phải nhìn sang chỗ khác */
 const SAME_DIRECTION_DEG = 35;
 const ONE_DIRECTION_SHARE = 0.9;
+/** Quay 360 là để cho xem không gian: người nói chiếm quá nửa thời lượng là quá nhiều */
+const SPEAKER_MAX_SHARE = 0.5;
 
 const invalid = (msg: string): HttpError => new HttpError(400, "INVALID_PLAN", msg);
 
@@ -454,6 +458,8 @@ export function parsePlan(
     if (projection !== "flat" && projection !== "planet") throw invalid(`${label}.projection phải là "flat" hoặc "planet"`);
     const [fovMin, fovMax, fovDefault] =
       projection === "planet" ? [PLANET_FOV_MIN, PLANET_FOV_MAX, PLANET_FOV_DEFAULT] : [FOV_MIN, FOV_MAX, FOV_DEFAULT];
+    const show = o.show ?? "speaker";
+    if (show !== "speaker" && show !== "place") throw invalid(`${label}.show phải là "speaker" hoặc "place"`);
     total += o.keyframes.length;
     if (total > MAX_KEYFRAMES) throw invalid(`Tối đa ${MAX_KEYFRAMES} keyframe`);
     const keyframes = o.keyframes
@@ -481,6 +487,7 @@ export function parsePlan(
       projection,
       keyframes,
       reason: typeof o.reason === "string" ? o.reason.trim().slice(0, 500) : "",
+      show,
     };
   });
 
@@ -522,6 +529,7 @@ export function parsePlan(
   const coverage = coverageOf(shots);
   const stuck = oneDirectionProblem(coverage, durationSec);
   if (stuck) warnings.push(stuck);
+  warnings.push(...speakerInPlaceShots(shots));
   return {
     plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), look: parseLook(body.look), shots },
     warnings,
@@ -537,16 +545,20 @@ export interface Coverage360 {
   mainShare: number;
   /** Số giây nhìn sang chỗ khác (tiny planet tính là nhìn chỗ khác) */
   awaySec: number;
+  /** Tỷ lệ thời gian khung hình có người nói (shot khai show: "speaker" hoặc không khai), 0..1 */
+  speakerShare: number;
 }
 
 export function coverageOf(shots: Shot360[]): Coverage360 {
   const step = 0.1;
   const yaws: number[] = [];
   let samples = 0;
+  let speaker = 0;
   for (const s of shots) {
     const at = shotPath(s).yaw;
     for (let t = s.start + step / 2; t < s.end; t += step) {
       samples++;
+      if (s.show === "speaker") speaker++;
       if (s.projection === "flat") yaws.push(wrapDeg(at(t)));
     }
   }
@@ -563,16 +575,37 @@ export function coverageOf(shots: Shot360[]): Coverage360 {
     mainYaw: Math.round(mainYaw),
     mainShare: samples ? Math.round((most / samples) * 100) / 100 : 0,
     awaySec: Math.round((samples - most) * step * 10) / 10,
+    speakerShare: samples ? Math.round((speaker / samples) * 100) / 100 : 0,
   };
 }
 
-/** Kịch bản gần như chỉ nhìn một hướng - quay 360 mà ra như quay điện thoại; null = ổn */
+/** Kịch bản khai thác 360 quá ít: lý do để từ chối, null = ổn */
 export function oneDirectionProblem(c: Coverage360, durationSec: number): string | null {
-  if (durationSec < ONE_DIRECTION_MIN_SEC || c.mainShare < ONE_DIRECTION_SHARE) return null;
-  return (
-    `Kịch bản nhìn quanh yaw ${c.mainYaw} suốt ${Math.round(c.mainShare * 100)}% thời lượng, chỉ ${c.awaySec}s nhìn chỗ khác. ` +
-    "Đối chiếu lời thoại: nhắc hoặc chỉ tới đâu thì cắt sang đúng chỗ đó (mục \"Tour\" của skill video-360)."
-  );
+  if (durationSec < ONE_DIRECTION_MIN_SEC) return null;
+  const pct = (n: number): string => `${Math.round(n * 100)}%`;
+  const fix = "dành phần lớn thời lượng cho không gian đang được nhắc tới, người nói chỉ 20-35% (mục \"Tour\" của skill video-360).";
+  if (c.mainShare >= ONE_DIRECTION_SHARE) {
+    return `Kịch bản nhìn quanh yaw ${c.mainYaw} suốt ${pct(c.mainShare)} thời lượng, chỉ ${c.awaySec}s nhìn chỗ khác: ${fix}`;
+  }
+  if (c.speakerShare > SPEAKER_MAX_SHARE) {
+    return (
+      `Người nói chiếm ${pct(c.speakerShare)} thời lượng: ${fix} ` +
+      "Shot cho xem không gian mà KHÔNG có người nói trong khung thì khai `show: \"place\"`."
+    );
+  }
+  return null;
+}
+
+/**
+ * Shot khai là cho xem không gian nhưng nhìn gần đúng hướng mặt người nói: nhiều khả năng chỉ là
+ * lệch khung, người nói vẫn đứng đó. Chỉ nhắc, vì bản đã ghép thì người nói trôi khắp khung.
+ */
+function speakerInPlaceShots(shots: Shot360[]): string[] {
+  const faces = shots.filter((s) => s.show === "speaker" && s.projection === "flat").map((s) => s.keyframes[0].yaw);
+  return shots
+    .filter((s) => s.show === "place" && s.projection === "flat")
+    .filter((s) => s.keyframes.every((k) => faces.some((y) => Math.abs(wrapDeg(k.yaw - y)) <= SAME_DIRECTION_DEG)))
+    .map((s) => `Shot ${s.start}-${s.end}s khai "place" nhưng nhìn gần hướng người nói: xem lại ảnh preview, còn người trong khung thì đổi góc.`);
 }
 
 /** Dưới mức này khung cắt ra phải phóng to quá đà - nói trước, đừng để render xong mới thấy mờ */

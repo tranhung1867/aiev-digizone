@@ -172,7 +172,7 @@ router.post("/:id/view360/apply", async (req, res) => {
     throw new HttpError(
       409,
       "ONE_DIRECTION",
-      `${stuck} Chỉ khi cảnh quay thật sự không nhắc tới gì xung quanh (hoặc người dùng muốn một góc) ` +
+      `${stuck} Chỉ khi video thuần người ngồi nói, không nhắc tới gì xung quanh (hoặc người dùng muốn một góc) ` +
         "thì gửi lại kèm `oneDirection`: lý do bằng tiếng Việt.",
     );
   }
