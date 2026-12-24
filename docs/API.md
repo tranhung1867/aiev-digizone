@@ -1058,6 +1058,9 @@ Lỗi: 400 INVALID_PLAN | INVALID_LOOK | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PAT
 coverage = { mainYaw, mainShare: 0..1, awaySec }   (hướng giữ lâu nhất, tỷ lệ thời gian, số giây nhìn chỗ khác)
 ```
 
+File `.insv` thô: server đọc số cân chỉnh hai ống kính máy ghi ở cuối file (tâm lệch, độ xoay), thử trên hình thật, chỉ
+dùng khi mối ghép ở yaw ±90 khớp hơn lúc không cân, rồi trộn mềm khoảng 3 độ qua mối ghép. Không có số thì chỉ trộn mềm.
+
 `apply` trả 409 ONE_DIRECTION khi video từ 30 giây trở lên mà từ 90% thời lượng nhìn quanh một hướng (±35°):
 quay 360 nhưng ra như quay điện thoại. Cảnh thật sự chỉ có một hướng thì gửi `oneDirection` là lý do.
 

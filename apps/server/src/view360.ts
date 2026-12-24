@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ffmpegSafeArgs, ffprobeSafeArgs, isPlaylistFormat } from "./ffmpegSafe.js";
 import type { ReframeEncoder } from "./reframe.js";
+import { resolveLenses, stitchGraph, type LensPair } from "./view360Lens.js";
 import { isPlainLook, lookGraph, measureTone, parseLook, type Look360, type LookRequest } from "./view360Look.js";
 import { HttpError, ensureDir, execFileCaptureAll } from "./util.js";
 
@@ -46,6 +47,8 @@ export interface Source360 {
   hasAudio: boolean;
   /** HLG/PQ: phải tonemap riêng, không tự nâng sáng */
   hdr: boolean;
+  /** Số cân chỉnh hai ống kính của file .insv thô; null = file đã ghép, hoặc không có / không khớp */
+  lenses: LensPair | null;
 }
 
 interface ProbeStream {
@@ -308,7 +311,7 @@ export async function probe360(inputAbs: string): Promise<Source360> {
   if (durationSec <= 0) {
     throw new HttpError(400, "VIEW360_UNREADABLE", `Không đo được thời lượng của "${name}"`);
   }
-  return {
+  const src: Source360 = {
     abs,
     layout,
     partnerAbs,
@@ -318,7 +321,10 @@ export async function probe360(inputAbs: string): Promise<Source360> {
     durationSec,
     hasAudio: (json.streams ?? []).some((s) => s.codec_type === "audio"),
     hdr: v.color_transfer === "arib-std-b67" || v.color_transfer === "smpte2084",
+    lenses: null,
   };
+  src.lenses = await resolveLenses(src, LENS_FOV_DEFAULT);
+  return src;
 }
 
 // ------------------------------------------------------------------ Kịch bản góc máy
@@ -779,10 +785,9 @@ function toEquirect(
     const chain = [scale, level].filter(Boolean).join(",") || "null";
     return `[0:v:0]${head}${chain}[eq]`;
   }
-  const fisheye = `v360=dfisheye:e:ih_fov=${opts.lensFov}:iv_fov=${opts.lensFov}:w=${w}:h=${h}${rot}[eq]`;
-  if (src.layout === "dfisheye") return `[0:v:0]${head}${fisheye}`;
-  const second = src.layout === "dual-stream" ? "[0:v:1]" : "[1:v:0]";
-  return `[0:v:0]${head}null[la];${second}${head}null[lb];[la][lb]hstack=inputs=2:shortest=1,${fisheye}`;
+  const level = rot ? `[flat]v360=e:e:w=${w}:h=${h}${rot}[eq]` : "";
+  const stitched = stitchGraph(src, { lensFov: opts.lensFov, w, h, head, out: level ? "flat" : "eq" });
+  return level ? `${stitched};${level}` : stitched;
 }
 
 export function buildRenderArgs(input: {
