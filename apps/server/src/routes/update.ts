@@ -57,18 +57,38 @@ export interface UpdateStatus {
 export const UPDATE_STEPS = ["pull", "stop", "install", "restart"] as const;
 export type UpdateStep = (typeof UPDATE_STEPS)[number];
 
-async function git(args: string[]): Promise<string> {
+async function git(args: string[], timeoutMs = 20_000): Promise<string> {
   const { stdout } = await execFileAsync("git", args, {
     cwd: repoRoot,
-    timeout: 20_000,
+    timeout: timeoutMs,
     windowsHide: true,
+    // Không có cửa sổ để gõ mật khẩu: để git hỏi là treo tới hết giờ rồi báo sai lý do
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   });
   return stdout.trim();
 }
 
+/** Kéo mã mới cần lâu hơn lệnh git cục bộ - mạng chậm 20 giây là chưa xong */
+const FETCH_TIMEOUT_MS = 90_000;
+
+/**
+ * Dòng đầu của err.message chỉ là "Command failed: git ..." - lý do thật git ghi
+ * ở stderr (dòng "fatal:"/"error:"). Hết giờ thì tiến trình bị kill, stderr rỗng.
+ */
 function shortError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
-  return raw.split("\n")[0].slice(0, 200);
+  const first = raw.split("\n")[0].slice(0, 200);
+  const e = err as { stderr?: unknown; killed?: unknown } | null;
+  if (e?.killed === true) return `${first}\nQuá thời gian chờ - mạng tới GitHub quá chậm hoặc bị chặn.`;
+  const lines = String(e?.stderr ?? "")
+    // URL remote có thể nhúng token (https://token@github.com/...) - không đưa ra giao diện
+    .replace(/\/\/[^/\s@]+@/g, "//")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const reasons = lines.filter((l) => /^(fatal|error|remote):/i.test(l));
+  const reason = (reasons.length > 0 ? reasons : lines).slice(0, 3).join("\n");
+  return reason ? `${first}\n${reason.slice(0, 600)}` : first;
 }
 
 /**
@@ -124,7 +144,7 @@ async function checkUpdate(): Promise<UpdateStatus> {
   let fetchOk = true;
   let error: string | undefined;
   try {
-    await git(["fetch", "origin", "--tags", "--force"]);
+    await git(["fetch", "origin", "--tags", "--force"], FETCH_TIMEOUT_MS);
   } catch (err) {
     fetchOk = false;
     error = shortError(err);
