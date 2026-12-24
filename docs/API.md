@@ -1044,6 +1044,9 @@ Dữ liệu chung file `data/social.sqlite` (bảng `post_metrics`, `social_comm
 Video 360 (MP4 trải phẳng 2:1, hoặc `.insv` gốc của Insta360) được AI chọn góc rồi xuất thành
 `assets/<stem>.flat.mp4` theo khung của project. Quy trình cho agent ở skill `video-360`.
 
+File `.insv` thô: server đọc số cân chỉnh hai ống kính máy ghi ở cuối file (tâm lệch, độ xoay), thử trên hình thật, chỉ
+dùng khi mối ghép ở yaw ±90 khớp hơn lúc không cân, rồi trộn mềm khoảng 3 độ qua mối ghép. Không có số thì chỉ trộn mềm.
+
 ```
 POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, level?, lensFov? }
      -> 200 { source, output, layout, width, height, fps, durationSec, target, fov, level, warnings, everySec, sheets }
@@ -1057,9 +1060,6 @@ source thiếu thì lấy file 360 duy nhất trong assets/; có nhiều file ->
 Lỗi: 400 INVALID_PLAN | INVALID_LOOK | NOT_360 | INSV_LAYOUT_UNSUPPORTED | PATH_OUTSIDE_PROJECT, 404 NO_360_SOURCE, 409 BUSY | ONE_DIRECTION
 coverage = { mainYaw, mainShare: 0..1, awaySec }   (hướng giữ lâu nhất, tỷ lệ thời gian, số giây nhìn chỗ khác)
 ```
-
-File `.insv` thô: server đọc số cân chỉnh hai ống kính máy ghi ở cuối file (tâm lệch, độ xoay), thử trên hình thật, chỉ
-dùng khi mối ghép ở yaw ±90 khớp hơn lúc không cân, rồi trộn mềm khoảng 3 độ qua mối ghép. Không có số thì chỉ trộn mềm.
 
 `apply` trả 409 ONE_DIRECTION khi video từ 30 giây trở lên mà từ 90% thời lượng nhìn quanh một hướng (±35°):
 quay 360 nhưng ra như quay điện thoại. Cảnh thật sự chỉ có một hướng thì gửi `oneDirection` là lý do.
