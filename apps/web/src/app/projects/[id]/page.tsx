@@ -1152,7 +1152,7 @@ export default function ProjectDetailPage() {
         center={
           pipelineInput && showPipeline ? (
             <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 overflow-x-auto">
                 <PipelineTimeline {...pipelineInput} />
               </div>
               <InfoHint

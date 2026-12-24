@@ -43,8 +43,8 @@ export function PageHeader({
         <div className="mt-1 flex flex-wrap items-center gap-y-2">
           {subtitle && (
             <p
-              className={`shrink-0 text-sm text-[var(--text-muted)] ${
-                center ? "xl:basis-[calc(100%/3)]" : ""
+              className={`text-sm text-[var(--text-muted)] ${
+                center ? "shrink-0 xl:basis-[calc(100%/3)]" : ""
               }`}
             >
               {subtitle}

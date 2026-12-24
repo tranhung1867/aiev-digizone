@@ -231,6 +231,25 @@ html[data-nav="expanded"] {
   --shell-nav-only-collapsed: none;
 }
 
+/* Điện thoại: rail thành ngăn kéo rộng đủ chữ nên luôn ở dạng MỞ, kể cả khi máy
+   đó từng bấm thu gọn hay đang ở trình chỉnh sửa. Đứng sau mọi khối ở trên để thắng. */
+@media (max-width: 767.98px) {
+  :root,
+  html[data-nav="collapsed"],
+  html[data-nav="expanded"] {
+    --shell-nav-cur: min(300px, 84%);
+    --shell-nav-pad: 12px;
+    --shell-nav-item-pad: 12px;
+    --shell-nav-justify: flex-start;
+    --shell-nav-label: inline;
+    --shell-nav-extra: flex;
+    --shell-nav-only-expanded: inline-flex;
+    --shell-nav-group-head: flex;
+    --shell-nav-items-forced: initial;
+    --shell-nav-only-collapsed: none;
+  }
+}
+
 html[data-panel="collapsed"] {
   --shell-panel-cur: var(--shell-panel-strip-w);
   --shell-panel-strip: flex;
@@ -1098,6 +1117,91 @@ html[data-nav-closed~="system"] .nav-group[data-group="system"]:not([data-curren
     inset: 0;
     z-index: 39;
     background: color-mix(in srgb, var(--text) 40%, transparent);
+  }
+}
+
+/* ---------------- Điện thoại (dưới 768px) ----------------
+
+   Menu trái rời khỏi dòng chảy thành ngăn kéo, bốn trang hay dùng xuống thanh
+   dưới đáy cho ngón cái với tới. Cùng một rail, không có menu thứ hai. */
+.shell-tabbar,
+.shell-nav-scrim,
+.shell-phone-only {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  .shell-phone-only {
+    display: block;
+  }
+  .shell-tabbar {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .shell-tab {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .shell-tab.active {
+    color: var(--primary);
+  }
+  .shell-nav {
+    position: fixed;
+    top: 0;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    left: 0;
+    z-index: 40;
+    /* visibility chứ không chỉ trượt ra ngoài: menu đang đóng không được nằm
+       trong thứ tự Tab và trình đọc màn hình */
+    visibility: hidden;
+    transform: translateX(-101%);
+    transition: transform var(--transition), visibility var(--transition);
+  }
+  .shell-nav.is-open {
+    visibility: visible;
+    transform: none;
+  }
+  .shell-nav .nav-item {
+    min-height: 44px;
+  }
+  .shell-nav-head {
+    display: none;
+  }
+  .shell-nav-scrim.is-open {
+    display: block;
+    position: fixed;
+    inset: 0 0 calc(56px + env(safe-area-inset-bottom)) 0;
+    z-index: 39;
+    background: color-mix(in srgb, var(--text) 40%, transparent);
+  }
+  .shell-panel {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .guide-panel {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Safari iPhone tự phóng to cả trang khi chạm ô nhập có chữ dưới 16px */
+  input,
+  textarea,
+  select,
+  .input {
+    font-size: 16px;
+  }
+  /* Bảng nhiều cột: cuộn ngang trong khung của nó thay vì đẩy vỡ cả trang */
+  .card:has(> .table) {
+    overflow-x: auto;
   }
 }
 

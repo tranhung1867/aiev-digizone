@@ -36,6 +36,7 @@ import {
   Languages,
   LayoutDashboard,
   ListVideo,
+  Menu,
   MessageSquare,
   Mic,
   Palette,
@@ -67,10 +68,12 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { getHealth, type Health } from "@/lib/api";
+import { ACCESS_DENIED_EVENT, getHealth, type Health } from "@/lib/api";
+import { AccessGate } from "@/components/AccessGate";
 import { Button } from "@/components/Button";
 import { GUIDE_PANEL_ID, GuidePanel } from "@/components/GuidePanel";
 import { HardwareMeter } from "@/components/HardwareMeter";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UpdateBadge } from "@/components/UpdateBadge";
@@ -169,6 +172,17 @@ const NAV_GROUPS = [
 ];
 
 const NAV = [NAV_HOME, ...NAV_GROUPS.flatMap((g) => g.items)];
+
+/**
+ * Thanh dưới đáy trên điện thoại: bốn việc hay làm khi không ngồi máy, còn lại
+ * nằm trong nút Menu (mở đúng rail trái dạng ngăn kéo - không có menu thứ hai).
+ */
+const PHONE_TABS = [
+  { href: "/", label: "nav.tab.home", icon: LayoutDashboard },
+  { href: "/ideas", label: "nav.tab.ideas", icon: Lightbulb },
+  { href: "/projects", label: "nav.tab.videos", icon: Clapperboard },
+  { href: "/social", label: "nav.tab.social", icon: Share2 },
+];
 
 /** Id các nhóm đang gấp, cách nhau bằng dấu cách - khớp thuộc tính data-nav-closed */
 const NAV_CLOSED_DEFAULT = NAV_GROUPS.filter((g) => !g.open)
@@ -347,9 +361,27 @@ export function Shell({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Đổi trang thì đóng drawer: không đóng thì mở drawer rồi bấm Back sang trang
   // không có panel, tới trang có panel kế tiếp drawer + nền tối tự bật lên.
+  /** Menu dạng ngăn kéo trên điện thoại - cũng chỉ sống trong phiên */
+  const [phoneNavOpen, setPhoneNavOpen] = useState(false);
   useEffect(() => {
     setDrawerOpen(false);
+    setPhoneNavOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    if (!phoneNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPhoneNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phoneNavOpen]);
+  /** Server từ chối vì thiếu mã truy cập - xem AccessGate */
+  const [accessDenied, setAccessDenied] = useState(false);
+  useEffect(() => {
+    const onDenied = () => setAccessDenied(true);
+    window.addEventListener(ACCESS_DENIED_EVENT, onDenied);
+    return () => window.removeEventListener(ACCESS_DENIED_EVENT, onDenied);
+  }, []);
   /** Chỉ để nhãn aria/tooltip nói đúng - bề rộng rail là việc của CSS */
   const [navCollapsed, setNavCollapsed] = useState(false);
   /** Bảng Hướng dẫn - đang mở mà chuyển trang thì GIỮ mở, mục tự đổi theo trang */
@@ -476,6 +508,7 @@ export function Shell({ children }: { children: ReactNode }) {
   if (pathname === "/m" || pathname.startsWith("/m/")) {
     return <>{children}</>;
   }
+  if (accessDenied) return <AccessGate />;
 
   // Nhãn dài dùng cho aria-label/tooltip; nhãn ngắn là chữ hiện cạnh icon trong
   // rail (rail chỉ rộng 220px, câu dài bị cắt cụt thành "Thu gọn thanh điề…").
@@ -488,7 +521,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <ShellPanelContext.Provider value={panelApi}>
-      <div className="flex h-screen flex-col">
+      <div className="flex h-dvh flex-col">
         <script dangerouslySetInnerHTML={{ __html: SHELL_SCRIPT }} />
 
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4">
@@ -548,9 +581,14 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
 
         <div className="flex min-h-0 flex-1">
+          <div
+            className={`shell-nav-scrim ${phoneNavOpen ? "is-open" : ""}`}
+            onClick={() => setPhoneNavOpen(false)}
+            aria-hidden="true"
+          />
           <aside
             id="shell-nav"
-            className="shell-nav flex shrink-0 flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--bg-subtle)]"
+            className={`shell-nav ${phoneNavOpen ? "is-open" : ""} flex shrink-0 flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--bg-subtle)]`}
           >
             {/* Nút gấp/mở rail đứng NGAY TRÊN mục đầu tiên (Dashboard) - dán
                 đỉnh (sticky) vì rail 17 mục cao hơn màn hình là phải cuộn, mà
@@ -634,6 +672,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="shell-nav-foot mt-auto flex flex-col gap-1">
               {/* Badge phiên bản là chữ thuần, gấp rail còn 56px là không đọc
                   được nữa nên ẩn hẳn thay vì bóp vỡ */}
+              <InstallAppButton onOpen={() => setPhoneNavOpen(false)} />
               <div className="shell-nav-extra flex-col">
                 <UpdateBadge />
               </div>
@@ -643,7 +682,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
           {/* FULL WIDTH - không max-width, dùng tối đa không gian màn hình */}
           <main className="min-w-0 flex-1 overflow-y-auto">
-            <div className="w-full p-5">{children}</div>
+            <div className="w-full p-4 md:p-5">{children}</div>
           </main>
 
           {/* Khung panel LUÔN nằm trong DOM (rộng 0 khi trang không khai báo) -
@@ -724,6 +763,34 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </aside>
         </div>
+
+        <nav className="shell-tabbar" aria-label={t("shell.tabbar-aria")}>
+          {PHONE_TABS.map(({ href, label, icon: Icon }) => {
+            const active = !phoneNavOpen && isActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`shell-tab ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setPhoneNavOpen(false)}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+                {t(label)}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            className={`shell-tab ${phoneNavOpen ? "active" : ""}`}
+            onClick={() => setPhoneNavOpen((o) => !o)}
+            aria-expanded={phoneNavOpen}
+            aria-controls="shell-nav"
+          >
+            <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+            {t("nav.tab.menu")}
+          </button>
+        </nav>
       </div>
       <GuidePanel open={guideOpen} onClose={closeGuide} pathname={pathname} />
     </ShellPanelContext.Provider>

@@ -134,8 +134,15 @@ function CheckRow({
         // w-full dưới sm: nhóm nút chiếm trọn một hàng riêng thay vì chen cạnh
         // phần chữ rồi tràn ra ngoài card (đo được ở 500px và 380px)
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+          {/* Nhãn kèm dung lượng tải có mục rất dài - cho xuống dòng, nếu không
+              nút tràn khỏi card trên điện thoại */}
           {fix?.auto && (
-            <Button small onClick={install} disabled={busy}>
+            <Button
+              small
+              className="h-auto min-h-[30px] max-w-full whitespace-normal py-1 text-left"
+              onClick={install}
+              disabled={busy}
+            >
               {busy ? (
                 <Loader2 size={13} strokeWidth={2} className="animate-spin" />
               ) : (
