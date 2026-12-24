@@ -84,6 +84,14 @@ Brief sections still apply on top of this skill:
 - **Scene title with Â Ê Ô touches the kicker** → `kickerY: 270, titleY: 385`.
 - **360 footage** (`video-360`): no chrome word during a tiny planet, a barrel roll or a pan - only on locked shots, face
   centred, at least 20 % of the frame free above the hair. Time the words from the cut transcript, as usual.
+- **360 tour, or any footage that mostly shows a place**: the style still applies to the whole video. Build `a-roll.mp4` from
+  the flat (cut) file. On face shots: chrome word behind the speaker as usual. On place shots there is no head to stand
+  behind: chrome word in the upper third over the room, one or two glass tags naming what is seen, `counter` for areas and
+  prices, `stepper` / flow scene for a list of rooms. Never cover the thing being shown; full-screen glass scenes only while
+  the words are abstract (price terms, offer). The matte can pick up furniture on shots without a person: check those
+  frames in the snapshot sheet, and use `subject: null` if it is torn.
+- **Result has rounded grey cards, default key boxes and karaoke instead of chrome**: the default Remotion overlays were
+  used and this skill's template never ran. Rebuild with the template; recolouring the cards is not this style.
 - **Editing `index.html` after `build-sfx` ran**: never copy the template over it again (the SFX block is lost) - edit the exact lines, or copy again and rerun `build-sfx` + `apply-edit`. The `<!--SFX-->` / `<!--BGM-->` markers must not appear anywhere else in `index.html`.
 - **GSAP and the fonts load from the Internet** (jsDelivr, Google Fonts; HyperFrames caches the fonts) - an offline machine renders without animation.
 

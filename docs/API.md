@@ -1264,9 +1264,11 @@ POST /api/projects/:id/library-import   { kind: "sfx"|"music", file }
   → 201 { relPath: "assets/sfx/<file>"|"assets/music/<file>", durationSec, copied }
   → 400 INVALID_KIND | INVALID_FILE, 404 LIBRARY_FILE_NOT_FOUND
 
-POST /api/projects/:id/editor/render   { quality: "draft"|"final", force?: boolean } → 202 { jobs: Job[] }
+POST /api/projects/:id/editor/render   { quality: "draft"|"final", force?: boolean, styleReason?: string } → 202 { jobs: Job[] }
   → 400 INVALID_QUALITY | INVALID_FORCE | INVALID_TIMELINE + { issues }
-  → 409 DRAFT_REQUIRED | QC_REQUIRED | QC_FAILED   (luật y hệt POST /api/jobs)
+  → 409 DRAFT_REQUIRED | QC_REQUIRED | QC_FAILED | STYLE_NOT_BUILT   (luật y hệt POST /api/jobs)
+     STYLE_NOT_BUILT: draft do phiên edit của AI xếp khi brief bật phong cách dựng mà chưa có scene HyperFrames nào;
+     `styleReason` = lý do bỏ qua (việc nhỏ không đụng tới phong cách). Người dùng tự bấm render không bị chặn
 
 POST /api/projects/:id/editor/chat   { message, sessionId?, model?, effort? } → 202 { sessionId }
   → 400 MESSAGE_REQUIRED | INVALID_MODEL | INVALID_EFFORT | INVALID_SESSION_ID
@@ -1578,7 +1580,7 @@ Cả hai đường đều trả 409 AUTO_CUT_DISABLED khi brief của project T�
 
 GET  /api/jobs?limit=50&projectId=  → Job[] (mới nhất trước; projectId lọc theo project - tùy chọn)
 GET  /api/jobs/:id              → Job & { log: string }
-POST /api/jobs                  { projectId, type, sceneId?, force? } → Job (201)
+POST /api/jobs                  { projectId, type, sceneId?, force?, styleReason? } → Job (201)
 POST /api/jobs/:id/cancel       → Job (kill process nếu đang chạy)
 
 GET  /api/render-settings       → { settings, defaults, hardware, recommended: { workers, concurrency, maxWorkers } }

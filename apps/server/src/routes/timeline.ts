@@ -444,6 +444,7 @@ router.post("/:id/editor/render", (req, res) => {
   }
   assertVideoJobAllowed(id, draft ? "assemble-draft" : "assemble-final", {
     force: body.force === true,
+    styleReason: typeof body.styleReason === "string" ? body.styleReason : undefined,
   });
 
   // Scene nào phải render (lại). "Có file" KHÔNG đủ: bản render cũ hơn file

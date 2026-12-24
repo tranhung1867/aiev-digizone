@@ -81,7 +81,10 @@ router.post("/", (req, res) => {
 
     // AUTO_CUT_DISABLED / DRAFT_REQUIRED / QC_REQUIRED / QC_FAILED - luật dùng
     // chung với POST /api/projects/:id/editor/render (xem jobRules.ts)
-    assertVideoJobAllowed(projectId, type as db.JobType, { force });
+    assertVideoJobAllowed(projectId, type as db.JobType, {
+      force,
+      styleReason: typeof body.styleReason === "string" ? body.styleReason : undefined,
+    });
   }
 
   res.status(201).json(enqueueJob({ projectId, type: type as db.JobType, sceneId }));

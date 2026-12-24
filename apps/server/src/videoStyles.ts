@@ -770,3 +770,12 @@ export function videoStyleUsage(styleId: string): VideoStyleUsage[] {
   }
   return out;
 }
+
+/**
+ * Skill dựng hình riêng của phong cách, nhắc trong `motion` dạng "theo skill <tên>" (vd Chrome Glass ->
+ * talking-head-chrome). null = phong cách chỉ mô tả bằng lời, hoặc skill đã bị xóa khỏi máy.
+ */
+export function companionSkillOf(style: VideoStyle): string | null {
+  const name = /\bskill\s+`?([a-z0-9]+(?:-[a-z0-9]+)+)/.exec(style.motion)?.[1];
+  return name && fs.existsSync(path.join(paths.skillsDir, name, "SKILL.md")) ? name : null;
+}

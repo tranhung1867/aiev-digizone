@@ -6,7 +6,8 @@ import { agentEnv, checkAgentToolUse } from "./agentPolicy.js";
 import * as db from "./db.js";
 import { broadcast } from "./events.js";
 import { notifySessionFinished } from "./push.js";
-import { normOutput, readMeta } from "./meta.js";
+import { briefUpdateNote } from "./editPrompt.js";
+import { briefOf, normOutput, readMeta } from "./meta.js";
 import { isQcReportStale, readQcReport } from "./qc.js";
 import { readRenderSettings } from "./renderSettings.js";
 import { agentRunStarted, agentRunFinished, timelineVersion } from "./timeline.js";
@@ -469,6 +470,18 @@ export async function runAgent(
       prompt = `<project-instructions source="CLAUDE.md">\n${claudeMd}\n</project-instructions>\n\n${message}`;
     } catch {
       /* không có CLAUDE.md thì thôi */
+    }
+  }
+
+  // Lượt sau của phiên edit: cấu hình trên giao diện có thể đã đổi từ lần báo trước
+  if (session?.projectId && session.goal && !opts.continueRun) {
+    try {
+      const brief = briefOf(readMeta(session.projectId));
+      const note = sdkSessionId ? briefUpdateNote(brief, db.getBriefTold(sessionId)) : null;
+      if (note) prompt = `${note}\n---\n\n${prompt}`;
+      db.setBriefTold(sessionId, JSON.stringify(brief));
+    } catch {
+      /* project đã bị xóa / meta.json hỏng - các bước sau tự báo lỗi */
     }
   }
 
