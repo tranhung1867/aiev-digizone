@@ -18,6 +18,7 @@ import {
   flatPathOf,
   parseLensFov,
   parseLevel,
+  oneDirectionProblem,
   parsePlan,
   previewTimes,
   probe360,
@@ -142,7 +143,7 @@ router.post("/:id/view360/preview", async (req, res) => {
   const id = req.params.id;
   const body = bodyOf(req.body);
   const src = await probe360(resolveSource(id, body.source));
-  const { plan, warnings } = parsePlan(body, src.durationSec);
+  const { plan, warnings, coverage } = parsePlan(body, src.durationSec);
   const size = outputSizeOf(id);
   const look = await resolveLook(src, plan, size, sheetDirOf(id, src.abs));
   const sheets = await buildPreviewSheets({
@@ -154,16 +155,27 @@ router.post("/:id/view360/preview", async (req, res) => {
     outDir: sheetDirOf(id, src.abs),
     prefix: "preview",
   });
-  res.json({ warnings: [...resolutionWarnings(src, id), ...warnings], look, sheets: sheetsJson(sheets) });
+  res.json({ warnings: [...resolutionWarnings(src, id), ...warnings], coverage, look, sheets: sheetsJson(sheets) });
 });
 
-// POST /:id/view360/apply - { source?, level?, lensFov?, look?, shots[] } -> 202 { job, output, warnings }
+// POST /:id/view360/apply - { source?, level?, lensFov?, look?, shots[], oneDirection? } -> 202 { job, output, warnings }
 router.post("/:id/view360/apply", async (req, res) => {
   const id = req.params.id;
   const body = bodyOf(req.body);
   const src = await probe360(resolveSource(id, body.source));
   // Kiểm kịch bản NGAY tại đây: sai thì agent nhận 400 có lý do, không phải một job đỏ
-  const { warnings } = parsePlan(body, src.durationSec);
+  const { warnings, coverage } = parsePlan(body, src.durationSec);
+  // Skill chỉ là lời khuyên: AI từng khóa một góc vào mặt người nói suốt gần ba phút dẫn khách đi xem nhà
+  const stuck = oneDirectionProblem(coverage, src.durationSec);
+  const reason = typeof body.oneDirection === "string" ? body.oneDirection.trim() : "";
+  if (stuck && !reason) {
+    throw new HttpError(
+      409,
+      "ONE_DIRECTION",
+      `${stuck} Chỉ khi cảnh quay thật sự không nhắc tới gì xung quanh (hoặc người dùng muốn một góc) ` +
+        "thì gửi lại kèm `oneDirection`: lý do bằng tiếng Việt.",
+    );
+  }
   if (db.hasActiveJobForProject(id, "video")) {
     throw new HttpError(409, "BUSY", `Project "${id}" đang có job chạy/chờ trong hàng đợi`);
   }
@@ -180,6 +192,7 @@ router.post("/:id/view360/apply", async (req, res) => {
   res.status(202).json({
     job: api,
     output: toRepoRel(flatPathOf(src.abs)),
+    coverage,
     warnings: [...resolutionWarnings(src, id), ...warnings],
   });
 });
