@@ -141,9 +141,15 @@ ProjectSummary = { id, name, width, height, fps, status: "draft"|"rendering"|"do
 
 GET    /api/projects            → ProjectSummary[]   (quét video-projects/*/meta.json;
                                   mỗi phần tử kèm tokensUsed, costUsd)
-POST   /api/projects            { id?, name, width, height, fps, tags? } → ProjectSummary (201)
+POST   /api/projects            { id?, name, width?, height?, fps?, tags?,
+                                  channelId?, request?, requestOnly? } → ProjectSummary (201)
                                   — scaffold folder + meta.json + compositions/ + assets/ + renders/;
                                   không gửi id → tự sinh từ name (kebab-case, trùng thì thêm -2, -3…)
+                                  — channelId: nhận khung hình, brief, tag và tài khoản đăng của
+                                  hồ sơ kênh (xem "Hồ sơ kênh"); không có channelId thì
+                                  width/height/fps bắt buộc
+                                  — request: yêu cầu riêng của video, đứng đầu brief.notes;
+                                  requestOnly: true = không có footage, dựng theo request
 GET    /api/projects/:id        → meta.json đầy đủ + { files: { renders: FileInfo[], assets: FileInfo[] } }
 DELETE /api/projects/:id?force=true → 204 (không có force → 400)
 POST   /api/projects/:id/clone  { name? } → ProjectSummary (201) — nhân bản project:
@@ -167,6 +173,28 @@ POST   /api/projects/:id/junk/clean  → { freedBytes, deleted } — xóa các m
 
 FileInfo = { name, relPath, size, mtime, kind: "video"|"audio"|"image"|"other" }
 ```
+
+## Hồ sơ kênh (trang /channels)
+
+Gu dựng của một kênh, dùng lại cho mọi video của kênh. Lưu ở `apps/server/data/channels.json`
+(dữ liệu riêng của máy, không commit).
+
+```
+Channel = { id, name, description, width, height, fps, brief, accountIds: string[],
+            createdAt, updatedAt }
+
+GET    /api/channels        → Channel[]
+POST   /api/channels        { name, description?, width?, height?, fps?, brief?, accountIds? } → Channel (201)
+GET    /api/channels/:id    → Channel
+PUT    /api/channels/:id    các field trên, gửi field nào sửa field đó → Channel
+DELETE /api/channels/:id    → 204 (project đã tạo từ kênh giữ nguyên)
+```
+- `brief` cùng dạng với Project Brief nhưng bỏ các field thuộc về một video cụ thể (`sourceKind`,
+  `sourceUrl`, `sourceText`, `narrationFile`, `sourceDescription`, `mainKey`, `relatedKeys`).
+- Project nhận BẢN SAO lúc tạo (`meta.channelId` chỉ để biết gốc): sửa hồ sơ không đổi project cũ.
+- `accountIds` khác rỗng → project mới có sẵn kế hoạch đăng, final render xong tạo bài
+  `pending_review`. Không có đường nào tự đăng công khai.
+- File hỏng → 500 `CHANNELS_INVALID`, không bao giờ ghi đè.
 
 ## Project Brief — kịch bản edit (AI đọc phần này khi edit)
 

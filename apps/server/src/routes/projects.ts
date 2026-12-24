@@ -8,6 +8,7 @@ import {
   scaffoldProjectFiles,
   uniqueProjectId,
 } from "../childProject.js";
+import { REQUEST_MAX, briefForNewVideo, getChannel } from "../channels.js";
 import { buildEditPrompt } from "../editPrompt.js";
 import {
   GRADE_PRESETS,
@@ -21,7 +22,6 @@ import * as db from "../db.js";
 import {
   applyBriefPatch,
   briefOf,
-  defaultBrief,
   listProjectAssets,
   normOutput,
   normTags,
@@ -39,6 +39,7 @@ import {
   type ProjectMeta,
 } from "../meta.js";
 import { parseModelEffort } from "./providers.js";
+import { savePlan } from "../social/autoplan.js";
 import { styleExists } from "../styles.js";
 import {
   HttpError,
@@ -64,14 +65,26 @@ router.get("/", (_req, res) => {
 });
 
 // POST /api/projects - scaffold project mới
+// `channelId` = nhận gu dựng + khung hình + tài khoản đăng của hồ sơ kênh;
+// `request` = câu yêu cầu riêng của video; `requestOnly` = không có footage
 router.post("/", (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   let id = typeof body.id === "string" ? body.id.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const width = Number(body.width);
-  const height = Number(body.height);
-  const fps = Number(body.fps);
-  const tags = normTags(body.tags);
+  const channel =
+    typeof body.channelId === "string" && body.channelId ? getChannel(body.channelId) : null; // 404 nếu không có
+  const width = Number(body.width ?? channel?.width);
+  const height = Number(body.height ?? channel?.height);
+  const fps = Number(body.fps ?? channel?.fps);
+  // Tên kênh thành tag: danh sách project lọc theo kênh được ngay bằng chip tag
+  const tags = normTags([...(channel ? [channel.name] : []), ...normTags(body.tags)]);
+  const request = typeof body.request === "string" ? body.request.trim() : "";
+  if (request.length > REQUEST_MAX) {
+    throw new HttpError(400, "REQUEST_TOO_LONG", `Yêu cầu tối đa ${REQUEST_MAX} ký tự`);
+  }
+  if (body.requestOnly === true && !request) {
+    throw new HttpError(400, "SOURCE_TEXT_REQUIRED", "Không có video nguồn thì phải ghi yêu cầu");
+  }
 
   if (!name) throw new HttpError(400, "INVALID_NAME", "Thiếu name");
   if (!id) {
@@ -104,7 +117,8 @@ router.post("/", (req, res) => {
     height,
     fps,
     status: "draft",
-    brief: defaultBrief(),
+    brief: briefForNewVideo(channel, request, body.requestOnly === true),
+    ...(channel ? { channelId: channel.id } : {}),
     scenes: [],
     audio: { voice: null, sfx: [] },
     output: null,
@@ -113,6 +127,10 @@ router.post("/", (req, res) => {
     updatedAt: nowIso(),
   };
   writeMeta(id, meta);
+  // Kế hoạch đăng chỉ tạo bài "Chờ duyệt" sau khi có bản final, không tự đăng
+  if (channel?.accountIds.length) {
+    savePlan(id, { enabled: true, accountIds: channel.accountIds });
+  }
 
   res.status(201).json(projectSummaryOf(id));
 });

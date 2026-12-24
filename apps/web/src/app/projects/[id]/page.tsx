@@ -115,6 +115,7 @@ import {
   canPreview,
 } from "@/components/MediaPreviewModal";
 import { Modal } from "@/components/Modal";
+import { SaveAsChannelButton } from "@/components/SaveAsChannelButton";
 import { PageHeader } from "@/components/PageHeader";
 import { deriveStage, PipelineTimeline } from "@/components/PipelineTimeline";
 import { ShellRightPanel } from "@/components/Shell";
@@ -1383,6 +1384,7 @@ export default function ProjectDetailPage() {
                   // Nguồn bài viết / yêu cầu: không có "video gốc" nào để mô tả
                   show={{ sourceDescription: brief.sourceKind === "video" }}
                 />
+                {project && <SaveAsChannelButton brief={brief} format={{ width: project.width, height: project.height, fps: project.fps }} />}
               </div>
             ) : (
               // Khung xám giữ đúng chỗ của biểu mẫu - câu "Đang tải…" biến mất

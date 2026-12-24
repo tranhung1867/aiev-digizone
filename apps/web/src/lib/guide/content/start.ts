@@ -8,7 +8,7 @@ import type { GuideContent } from "@/lib/guide/types";
  * `vi`, locales/en.ts cho `en`) - đổi nhãn ở locales thì sửa luôn ở đây.
  */
 
-type Ids = "overview" | "dashboard" | "projects" | "project-detail" | "editor";
+type Ids = "overview" | "dashboard" | "projects" | "project-detail" | "editor" | "channels";
 
 export const vi: Pick<GuideContent, Ids> = {
   overview: {
@@ -44,13 +44,15 @@ export const vi: Pick<GuideContent, Ids> = {
       },
       {
         heading: "Thanh điều hướng bên trái",
-        paragraphs: ["Các mục xếp theo nhịp làm việc, từ trên xuống:"],
+        paragraphs: [
+          "**Dashboard** đứng riêng trên cùng, các mục còn lại gom thành năm nhóm. Bấm tên nhóm để gấp hoặc mở, lựa chọn được nhớ trên trình duyệt này. Nhóm chứa trang bạn đang đứng luôn mở.",
+        ],
         bullets: [
-          "**Dashboard** và **Videos Project** - tổng quan và nơi làm video chính.",
-          "**Images Project**, **Auto cut videos**, **Text to video**, **Dịch video**, **Giọng đọc** - các công cụ tạo nội dung riêng.",
-          "**Style Design** và **Phong cách dựng** - nhận diện thương hiệu (màu, font, logo) và ngôn ngữ thị giác của từng video.",
-          "**Render Queue**, **Assets**, **Sound Effects**, **Prompts**, **Skills** - hàng đợi render và các thư viện dùng chung.",
-          "**Cấu hình** và **Kết nối** - chỉnh tốc độ render, khai API key và đăng nhập các dịch vụ.",
+          "**Studio** - nơi làm video: **Videos Project**, **Auto cut videos**, **Text to video**, **Dịch video**, **Images Project** và **Render Queue**.",
+          "**Kênh** - **Hồ sơ kênh** giữ gu dựng của từng kênh, **Mạng xã hội** lo đăng bài và báo cáo.",
+          "**Thư viện** - **Style Design**, **Phong cách dựng**, **Giọng đọc**, **Assets**, **Sound Effects**.",
+          "**Trợ lý AI** - **Prompts** và **Skills**.",
+          "**Hệ thống** - **Cấu hình** và **Kết nối**: tốc độ render, API key và đăng nhập các dịch vụ.",
         ],
         tip: "Nút **Thu gọn menu** ở đầu thanh thu thanh về dạng chỉ còn icon, lựa chọn được nhớ cho lần sau. Vào trình chỉnh sửa video thì thanh tự thu gọn để nhường chỗ cho trình phát.",
       },
@@ -88,7 +90,7 @@ export const vi: Pick<GuideContent, Ids> = {
   dashboard: {
     title: "Dashboard",
     summary:
-      "Trang tổng quan cả hệ thống: có bao nhiêu project, máy đang chạy gì, AI tiêu bao nhiêu token và tiền. Dashboard chỉ để nhìn, không dựng video.",
+      "Trang tổng quan cả hệ thống: có bao nhiêu project, máy đang chạy gì, AI tiêu bao nhiêu token và tiền. Đây cũng là nơi tạo video nhanh nhất.",
     blocks: [
       {
         heading: "Banner cảnh báo trên cùng",
@@ -100,6 +102,17 @@ export const vi: Pick<GuideContent, Ids> = {
           "**Xem hàng đợi** - mở Render Queue để đọc log lỗi.",
           "**Xóa khỏi trang chủ** - chỉ ẩn banner trên Dashboard; job lỗi và log vẫn còn nguyên trong Render Queue, job lỗi mới phát sinh sau đó vẫn tự hiện lại.",
         ],
+      },
+      {
+        heading: "Tạo video nhanh",
+        steps: [
+          "Chọn **Kênh**. Cấu hình dựng, khung hình và tài khoản đăng lấy hết từ hồ sơ kênh đó.",
+          "Kéo thả hoặc bấm **Chọn clip** để thêm video, ảnh, audio.",
+          "Gõ một câu vào **Bạn muốn video thế nào?**. Không có clip thì AI tự viết kịch bản và dựng hình theo câu này.",
+          "Bấm **Tạo và để AI dựng**. Hệ thống tạo project, tải file lên, giao việc cho AI rồi mở trang project.",
+        ],
+        tip: "Muốn xem lại cấu hình trước khi AI chạy thì bấm **Chỉ tạo project**. Đang tải mà lỗi mạng thì bấm **Làm tiếp**, file đã lên không phải tải lại.",
+        warning: "Đừng đóng tab khi file đang tải lên.",
       },
       {
         heading: "Năm ô số liệu",
@@ -206,6 +219,38 @@ export const vi: Pick<GuideContent, Ids> = {
         ],
         warning:
           "Xóa project là xóa vĩnh viễn cả thư mục, kể cả asset và bản render, không khôi phục được. Muốn giữ lại một bản thì nhân bản trước khi xóa.",
+      },
+    ],
+  },
+
+  // ===================================================================
+  channels: {
+    title: "Hồ sơ kênh",
+    summary:
+      "Mỗi hồ sơ giữ trọn gu dựng của một kênh: khung hình, Style Design, phong cách dựng, skill, phụ đề, nhạc, giọng văn và tài khoản đăng. Cấu hình một lần, video sau chỉ cần chọn kênh.",
+    blocks: [
+      {
+        heading: "Tạo hồ sơ",
+        steps: [
+          "Bấm **Tạo hồ sơ kênh**, đặt **Tên kênh** và viết **Kênh nói về gì, cho ai** - AI đọc phần này ở mọi video của kênh.",
+          "Chọn **Định dạng video** và **AI làm tới đâu**.",
+          "Chọn **Tài khoản đăng** nếu muốn bài đăng tự vào mục chờ duyệt sau khi render final. Không có bài nào tự đăng công khai.",
+          "Chỉnh **Gu dựng** ở cột bên phải, giống hệt phần Kịch bản edit trong trang project, rồi bấm **Lưu**.",
+        ],
+        tip: "Đã có một video ưng ý? Mở project đó, cuối phần Kịch bản edit bấm **Lưu thành hồ sơ kênh**.",
+      },
+      {
+        heading: "Dùng hồ sơ",
+        paragraphs: [
+          "Bấm **Tạo video** trên thẻ kênh, hoặc chọn kênh trong **Tạo video nhanh** ở Dashboard.",
+          "Project mới nhận một bản sao của cấu hình. Sửa hồ sơ sau này không đổi các video đã tạo, và sửa một project cũng không đổi hồ sơ.",
+        ],
+      },
+      {
+        heading: "Cảnh báo ghi chú nói ngược cấu hình",
+        paragraphs: [
+          "Ghi chú bảo không cần phụ đề mà công tắc phụ đề đang bật thì AI làm theo công tắc. Gặp trường hợp đó, hoặc còn chỗ trống dạng {...} chưa điền, màn hình hiện cảnh báo ngay dưới ô ghi chú để bạn sửa một trong hai.",
+        ],
       },
     ],
   },
@@ -545,13 +590,15 @@ export const en: Pick<GuideContent, Ids> = {
       },
       {
         heading: "The left navigation",
-        paragraphs: ["Items follow the order you usually work in, top to bottom:"],
+        paragraphs: [
+          "**Dashboard** sits on its own at the top; everything else is in five groups. Click a group name to fold or open it, and the choice is remembered in this browser. The group of the page you are on always stays open.",
+        ],
         bullets: [
-          "**Dashboard** and **Videos Project** - the overview and where most videos get made.",
-          "**Images Project**, **Auto cut videos**, **Text to video**, **Translate video**, **Voices** - standalone content tools.",
-          "**Style Design** and **Edit styles** - your brand identity (colors, fonts, logo) and the visual language of each video.",
-          "**Render Queue**, **Assets**, **Sound Effects**, **Prompts**, **Skills** - the render queue and the shared libraries.",
-          "**Settings** and **Connections** - render speed, API keys and service sign-ins.",
+          "**Studio** - where videos get made: **Videos Project**, **Auto cut videos**, **Text to video**, **Translate video**, **Images Project** and **Render Queue**.",
+          "**Channels & posting** - **Channels** holds the editing setup of each channel, **Social media** handles posting and reports.",
+          "**Library** - **Style Design**, **Edit styles**, **Voices**, **Assets**, **Sound Effects**.",
+          "**AI assistant** - **Prompts** and **Skills**.",
+          "**System** - **Settings** and **Connections**: render speed, API keys and service sign-ins.",
         ],
         tip: "**Collapse menu** at the top of the bar shrinks it to icons only, and the choice is remembered. The bar also collapses on its own inside the video editor to give the player more room.",
       },
@@ -589,7 +636,7 @@ export const en: Pick<GuideContent, Ids> = {
   dashboard: {
     title: "Dashboard",
     summary:
-      "The overview of the whole system: how many projects you have, what the machine is doing, and how many tokens and dollars the AI is using. It is for looking only - no video is built here.",
+      "The overview of the whole system: how many projects you have, what the machine is doing, and how many tokens and dollars the AI is using. It is also the fastest place to create a video.",
     blocks: [
       {
         heading: "Warning banners at the top",
@@ -601,6 +648,17 @@ export const en: Pick<GuideContent, Ids> = {
           "**View queue** - opens the Render Queue so you can read the error logs.",
           "**Clear from dashboard** - hides the banner on the Dashboard only; the failed jobs and logs stay in the Render Queue, and new failures still show up again.",
         ],
+      },
+      {
+        heading: "Quick create",
+        steps: [
+          "Pick a **Channel**. The editing setup, frame size and posting accounts all come from it.",
+          "Drag files in or click **Choose clips** to add video, images or audio.",
+          "Type one sentence in **What should the video be?**. Without a clip, the AI writes the script and builds the visuals from it.",
+          "Click **Create and let AI edit**. The project is created, files are uploaded, the AI is started and the project page opens.",
+        ],
+        tip: "To check the setup before the AI runs, click **Only create the project**. If an upload fails, click **Resume**; files already uploaded are not sent again.",
+        warning: "Keep the tab open while files are uploading.",
       },
       {
         heading: "The five stat tiles",
@@ -707,6 +765,38 @@ export const en: Pick<GuideContent, Ids> = {
         ],
         warning:
           "Deleting a project removes its whole folder for good, assets and renders included. If you want to keep a copy, clone it first.",
+      },
+    ],
+  },
+
+  // ===================================================================
+  channels: {
+    title: "Channels",
+    summary:
+      "Each channel holds one complete editing setup: frame size, Style Design, edit style, skill, subtitles, music, tone and posting accounts. Set it up once, then just pick the channel for each new video.",
+    blocks: [
+      {
+        heading: "Create a channel",
+        steps: [
+          "Click **Create channel**, fill in **Channel name** and **What the channel is about, and for whom** - the AI reads it for every video of the channel.",
+          "Pick the **Video format** and how far the AI should go on its own.",
+          "Pick **Posting accounts** if you want a post to land in the review list after the final render. Nothing is ever posted publicly by itself.",
+          "Adjust the **Editing setup** on the right, the same form as in a project, then click **Save**.",
+        ],
+        tip: "Already have a video you like? Open that project and click **Save as channel** at the end of its edit brief.",
+      },
+      {
+        heading: "Use a channel",
+        paragraphs: [
+          "Click **Create video** on the channel card, or pick the channel in **Quick create** on the Dashboard.",
+          "The new project gets a copy of the setup. Editing the channel later does not change existing videos, and editing a project does not change the channel.",
+        ],
+      },
+      {
+        heading: "When notes contradict the setup",
+        paragraphs: [
+          "If the notes say no subtitles while the subtitles switch is on, the AI follows the switch. In that case, or when a {...} placeholder is left unfilled, a warning appears under the notes so you can fix one of the two.",
+        ],
       },
     ],
   },

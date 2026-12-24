@@ -23,6 +23,7 @@ import {
   type SkillMeta,
   type TrimAggressiveness,
 } from "@/lib/api";
+import { BriefWarnings } from "@/components/BriefWarnings";
 import { CheckboxField, Field, SwitchField } from "@/components/Field";
 import { Panel } from "@/components/Panel";
 import { Segmented } from "@/components/Segmented";
@@ -124,14 +125,18 @@ export function BriefFields({
   value: Brief;
   /** Chỉ gửi phần vừa đổi - cha tự merge để không nuốt thay đổi song song. */
   onChange: (patch: Partial<Brief>) => void;
-  /** Ẩn bớt trường không hợp ngữ cảnh - Auto cut ẩn "styleId" và "sourceDescription". */
-  show?: { styleId?: boolean; sourceDescription?: boolean };
+  /**
+   * Ẩn bớt trường không hợp ngữ cảnh - Auto cut ẩn "styleId" và "sourceDescription",
+   * Hồ sơ kênh ẩn "manualKeys" (key chính/phụ là của từng video, không phải của kênh).
+   */
+  show?: { styleId?: boolean; sourceDescription?: boolean; manualKeys?: boolean };
   /** Khóa toàn bộ form (vd phiên cắt đang chạy) - fieldset tự khóa mọi control con. */
   disabled?: boolean;
 }) {
   const { t, tf } = useT();
   const showStyle = show?.styleId ?? true;
   const showSource = show?.sourceDescription ?? true;
+  const showManualKeys = show?.manualKeys ?? true;
 
   const [showKeywords, setShowKeywords] = useState(false);
   // Bố cục Key: false = AI tự đề xuất & sử dụng (mặc định), true = user tự chỉ định
@@ -258,6 +263,7 @@ export function BriefFields({
           placeholder={t("brief.notes-placeholder")}
         />
       </Field>
+      <BriefWarnings brief={value} />
 
       {/* 3. Các toggle tính năng - MỘT hộp <Panel>, mỗi tính năng một hàng
           <SwitchField>. Vùng bung ra khi bật chỉ thụt lề, không kẻ thêm viền. */}
@@ -354,7 +360,7 @@ export function BriefFields({
           hint={t("brief.key-layout-hint")}
         />
         {/* Chế độ chọn key - chỉ hiện khi toggle BẬT */}
-        {value.keyLayoutEnabled && (
+        {value.keyLayoutEnabled && showManualKeys && (
           <div className={SUBFIELDS}>
             <Segmented
               className="self-start"

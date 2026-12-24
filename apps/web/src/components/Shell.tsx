@@ -27,6 +27,7 @@
 import {
   AudioLines,
   BookOpen,
+  ChevronDown,
   CircleQuestionMark,
   Clapperboard,
   FileText,
@@ -48,7 +49,9 @@ import {
   ScrollText,
   Settings2,
   Share2,
+  Tv,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -75,13 +78,7 @@ import { useT } from "@/lib/i18n";
 
 const NAV_STORAGE_KEY = "aiev-nav";
 const PANEL_STORAGE_KEY = "aiev-panel";
-
-/**
- * Chống nháy layout: đọc lựa chọn gấp/mở TRƯỚC khung hình đầu tiên, đúng cách
- * THEME_SCRIPT trong layout.tsx làm với theme. Đặt làm phần tử đầu của shell nên
- * nó chạy lúc trình duyệt còn đang phân tích markup, xong trước khi có gì được vẽ.
- */
-const SHELL_SCRIPT = `try{var d=document.documentElement,p=location.pathname.split("/");if(p[1]==="projects"&&p[3]==="editor"&&!p[4]){d.setAttribute("data-nav","collapsed")}else{var n=localStorage.getItem("${NAV_STORAGE_KEY}");if(n==="collapsed"||n==="expanded")d.setAttribute("data-nav",n)}if(localStorage.getItem("${PANEL_STORAGE_KEY}")==="collapsed")d.setAttribute("data-panel","collapsed")}catch(e){}`;
+const NAV_CLOSED_STORAGE_KEY = "aiev-nav-closed";
 
 /**
  * Trang trình chỉnh sửa video (/projects/<id>/editor) - màn hình công cụ cần
@@ -103,33 +100,85 @@ const NAV_AUTO_COLLAPSE = "(max-width: 1439.98px)";
 /** Panel phải thành drawer - khớp @media trong globals.css */
 const PANEL_DRAWER = "(max-width: 1279.98px)";
 
-const NAV = [
-  { href: "/", label: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/projects", label: "nav.projects", icon: Clapperboard },
-  { href: "/images", label: "nav.images", icon: Images },
-  { href: "/auto-cut", label: "nav.auto-cut", icon: Scissors },
-  { href: "/text-to-video", label: "nav.text-to-video", icon: FileText },
-  // Ngay dưới Text to video theo đúng yêu cầu: hai tính năng đều "đưa nội dung
-  // vào, nhận video ra", để cạnh nhau người dùng khỏi phải quét cả sidebar.
-  { href: "/translate-video", label: "nav.translate-video", icon: Languages },
-  // Đặt ngay dưới cụm Text to video: thư viện giọng chỉ có nghĩa với tính năng
-  // đó, để lẫn xuống cụm thư viện phía dưới là người dùng không tìm ra.
-  { href: "/voices", label: "nav.voices", icon: Mic },
-  { href: "/styles", label: "nav.styles", icon: Palette },
-  // Ngay dưới Style Design: hai lớp "style" chồng nhau nên để cạnh nhau cho dễ
-  // phân biệt - Style Design là màu/font/logo thương hiệu, còn cái này là chất
-  // liệu và chuyển động của riêng từng video (xem CLAUDE.md mục 5.6).
-  { href: "/video-styles", label: "nav.video-styles", icon: Shapes },
-  { href: "/queue", label: "nav.queue", icon: ListVideo },
-  // Ngay dưới Render Queue: render xong thì bước tiếp theo là đăng lên mạng xã hội
-  { href: "/social", label: "nav.social", icon: Share2 },
-  { href: "/assets", label: "nav.assets", icon: FolderOpen },
-  { href: "/sfx", label: "nav.sfx", icon: AudioLines },
-  { href: "/prompts", label: "nav.prompts", icon: ScrollText },
-  { href: "/skills", label: "nav.skills", icon: BookOpen },
-  { href: "/config", label: "nav.config", icon: Settings2 },
-  { href: "/connections", label: "nav.connections", icon: Plug },
-] as const;
+/**
+ * Menu trái: Dashboard đứng riêng, còn lại gom NĂM NHÓM theo việc người dùng
+ * đang làm. 17 mục ngang hàng thì phải đọc hết mới tìm ra một mục.
+ *
+ * `open: true` = mở sẵn. Ba nhóm thỉnh thoảng mới cần thì gấp sẵn; nhóm chứa
+ * trang đang đứng luôn mở (CSS lo, xem `.nav-group` trong globals.css).
+ */
+const NAV_HOME = { href: "/", label: "nav.dashboard", icon: LayoutDashboard };
+
+const NAV_GROUPS = [
+  {
+    id: "studio",
+    label: "nav.group.studio",
+    open: true,
+    items: [
+      { href: "/projects", label: "nav.projects", icon: Clapperboard },
+      { href: "/auto-cut", label: "nav.auto-cut", icon: Scissors },
+      { href: "/text-to-video", label: "nav.text-to-video", icon: FileText },
+      { href: "/translate-video", label: "nav.translate-video", icon: Languages },
+      { href: "/images", label: "nav.images", icon: Images },
+      { href: "/queue", label: "nav.queue", icon: ListVideo },
+    ],
+  },
+  {
+    id: "channel",
+    label: "nav.group.channel",
+    open: true,
+    items: [
+      { href: "/channels", label: "nav.channels", icon: Tv },
+      { href: "/social", label: "nav.social", icon: Share2 },
+    ],
+  },
+  {
+    id: "library",
+    label: "nav.group.library",
+    open: false,
+    items: [
+      // Style Design và Phong cách dựng để cạnh nhau cho dễ phân biệt: màu/font/
+      // logo thương hiệu so với chất liệu + chuyển động (CLAUDE.md mục 5.6)
+      { href: "/styles", label: "nav.styles", icon: Palette },
+      { href: "/video-styles", label: "nav.video-styles", icon: Shapes },
+      { href: "/voices", label: "nav.voices", icon: Mic },
+      { href: "/assets", label: "nav.assets", icon: FolderOpen },
+      { href: "/sfx", label: "nav.sfx", icon: AudioLines },
+    ],
+  },
+  {
+    id: "assistant",
+    label: "nav.group.assistant",
+    open: false,
+    items: [
+      { href: "/prompts", label: "nav.prompts", icon: ScrollText },
+      { href: "/skills", label: "nav.skills", icon: BookOpen },
+    ],
+  },
+  {
+    id: "system",
+    label: "nav.group.system",
+    open: false,
+    items: [
+      { href: "/config", label: "nav.config", icon: Settings2 },
+      { href: "/connections", label: "nav.connections", icon: Plug },
+    ],
+  },
+];
+
+const NAV = [NAV_HOME, ...NAV_GROUPS.flatMap((g) => g.items)];
+
+/** Id các nhóm đang gấp, cách nhau bằng dấu cách - khớp thuộc tính data-nav-closed */
+const NAV_CLOSED_DEFAULT = NAV_GROUPS.filter((g) => !g.open)
+  .map((g) => g.id)
+  .join(" ");
+
+/**
+ * Chống nháy layout: đọc lựa chọn gấp/mở TRƯỚC khung hình đầu tiên, đúng cách
+ * THEME_SCRIPT trong layout.tsx làm với theme. Đặt làm phần tử đầu của shell nên
+ * nó chạy lúc trình duyệt còn đang phân tích markup, xong trước khi có gì được vẽ.
+ */
+const SHELL_SCRIPT = `try{var d=document.documentElement;d.setAttribute("data-nav-closed","${NAV_CLOSED_DEFAULT}");var g=localStorage.getItem("${NAV_CLOSED_STORAGE_KEY}");if(g!==null)d.setAttribute("data-nav-closed",g);var p=location.pathname.split("/");if(p[1]==="projects"&&p[3]==="editor"&&!p[4]){d.setAttribute("data-nav","collapsed")}else{var n=localStorage.getItem("${NAV_STORAGE_KEY}");if(n==="collapsed"||n==="expanded")d.setAttribute("data-nav",n)}if(localStorage.getItem("${PANEL_STORAGE_KEY}")==="collapsed")d.setAttribute("data-panel","collapsed")}catch(e){}`;
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -141,6 +190,36 @@ function pageTitle(pathname: string): string {
     (a, b) => b.href.length - a.href.length
   )[0];
   return item?.label ?? "nav.dashboard";
+}
+
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  pathname,
+}: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  pathname: string;
+}) {
+  const { t } = useT();
+  const text = t(label);
+  const active = isActive(pathname, href);
+  return (
+    <Link
+      href={href}
+      // title + aria-label luôn có: lúc rail gấp thì đây là thứ duy nhất cho
+      // biết icon này là gì
+      title={text}
+      aria-label={text}
+      aria-current={active ? "page" : undefined}
+      className={`nav-item ${active ? "active" : ""}`}
+    >
+      <Icon size={18} strokeWidth={1.75} className="shrink-0" />
+      <span className="shell-nav-label min-w-0 truncate">{text}</span>
+    </Link>
+  );
 }
 
 const HEALTH_POLL_MS = 30_000;
@@ -342,6 +421,27 @@ export function Shell({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** Chỉ để aria-expanded nói đúng - ẩn/hiện mục là việc của CSS đọc data-nav-closed */
+  const [navClosed, setNavClosed] = useState<string[]>(() => NAV_CLOSED_DEFAULT.split(" "));
+  useEffect(() => {
+    const attr = document.documentElement.getAttribute("data-nav-closed");
+    if (attr !== null) setNavClosed(attr.split(" ").filter(Boolean));
+  }, []);
+  const toggleNavGroup = useCallback((id: string) => {
+    const root = document.documentElement;
+    const cur = (root.getAttribute("data-nav-closed") ?? NAV_CLOSED_DEFAULT)
+      .split(" ")
+      .filter(Boolean);
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    root.setAttribute("data-nav-closed", next.join(" "));
+    setNavClosed(next);
+    try {
+      localStorage.setItem(NAV_CLOSED_STORAGE_KEY, next.join(" "));
+    } catch {
+      // localStorage bị chặn - vẫn gấp/mở được cho phiên hiện tại
+    }
+  }, []);
+
   const setPanelCollapsed = useCallback((next: boolean) => {
     const root = document.documentElement;
     if (next) root.setAttribute("data-panel", "collapsed");
@@ -488,24 +588,39 @@ export function Shell({ children }: { children: ReactNode }) {
               className="flex flex-col gap-1"
               aria-label={t("shell.nav-aria")}
             >
-              {NAV.map(({ href, label, icon: Icon }) => {
-                const text = t(label);
+              <NavLink {...NAV_HOME} pathname={pathname} />
+              {NAV_GROUPS.map((group) => {
+                const current = group.items.some((n) => isActive(pathname, n.href));
                 return (
-                  <Link
-                    key={href}
-                    href={href}
-                    // title + aria-label luôn có: lúc rail gấp thì đây là thứ
-                    // duy nhất cho biết icon này là gì
-                    title={text}
-                    aria-label={text}
-                    aria-current={isActive(pathname, href) ? "page" : undefined}
-                    className={`nav-item ${isActive(pathname, href) ? "active" : ""}`}
+                  <div
+                    key={group.id}
+                    className="nav-group"
+                    data-group={group.id}
+                    data-current={current || undefined}
                   >
-                    <Icon size={18} strokeWidth={1.75} className="shrink-0" />
-                    <span className="shell-nav-label min-w-0 truncate">
-                      {text}
-                    </span>
-                  </Link>
+                    <button
+                      type="button"
+                      className="nav-group-head"
+                      onClick={() => toggleNavGroup(group.id)}
+                      aria-expanded={current || !navClosed.includes(group.id)}
+                      aria-controls={`nav-group-${group.id}`}
+                      // Nhóm chứa trang đang đứng luôn mở - bấm gấp không có tác dụng
+                      disabled={current}
+                    >
+                      {t(group.label)}
+                      <ChevronDown
+                        size={14}
+                        strokeWidth={2}
+                        className="nav-group-chevron shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <div id={`nav-group-${group.id}`} className="nav-group-items">
+                      {group.items.map((n) => (
+                        <NavLink key={n.href} {...n} pathname={pathname} />
+                      ))}
+                    </div>
+                  </div>
                 );
               })}
             </nav>
