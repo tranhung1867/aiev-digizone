@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Router } from "express";
 import { apiToken, hasClaudeAuth, repoRoot } from "../config.js";
-import { execFileCapture, hyperframesCli, isLocalRequest } from "../util.js";
+import { execFileCapture, hasMasterToken, hyperframesCli, isLocalRequest } from "../util.js";
 
 export interface HealthChecks {
   ffmpeg: boolean;
@@ -14,7 +14,8 @@ export interface HealthChecks {
 
 export interface HealthResult {
   ok: true;
-  checks: HealthChecks;
+  /** Chỉ có khi gọi từ chính máy chủ hoặc kèm mã truy cập - người lạ không cần biết máy cài gì */
+  checks?: HealthChecks;
   /** Token API - CHỈ trả khi request đến trực tiếp từ máy chủ (xem isLocalRequest) */
   apiToken?: string;
 }
@@ -66,8 +67,14 @@ const router = Router();
  * bao giờ nhận được token - chúng dùng token phiên QR (`?k=`).
  */
 router.get("/", async (req, res) => {
+  const local = isLocalRequest(req);
+  // Trả sớm: getHealth chạy ffmpeg, để ai cũng gọi được là cho người lạ bắt máy làm việc
+  if (!local && !hasMasterToken(req)) {
+    res.json({ ok: true });
+    return;
+  }
   const health = await getHealth();
-  if (isLocalRequest(req)) health.apiToken = apiToken();
+  if (local) health.apiToken = apiToken();
   res.json(health);
 });
 

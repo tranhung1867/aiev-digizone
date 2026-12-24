@@ -68,8 +68,9 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ACCESS_DENIED_EVENT, getHealth, type Health } from "@/lib/api";
+import { ACCESS_DENIED_EVENT, LOGIN_EXPIRED_EVENT, getHealth, type Health } from "@/lib/api";
 import { AccessGate } from "@/components/AccessGate";
+import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { GUIDE_PANEL_ID, GuidePanel } from "@/components/GuidePanel";
 import { HardwareMeter } from "@/components/HardwareMeter";
@@ -382,6 +383,13 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener(ACCESS_DENIED_EVENT, onDenied);
     return () => window.removeEventListener(ACCESS_DENIED_EVENT, onDenied);
   }, []);
+  /** Hết phiên Cloudflare Access - chỉ báo, không tự tải lại: có thể đang sửa dở */
+  const [loginExpired, setLoginExpired] = useState(false);
+  useEffect(() => {
+    const onExpired = () => setLoginExpired(true);
+    window.addEventListener(LOGIN_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(LOGIN_EXPIRED_EVENT, onExpired);
+  }, []);
   /** Chỉ để nhãn aria/tooltip nói đúng - bề rộng rail là việc của CSS */
   const [navCollapsed, setNavCollapsed] = useState(false);
   /** Bảng Hướng dẫn - đang mở mà chuyển trang thì GIỮ mở, mục tự đổi theo trang */
@@ -682,6 +690,19 @@ export function Shell({ children }: { children: ReactNode }) {
 
           {/* FULL WIDTH - không max-width, dùng tối đa không gian màn hình */}
           <main className="min-w-0 flex-1 overflow-y-auto">
+            {loginExpired && (
+              <div className="p-4 pb-0 md:p-5 md:pb-0">
+                <Banner
+                  tone="danger"
+                  message={t("gate.expired")}
+                  actions={
+                    <Button small onClick={() => window.location.reload()}>
+                      {t("gate.relogin")}
+                    </Button>
+                  }
+                />
+              </div>
+            )}
             <div className="w-full p-4 md:p-5">{children}</div>
           </main>
 

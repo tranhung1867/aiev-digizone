@@ -10,13 +10,15 @@ import {
   ensureBaseDirs,
   isAllowedWebOrigin,
   repoRoot,
+  rotateApiToken,
 } from "./config.js";
 import { autoResumeStartup } from "./agent.js";
 import { scanAutoCuts, patchAutoCut } from "./autoCutMeta.js";
 import { patchTranslateVideo, scanTranslateVideos } from "./translateVideoMeta.js";
 import { scanImageProjects, writeImageMeta } from "./imageMeta.js";
 import { failStaleRunningJobs, hasActiveJobForProject } from "./db.js";
-import { addSseClient } from "./events.js";
+import { addSseClient, closeAllSseClients } from "./events.js";
+import { clearSubscriptions } from "./push.js";
 import {
   HttpError,
   cookieAuthAllowed,
@@ -24,7 +26,11 @@ import {
   isLocalRequest,
   secretEquals,
 } from "./util.js";
-import { isKnownUploadToken, isValidUploadToken } from "./routes/uploadSession.js";
+import {
+  isKnownUploadToken,
+  isValidUploadToken,
+  revokeAllUploadSessions,
+} from "./routes/uploadSession.js";
 
 import healthRouter from "./routes/health.js";
 import overviewRouter from "./routes/overview.js";
@@ -262,6 +268,14 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 app.use(express.json({ limit: "20mb" }));
 
+function setTokenCookie(req: Request, res: Response): void {
+  const https = String(req.headers["x-forwarded-proto"] ?? "").includes("https");
+  res.setHeader(
+    "Set-Cookie",
+    `aiev_token=${encodeURIComponent(apiToken())}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${https ? "; Secure" : ""}`,
+  );
+}
+
 /**
  * POST /api/session → 204 + Set-Cookie `aiev_token` (đã qua xác thực ở trên,
  * dashboard gọi kèm header token). Cookie do SERVER đặt để được HttpOnly: cookie
@@ -271,12 +285,22 @@ app.use(express.json({ limit: "20mb" }));
  * dashboard đang mở (localhost, IP LAN hay domain tunnel).
  */
 app.post("/api/session", (req: Request, res: Response) => {
-  const https = String(req.headers["x-forwarded-proto"] ?? "").includes("https");
-  res.setHeader(
-    "Set-Cookie",
-    `aiev_token=${encodeURIComponent(apiToken())}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${https ? "; Secure" : ""}`,
-  );
+  setTokenCookie(req, res);
   res.status(204).end();
+});
+
+/**
+ * POST /api/session/rotate → { token }. Lộ link truy cập thì bấm nút này: mã cũ,
+ * cookie cũ, link QR, stream và đăng ký nhận thông báo của mọi thiết bị đều hết
+ * hiệu lực; chỉ trình duyệt vừa bấm nhận mã mới.
+ */
+app.post("/api/session/rotate", (req: Request, res: Response) => {
+  const token = rotateApiToken();
+  revokeAllUploadSessions();
+  clearSubscriptions();
+  closeAllSseClients();
+  setTokenCookie(req, res);
+  res.json({ token });
 });
 
 // SSE - một stream chung cho job/joblog/agent

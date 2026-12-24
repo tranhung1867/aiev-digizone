@@ -15,7 +15,8 @@ export interface HealthChecks {
 
 export interface Health {
   ok: boolean;
-  checks: HealthChecks;
+  /** Vắng khi gọi từ xa mà chưa có mã truy cập */
+  checks?: HealthChecks;
 }
 
 export type ProjectStatus = "draft" | "rendering" | "done";
@@ -982,6 +983,29 @@ async function isAccessTokenRejected(res: Response): Promise<boolean> {
 /** Bắn lên window khi server từ chối vì thiếu/sai mã truy cập - Shell hiện AccessGate */
 export const ACCESS_DENIED_EVENT = "aiev:access-denied";
 
+/** Bắn lên window khi phiên đăng nhập của lớp bảo vệ bên ngoài (Cloudflare Access) đã hết hạn */
+export const LOGIN_EXPIRED_EVENT = "aiev:login-expired";
+
+/**
+ * Cloudflare Access hết phiên thì chuyển hướng mọi lời gọi sang trang đăng nhập
+ * ở tên miền khác, trình duyệt chặn và fetch chỉ báo "mất mạng". Hỏi lại kiểu
+ * không đi theo chuyển hướng để biết đó là hết phiên hay máy chủ tắt thật.
+ */
+async function announceIfLoginExpired(): Promise<void> {
+  try {
+    const res = await fetch("/api/health", { redirect: "manual", cache: "no-store" });
+    if (res.type === "opaqueredirect") window.dispatchEvent(new Event(LOGIN_EXPIRED_EVENT));
+  } catch {
+    // Mất mạng thật
+  }
+}
+
+/** Đổi mã truy cập: mọi thiết bị khác bị đẩy ra, trình duyệt này nhận mã mới */
+export async function rotateAccessCode(): Promise<void> {
+  const { token } = await post<{ token: string }>("/api/session/rotate");
+  await persistToken(token);
+}
+
 /**
  * Nhận mã truy cập người dùng dán vào (cả link `?t=…` lẫn mã trần), thử với
  * server rồi mới lưu. false = mã sai; mất mạng thì ném lỗi.
@@ -1008,6 +1032,7 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
   try {
     res = await fetch(withUploadToken(path), { ...init, headers });
   } catch {
+    void announceIfLoginExpired();
     throw new ApiError(
       "network",
       "Không kết nối được backend (port 6869). Kiểm tra server đã chạy chưa.",

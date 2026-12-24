@@ -14,8 +14,8 @@
 
 ```
 GET /api/health
-→ { ok: true, checks: { ffmpeg: bool, node: string, claudeAuth: bool, hyperframes: bool },
-    apiToken?: string }
+→ { ok: true, checks?: { ffmpeg: bool, node: string, claudeAuth: bool, hyperframes: bool },
+    apiToken?: string }   // checks chỉ có khi gọi từ chính máy chủ hoặc kèm mã truy cập
 
 GET /api/overview
 → { runningJob: Job|null, runningJobs: Job[], queuedCount: number, recentJobs: Job[≤5],
@@ -33,6 +33,7 @@ header đó nên không bị ảnh hưởng.
 
 ```
 POST /api/session   (header x-aiev-token) → 204 + Set-Cookie aiev_token (HttpOnly; SameSite=Strict; Secure khi https)
+POST /api/session/rotate → { token } — đổi AIEV_API_TOKEN; mã/cookie cũ, link QR, SSE đang mở và đăng ký thông báo đều hết hiệu lực
 ```
 
 Cookie `aiev_token` do SERVER đặt để không trang nào khác trên localhost (cookie không phân biệt cổng)

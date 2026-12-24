@@ -120,6 +120,13 @@ export function unsubscribe(endpoint: string): void {
   save();
 }
 
+/** Đổi mã truy cập: thiết bị lạ có thể đã đăng ký nhận tin, nên mọi máy phải bật lại */
+export function clearSubscriptions(): void {
+  const s = store();
+  s.subscriptions = [];
+  save();
+}
+
 type Text = Record<Lang, { title: string; body: string }>;
 
 async function sendTo(target: SavedSubscription, text: Text, url: string, tag: string): Promise<void> {

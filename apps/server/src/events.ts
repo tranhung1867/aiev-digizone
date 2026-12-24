@@ -41,6 +41,12 @@ export function addSseClient(req: Request, res: Response): void {
   });
 }
 
+/** Cắt mọi stream đang mở - stream chỉ kiểm mã lúc mở, đổi mã mà không cắt thì người cũ vẫn nghe tiếp */
+export function closeAllSseClients(): void {
+  for (const res of clients) res.end();
+  clients.clear();
+}
+
 export function broadcast(event: string, data: unknown): void {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) {
