@@ -380,6 +380,11 @@ const MAX_ROLL = 1080;
 const MIN_SHOT_SEC = 0.5;
 const MAX_SHOTS = 400;
 const MAX_KEYFRAMES = 4000;
+/** Clip ngắn hơn mức này giữ một hướng là bình thường */
+const ONE_DIRECTION_MIN_SEC = 30;
+/** Hai hướng lệch nhau dưới mức này: chủ thể chính vẫn nằm trong khung, chưa phải nhìn sang chỗ khác */
+const SAME_DIRECTION_DEG = 35;
+const ONE_DIRECTION_SHARE = 0.9;
 
 const invalid = (msg: string): HttpError => new HttpError(400, "INVALID_PLAN", msg);
 
@@ -426,7 +431,7 @@ export function parseLensFov(raw: unknown): number {
 export function parsePlan(
   body: Record<string, unknown>,
   durationSec: number,
-): { plan: Plan360; warnings: string[] } {
+): { plan: Plan360; warnings: string[]; coverage: Coverage360 } {
   const rawShots = body.shots;
   if (!Array.isArray(rawShots) || rawShots.length === 0) {
     throw invalid("shots phải là mảng có ít nhất một shot { start, end, keyframes, reason }");
@@ -514,10 +519,60 @@ export function parsePlan(
       warnings.push(`Shot ${s.start}-${s.end}s xoay khung tới ${roll}°/s (nên dưới ${ROLL_WARN_DEG_PER_SEC}°/s) - giãn keyframe.`);
     }
   }
+  const coverage = coverageOf(shots);
+  const stuck = oneDirectionProblem(coverage, durationSec);
+  if (stuck) warnings.push(stuck);
   return {
     plan: { level: parseLevel(body.level), lensFov: parseLensFov(body.lensFov), look: parseLook(body.look), shots },
     warnings,
+    coverage,
   };
+}
+
+/** Khung hình nhìn đi những đâu - để AI và người dùng thấy ngay kịch bản có khai thác 360 không */
+export interface Coverage360 {
+  /** Hướng được giữ lâu nhất */
+  mainYaw: number;
+  /** Tỷ lệ thời gian nhìn quanh hướng đó, 0..1 */
+  mainShare: number;
+  /** Số giây nhìn sang chỗ khác (tiny planet tính là nhìn chỗ khác) */
+  awaySec: number;
+}
+
+export function coverageOf(shots: Shot360[]): Coverage360 {
+  const step = 0.1;
+  const yaws: number[] = [];
+  let samples = 0;
+  for (const s of shots) {
+    const at = shotPath(s).yaw;
+    for (let t = s.start + step / 2; t < s.end; t += step) {
+      samples++;
+      if (s.projection === "flat") yaws.push(wrapDeg(at(t)));
+    }
+  }
+  let mainYaw = 0;
+  let most = 0;
+  for (let c = -180; c < 180; c += 5) {
+    const offsets = yaws.map((y) => wrapDeg(y - c)).filter((d) => Math.abs(d) <= SAME_DIRECTION_DEG);
+    if (offsets.length <= most) continue;
+    most = offsets.length;
+    // Báo hướng trung bình thật, không báo mép cửa sổ dò
+    mainYaw = wrapDeg(c + offsets.reduce((sum, d) => sum + d, 0) / most);
+  }
+  return {
+    mainYaw: Math.round(mainYaw),
+    mainShare: samples ? Math.round((most / samples) * 100) / 100 : 0,
+    awaySec: Math.round((samples - most) * step * 10) / 10,
+  };
+}
+
+/** Kịch bản gần như chỉ nhìn một hướng - quay 360 mà ra như quay điện thoại; null = ổn */
+export function oneDirectionProblem(c: Coverage360, durationSec: number): string | null {
+  if (durationSec < ONE_DIRECTION_MIN_SEC || c.mainShare < ONE_DIRECTION_SHARE) return null;
+  return (
+    `Kịch bản nhìn quanh yaw ${c.mainYaw} suốt ${Math.round(c.mainShare * 100)}% thời lượng, chỉ ${c.awaySec}s nhìn chỗ khác. ` +
+    "Đối chiếu lời thoại: nhắc hoặc chỉ tới đâu thì cắt sang đúng chỗ đó (mục \"Tour\" của skill video-360)."
+  );
 }
 
 /** Dưới mức này khung cắt ra phải phóng to quá đà - nói trước, đừng để render xong mới thấy mờ */
