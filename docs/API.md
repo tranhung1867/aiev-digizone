@@ -1044,6 +1044,9 @@ Dữ liệu chung file `data/social.sqlite` (bảng `post_metrics`, `social_comm
 Video 360 (MP4 trải phẳng 2:1, hoặc `.insv` gốc của Insta360) được AI chọn góc rồi xuất thành
 `assets/<stem>.flat.mp4` theo khung của project. Quy trình cho agent ở skill `video-360`.
 
+File `.insv` thô: server đọc số cân chỉnh hai ống kính máy ghi ở cuối file (tâm lệch, độ xoay), thử trên hình thật, chỉ
+dùng khi mối ghép ở yaw ±90 khớp hơn lúc không cân, rồi trộn mềm khoảng 3 độ qua mối ghép. Không có số thì chỉ trộn mềm.
+
 ```
 POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, level?, lensFov? }
      -> 200 { source, output, layout, width, height, fps, durationSec, target, fov, level, warnings, everySec, sheets }

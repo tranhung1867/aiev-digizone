@@ -120,8 +120,10 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
 - **Same person, same size across a cut:** aim so they land on the same spot. To make a subject N times
   bigger: `tan(newFov/2) = tan(oldFov/2) / N`.
 - **Avoid** the stick/tripod (pitch below about -50), the photographer unless they are the subject, a passing
-  hand, and the stitch seam of raw footage (about yaw +-90) running through a face. The seam only doubles things
-  closer than about 1 m: rooms, doors and furniture at yaw +-90 are fine to show.
+  hand, and the stitch seam of raw footage (about yaw +-90) running through a face or a small object. The
+  server lines the two lenses up, so rooms, doors and furniture at yaw +-90 are fine to show; things closer than about
+  1 m can still ghost there. If a preview still shows a break (a table edge that jumps, a cut lamp), aim 35 degrees or
+  more away from +-90, or show that thing at another moment.
 - **Resolution is finite:** pixels on the long side = source width x fov / 360. 5.7K at fov 90 is about 1440,
   at fov 50 only 800; 8K at fov 90 about 1920. Prefer a wider shot over a soft close-up.
 
@@ -245,9 +247,13 @@ replaced under the same name with the same duration, so the timeline stays valid
 
 ## Known issues
 
-- **Raw `.insv`:** the server merges the two fisheye lenses with plain geometry. There is NO gyro stabilisation and
-  no optical-flow stitching: handheld footage can shake and turns with the camera, and near objects are doubled at
-  the seam near yaw +-90 - keep that zone out of close shots. If the result is not usable, say so and recommend a
+- **Raw `.insv`:** the server merges the two fisheye lenses, corrects each lens with the calibration the camera wrote
+  at the end of the file, and blends about 3 degrees across the seam. There is NO gyro stabilisation and no optical-flow
+  stitching: handheld footage can shake and turns with the camera, and near objects can ghost at the seam near yaw
+  +-90 - keep that zone out of close shots.
+- **Vertical break through the middle of a room shot** (table, ceiling and lamps cut in two): flat file rendered before
+  the lens correction existed, or a raw file trimmed or re-saved by another program that dropped the calibration. Same
+  plan, `apply` again from the ORIGINAL `.insv`. If the result is not usable, say so and recommend a
   stitched 360 export AT FULL RESOLUTION. Checked on a real Insta360 X5 clip (two 1920x1920 streams): the default
   `lensFov` 190 gives the cleanest seam. Another camera with a doubled or missing strip -> try 185-204, same value
   in all three calls.
