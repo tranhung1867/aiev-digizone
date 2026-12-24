@@ -3,11 +3,12 @@ import { nanoid } from "nanoid";
 import { paths, repoRoot } from "./config.js";
 import * as db from "./db.js";
 import { broadcast } from "./events.js";
-import { briefOf, readMeta } from "./meta.js";
+import { activeVideoStyleId, briefOf, readMeta } from "./meta.js";
 import { isQcReportStale, readQcReport } from "./qc.js";
 import { queue } from "./queue.js";
 import { readRenderSettings } from "./renderSettings.js";
 import { HttpError } from "./util.js";
+import { companionSkillOf, getVideoStyle } from "./videoStyles.js";
 
 /**
  * Luật xếp job render của VIDEO project - dùng chung cho POST /api/jobs và
@@ -21,8 +22,10 @@ import { HttpError } from "./util.js";
 export function assertVideoJobAllowed(
   projectId: string,
   type: db.JobType,
-  opts: { force?: boolean } = {},
+  opts: { force?: boolean; styleReason?: string } = {},
 ): void {
+  if (type === "assemble-draft" && !opts.styleReason?.trim()) assertStyleBuilt(projectId);
+
   // Cùng cửa khóa với POST /:id/auto-trim/apply - không thì đây là lối vòng
   // cắt footage của project đang TẮT "Tự động cắt" (CLAUDE.md 5.7)
   if (type === "auto-trim" && !briefOf(readMeta(projectId)).autoCut) {
@@ -87,6 +90,33 @@ export function assertVideoJobAllowed(
       );
     }
   }
+}
+
+/**
+ * Phong cách dựng BẬT mà timeline chỉ có footage + key/thẻ mặc định của Remotion: chặn TRƯỚC khi tốn
+ * vài phút render. Chỉ áp khi phiên edit của AI đang chạy - người dùng tự bấm render thì cứ render.
+ */
+function assertStyleBuilt(projectId: string): void {
+  const meta = readMeta(projectId);
+  const style = getVideoStyle(activeVideoStyleId(briefOf(meta)));
+  if (!style) return;
+  const aiEditing = db.listChatSessions(projectId).some((s) => s.status === "running" && s.goal);
+  if (!aiEditing) return;
+  const companion = companionSkillOf(style);
+  const built = (meta.scenes ?? []).some(
+    // Ảnh minh họa đã được server trộn mỹ thuật của phong cách; phong cách có skill riêng thì phải dựng bằng skill đó
+    (s) => Boolean(s.src) || (!companion && typeof s.srcImage === "string" && s.srcImage.includes("illustrations/")),
+  );
+  if (built) return;
+  throw new HttpError(
+    409,
+    "STYLE_NOT_BUILT",
+    `Phong cách dựng "${style.name}" đang BẬT nhưng timeline chưa có scene HyperFrames nào (scenes[].src) - ` +
+      "key, thẻ chữ và layers mặc định của Remotion không phải phong cách này. " +
+      (companion ? `Dựng theo .claude/skills/${companion}/SKILL.md. ` : `Dựng theo: ${style.motion} `) +
+      "Chỉ khi người dùng vừa nhờ một việc nhỏ không đụng tới phong cách thì gửi lại kèm `styleReason`: lý do bằng tiếng Việt, " +
+      "và nói rõ trong báo cáo là phong cách chưa được áp.",
+  );
 }
 
 /**

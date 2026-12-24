@@ -106,6 +106,13 @@ try {
 } catch {
   /* cột đã tồn tại */
 }
+// Migration: brief (JSON) mà phiên đã được báo gần nhất - người dùng đổi cấu hình giữa phiên
+// thì lượt sau agent.ts báo phần đã đổi; null = phiên cũ, chưa biết đã báo gì
+try {
+  db.exec("ALTER TABLE chat_sessions ADD COLUMN briefTold TEXT");
+} catch {
+  /* cột đã tồn tại */
+}
 // Backfill: các phiên edit tạo TRƯỚC khi có cột goal bị goal=NULL → gate final không bao giờ
 // chạy cho những phiên đó (kể cả khi user gửi tiếp message). Route /edit là nơi DUY NHẤT đặt
 // title "Edit: ..." kèm projectId → đánh lại goal='final' cho đúng ngữ nghĩa.
@@ -687,6 +694,18 @@ export function resetResumeAttempts(sessionId: string): void {
 }
 
 /** Lưu bằng chứng tiến bộ mới nhất (agent.ts computeProgressMark) */
+export function setBriefTold(sessionId: string, briefJson: string): void {
+  db.prepare("UPDATE chat_sessions SET briefTold = ? WHERE sessionId = ?").run(briefJson, sessionId);
+}
+
+/** Tách khỏi ChatSessionRow: chuỗi dài, không trả ra API */
+export function getBriefTold(sessionId: string): string | null {
+  const row = db.prepare("SELECT briefTold FROM chat_sessions WHERE sessionId = ?").get(sessionId) as
+    | { briefTold: string | null }
+    | undefined;
+  return row?.briefTold ?? null;
+}
+
 export function setProgressMark(sessionId: string, mark: string): void {
   db.prepare(
     "UPDATE chat_sessions SET progressMark = ?, updatedAt = ? WHERE sessionId = ?",
