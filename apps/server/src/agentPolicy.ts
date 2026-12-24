@@ -100,6 +100,10 @@ export function agentEnv(): Record<string, string | undefined> {
   }
   // CLI tự gỡ khóa Anthropic/cloud khỏi môi trường của Bash, hook, MCP stdio
   env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB = "1";
+  // `npm run` truyền strict-allow-scripts của .npmrc xuống mọi tiến trình con, nên
+  // hyperframes tự cài onnxruntime-node (tách nền người) là chết ESTRICTALLOWSCRIPTS.
+  // Bỏ qua install script: vẫn không chạy script lạ, mà gói đóng sẵn binary thì cài được.
+  env.npm_config_ignore_scripts = "true";
   return env;
 }
 
