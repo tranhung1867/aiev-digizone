@@ -14,7 +14,9 @@ description: Turn 360 footage (Insta360, GoPro MAX, Theta - stitched 2:1 equirec
    and audio as the source - the transcript fits both, never transcribe twice.
 3. **Never guess an angle you have not seen.** Every yaw in the plan must be read off an overview sheet, and
    every shot must be checked on a preview still before rendering.
-4. The source project frame (`meta.json` width/height) decides the output shape. No reframing afterwards.
+4. **The place is the star, the speaker is the guide.** 360 footage is shot to show the surroundings. The default
+   picture is what the words are about; the speaker's face is the exception and needs a reason.
+5. The source project frame (`meta.json` width/height) decides the output shape. No reframing afterwards.
 
 ## Angle convention
 
@@ -83,21 +85,29 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
 **Tour: someone shows a place, a product, a room (three cues or more)**
 
 - **Every cue gets its own shot of the thing, WITHOUT the speaker in frame.** Hard cut on the word that names it (or up to
-  0.3 s before), hold 2-5 s, then back to the face or straight on to the next cue. The voice keeps running.
+  0.3 s before), hold 3-6 s, then straight on to the next cue. The voice keeps running.
+- **Do NOT return to the face after every cue.** Between two cues stay on the surroundings: another angle of the same
+  room, a detail (window light, meeting table, ceiling), the direction they walk to, or a slow pan. A new angle every 3-6 s.
 - **Widening the fov or leaning 20 degrees while the speaker stays in frame does not count.** The room is then a strip
   beside a shoulder. Viewers called exactly that "not edited like a 360 video".
 - **Aim at the thing itself** at fov 85-100: the far end of the room, the door, the row of tables. Two cues close together
   -> two shots, or one slow pan (Pan reveal) that starts on the first and lands on the second.
-- **Face for:** the greeting, the price, the offer, the call to action, opinions. Expect about 25-50% of a tour away from
-  the speaker; `coverage.awaySec` in the preview answer gives the total.
+- **Face only for:** the greeting (up to 4 s), the price or the offer as it is said, the last call to action (about 5 s),
+  and at most one 2-3 s look per 20-30 s in between so viewers know who is talking. A long closing speech gets the best
+  views of the place too: whatever is visible at that second, never the face for 10 s on end.
+- **Budget: the speaker in frame for 20-35% of the video.** Mark every shot `"show": "place"` (speaker NOT in
+  frame) or `"speaker"`; `coverage.speakerShare` in the preview answer adds them up. A plan cut exactly on the cues but back to the face each time still came out at 63%
+  and the user asked for less face.
+- **Camera in motion or hand turning:** the thing slides out of a locked frame within seconds. Shots over 3 s need
+  keyframes read off a 0.5-1 s sheet so it stays put.
 - **Match the words, not the walk:** place the shot on the seconds of the transcript, then check on the preview still that
   the thing really is there at THAT second.
-- Not visible anywhere (closed door, already walked past)? Stay on the face and say so in the report.
+- Not visible anywhere (closed door, already walked past)? Show the nearest related view and say so in the report.
 
 **Frame them**
 
-- **Follow the story, not the scenery.** Keep one main angle, usually the speaker, and leave it only for a
-  reason: something is mentioned, pointed at, or reacts - and then really leave it. Constant reframing exposes the 360 camera.
+- **Every angle has a reason from the words.** In a tour that reason is the place (see Tour). Only in a pure talking head
+  (no cues) is the speaker the main angle. Swinging around without a reason exposes the 360 camera.
 - **People stay whole.** Either head to feet, or a clean waist-up / face shot - never cut at the ankles, never a
   forehead at the bottom edge. The one HOLDING the camera needs only a complete head.
 - **fov:** 85-105 is the natural range (standing person, place, group); 65-80 waist up; 50-60 face, the tightest
@@ -136,7 +146,7 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
 
 **Pace them**
 
-- First 1-2 seconds: the strongest face, action or view - never the camera's default front out of habit.
+- First 1-2 seconds: the strongest view, action or face - never the camera's default front out of habit.
 - 3-8 s per shot while someone talks; 4-6 s without speech or action; a slow look-around 8 s at most. Mix
   lengths: equal 2-3 s shots all the way is the clearest sign of a machine edit.
 - Cut 0.3-0.5 s after the last syllable of a sentence, never mid-word. Never cut away from someone who is
@@ -152,7 +162,12 @@ the flat file (do it on the timeline), and any move that needs the camera to tra
 
 ### Signature moves (tiny planet, barrel roll)
 
-They are seasoning: at most 3-4 in a whole video, never two in a row, never across a line the viewer must follow.
+**Tours, vlogs, travel and event clips of 30 s or more use at least two:** an opening one (tiny planet in, while the
+greeting runs) and one more - tiny planet out at the goodbye, tiny planet on the floor area, or a barrel roll when they
+walk to the next place. Without any, a 360 clip looks like it came from a phone; users notice. If you leave them out, give
+the reason in the report (serious topic, the hand fills the centre, the user said no).
+
+They are seasoning all the same: at most 3-4 in a whole video, never two in a row, never across a line the viewer must follow.
 Best places: the opening hook, the goodbye, one change of place. Skip them for serious topics (law, health, news).
 
 - **Tiny planet in** (0-2.5 s): `planet` shot. pitch -89 / fov 280 held 0.3-0.5 s -> pitch -20 / fov 95 aimed at the
@@ -176,10 +191,10 @@ Tick off the cue list first: every cue has a shot at its second, or a written re
 POST http://localhost:6869/api/projects/<id>/view360/preview
 {
   "shots": [
-    { "start": 0, "end": 4.2, "reason": "Hook: người nói nhìn thẳng máy",
+    { "start": 0, "end": 4.2, "show": "speaker", "reason": "Hook: người nói nhìn thẳng máy",
       "keyframes": [{ "t": 0, "yaw": -35, "pitch": -8, "fov": 75 }] },
-    { "start": 4.2, "end": 11, "reason": "Bám theo khi đi sang quầy",
-      "keyframes": [{ "t": 4.2, "yaw": -35, "pitch": -8 }, { "t": 7, "yaw": 5, "pitch": -8 }, { "t": 11, "yaw": 48, "pitch": -8 }] }
+    { "start": 4.2, "end": 11, "show": "place", "reason": "Quầy lễ tân đang được giới thiệu, lia dọc quầy",
+      "keyframes": [{ "t": 4.2, "yaw": 95, "pitch": -8 }, { "t": 7.5, "yaw": 130, "pitch": -8 }, { "t": 11, "yaw": 130, "pitch": -8 }] }
   ]
 }
 ```
@@ -191,8 +206,9 @@ Read every still - start, middle and end of each shot: is the subject inside the
 not touching the edge, horizon level, no hand or stick coming in? Off target -> fix the yaw by what you see (half a frame width in 9:16 at fov 90 is about 29 degrees; in
 16:9 about 45) and preview again. Preview is cheap, rendering is not. Do not render with a bad still left.
 
-The answer carries `coverage` (`mainYaw`, `mainShare`, `awaySec`). A clip of 30 s or more that looks around one direction
-for 90% of the time is refused by `apply` with `409 ONE_DIRECTION`. Go back to the cue list. Only when nothing around the
+The answer carries `coverage` (`mainYaw`, `mainShare`, `awaySec`, `speakerShare`). On a clip of 30 s or more `apply` answers
+`409 ONE_DIRECTION` when the speaker takes more than half of the time (a shot without `show` counts as speaker), or when
+90% looks around one direction. Tag honestly: a "place" shot with a shoulder in it is a speaker shot. Go back to the cue list. Only when nothing around the
 speaker is mentioned, or the user asked for one angle, send `"oneDirection": "<lý do>"` and repeat that reason in the report.
 
 ### Picture quality: `look`

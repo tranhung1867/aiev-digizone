@@ -213,11 +213,14 @@ function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit
       "trong danh sách để tìm yaw của thứ đó (thường nằm SAU máy quay, yaw quanh ±90 tới 180).",
     `  2. Viết kịch bản góc máy, \`POST ${api}/preview\` → Read ảnh, sửa tới khi khung nào cũng đúng chủ thể.`,
     `  3. \`POST ${api}/apply\` → đợi job \`view360\` xong → \`assets/<tên>.flat.mp4\`.`,
-    "- Nhắc hoặc chỉ tới đâu thì CẮT THẲNG sang đúng chỗ đó 2-5 giây, không có người nói trong khung, rồi mới về lại mặt. " +
-      "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Server từ chối kịch bản chỉ nhìn một hướng (409 ONE_DIRECTION).",
+    "- Nhắc hoặc chỉ tới đâu thì CẮT THẲNG sang đúng chỗ đó, không có người nói trong khung. KHÔNG GIAN là chính, người nói chỉ 20-35% thời lượng " +
+      "(chào, giá/ưu đãi, kêu gọi cuối): hết một chỗ thì sang chỗ kế hoặc góc khác của cùng không gian, đừng quay về mặt sau mỗi chỗ. " +
+      "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Mỗi shot khai `show`: \"place\" (không có người nói) hoặc \"speaker\"; server từ chối khi người nói quá nửa thời lượng (409 ONE_DIRECTION).",
     "- Server TỰ làm đẹp bản phẳng (sáng, cân trắng, giảm nhiễu, mịn da, nét). File 360 nào đã có preset màu ở mục Chỉnh màu " +
       'thì gửi `"look": { "tone": "off" }` rồi áp preset lên bản phẳng, đừng chỉnh màu hai lần.',
-    "- Tiny planet và xoay lộn khung: có sẵn, chỉ dùng khi hợp nội dung (mở đầu, chào kết, đổi chỗ), tối đa 3-4 lần cả video.",
+    "- Cú đặc trưng 360 (tiny planet, xoay lộn khung): video tour, vlog, du lịch, sự kiện từ 30 giây dùng ít nhất HAI cú - " +
+      "một cú mở đầu, một cú ở chào kết / lúc nói diện tích / lúc đổi chỗ; tối đa 3-4 cú cả video. Nội dung nghiêm túc " +
+      "(luật, sức khỏe, tin tức) thì bỏ. Không dùng cú nào thì ghi lý do trong báo cáo.",
     "- Bản phẳng dài ĐÚNG bằng bản 360 và giữ nguyên tiếng. Từ đây mọi bước (bóc băng, tự động cắt, phụ đề, scene) " +
       "dùng bản phẳng; gọi `/auto-trim` thì truyền `source` là bản phẳng.",
   ];
