@@ -8,7 +8,7 @@ import type { GuideContent } from "@/lib/guide/types";
  * `vi`, locales/en.ts cho `en`) - đổi nhãn ở locales thì sửa luôn ở đây.
  */
 
-type Ids = "overview" | "dashboard" | "projects" | "project-detail" | "editor" | "channels";
+type Ids = "overview" | "dashboard" | "projects" | "project-detail" | "editor" | "channels" | "ideas";
 
 export const vi: Pick<GuideContent, Ids> = {
   overview: {
@@ -49,7 +49,7 @@ export const vi: Pick<GuideContent, Ids> = {
         ],
         bullets: [
           "**Studio** - nơi làm video: **Videos Project**, **Auto cut videos**, **Text to video**, **Dịch video**, **Images Project** và **Render Queue**.",
-          "**Kênh** - **Hồ sơ kênh** giữ gu dựng của từng kênh, **Mạng xã hội** lo đăng bài và báo cáo.",
+          "**Kênh** - **Ý tưởng** gợi ý video nên làm và viết kịch bản, **Hồ sơ kênh** giữ gu dựng của từng kênh, **Mạng xã hội** lo đăng bài và báo cáo.",
           "**Thư viện** - **Style Design**, **Phong cách dựng**, **Giọng đọc**, **Assets**, **Sound Effects**.",
           "**Trợ lý AI** - **Prompts** và **Skills**.",
           "**Hệ thống** - **Cấu hình** và **Kết nối**: tốc độ render, API key và đăng nhập các dịch vụ.",
@@ -250,6 +250,49 @@ export const vi: Pick<GuideContent, Ids> = {
         heading: "Cảnh báo ghi chú nói ngược cấu hình",
         paragraphs: [
           "Ghi chú bảo không cần phụ đề mà công tắc phụ đề đang bật thì AI làm theo công tắc. Gặp trường hợp đó, hoặc còn chỗ trống dạng {...} chưa điền, màn hình hiện cảnh báo ngay dưới ô ghi chú để bạn sửa một trong hai.",
+        ],
+      },
+    ],
+  },
+
+  ideas: {
+    title: "Ý tưởng",
+    summary:
+      "AI đọc câu hỏi, lời hỏi mua và phàn nàn khách để lại dưới các bài đã đăng, gợi ý video nên làm, viết sẵn lời để quay và mở màn hình nhắc chữ.",
+    blocks: [
+      {
+        heading: "Lấy ý tưởng",
+        steps: [
+          "Chọn kênh. AI chỉ đọc bình luận ở các tài khoản đăng của kênh đó; kênh chưa chọn tài khoản nào thì đọc tất cả.",
+          "Gõ chủ đề nếu muốn xoay quanh một chuyện, rồi bấm **Gợi ý ý tưởng**.",
+          "Mỗi đề xuất ghi có bao nhiêu bình luận hỏi và trích câu thật của khách. Bấm **Viết kịch bản** để nhận, **Bỏ** để ẩn - ý đã bỏ không bị gợi ý lại.",
+        ],
+        warning: "Bình luận chỉ có khi bài được đăng qua mục Mạng xã hội. Số điện thoại và email trong bình luận bị che trước khi gửi cho AI.",
+      },
+      {
+        heading: "Nói ý của bạn",
+        steps: [
+          "Bấm **Thêm ý tưởng**, rồi bấm **Nói**. Trình duyệt hỏi quyền micro thì bấm cho phép.",
+          "Nói tự nhiên, tối đa 5 phút, bấm **Xong** khi hết ý. Chữ hiện ra trong ô để bạn sửa, bấm **Nói** lần nữa để nói thêm.",
+          "Bấm **Để AI soạn** để có tên video, hướng làm và kịch bản, hoặc **Lưu nguyên văn** để dành. Lời gốc luôn được giữ trong ý tưởng.",
+        ],
+        tip: "Nút **Nói** cũng có ở ô viết lại kịch bản và ở Tạo video nhanh.",
+        warning: "Lời nói được chép ngay trên máy tính và file ghi âm bị xóa sau đó. Nếu đổi Máy chép lời sang Gemini hoặc Soniox thì tiếng được gửi cho dịch vụ đó.",
+      },
+      {
+        heading: "Kịch bản",
+        bullets: [
+          "Ba phần: **Mở bài, 3 giây đầu**, **Thân bài**, **Kết**. Sửa thẳng trong ô, bên dưới ghi đọc hết khoảng bao nhiêu giây.",
+          "Muốn AI sửa thì gõ yêu cầu rồi bấm **Viết lại**.",
+          "Chỗ nào ghi [điền số thật] là AI không biết con số của bạn. Điền vào trước khi quay.",
+        ],
+      },
+      {
+        heading: "Quay và dựng",
+        bullets: [
+          "**Quay với kịch bản này** mở màn hình nhắc chữ: đếm ngược 3 giây rồi chữ chạy qua vạch đỏ. Chạm vào chữ hoặc bấm phím cách để dừng, chỉnh **Tốc độ** và **Cỡ chữ** ở dưới. **Lật gương** dùng khi có kính nhắc chữ.",
+          "**Nhắc chữ trên điện thoại** hiện mã QR, cần bật Cloudflare Tunnel ở trang Kết nối. Mã này mở được toàn bộ dashboard nên đừng gửi cho người khác.",
+          "**Làm thành video** đưa kịch bản sang **Tạo video nhanh**. Thả clip vừa quay vào, hoặc để trống cho AI tự dựng hình.",
         ],
       },
     ],
@@ -595,7 +638,7 @@ export const en: Pick<GuideContent, Ids> = {
         ],
         bullets: [
           "**Studio** - where videos get made: **Videos Project**, **Auto cut videos**, **Text to video**, **Translate video**, **Images Project** and **Render Queue**.",
-          "**Channels & posting** - **Channels** holds the editing setup of each channel, **Social media** handles posting and reports.",
+          "**Channels & posting** - **Ideas** suggests videos and writes scripts, **Channels** holds the editing setup of each channel, **Social media** handles posting and reports.",
           "**Library** - **Style Design**, **Edit styles**, **Voices**, **Assets**, **Sound Effects**.",
           "**AI assistant** - **Prompts** and **Skills**.",
           "**System** - **Settings** and **Connections**: render speed, API keys and service sign-ins.",
@@ -796,6 +839,49 @@ export const en: Pick<GuideContent, Ids> = {
         heading: "When notes contradict the setup",
         paragraphs: [
           "If the notes say no subtitles while the subtitles switch is on, the AI follows the switch. In that case, or when a {...} placeholder is left unfilled, a warning appears under the notes so you can fix one of the two.",
+        ],
+      },
+    ],
+  },
+
+  ideas: {
+    title: "Ideas",
+    summary:
+      "The AI reads the questions, buying requests and complaints customers leave under your posts, suggests videos, writes the words to film and opens a teleprompter.",
+    blocks: [
+      {
+        heading: "Get ideas",
+        steps: [
+          "Pick a channel. The AI only reads comments from that channel's posting accounts; with no account set, it reads all of them.",
+          "Type a topic if you want to focus on one thing, then click **Suggest ideas**.",
+          "Each suggestion shows how many comments asked and quotes a real one. Click **Write script** to take it or **Dismiss** to hide it - dismissed ideas are not suggested again.",
+        ],
+        warning: "Comments only exist for posts published through Social media. Phone numbers and emails are masked before anything is sent to the AI.",
+      },
+      {
+        heading: "Speak your idea",
+        steps: [
+          "Click **Add idea**, then **Speak**. Allow the microphone when the browser asks.",
+          "Talk naturally for up to 5 minutes and click **Done**. The words appear in the box for you to edit; click **Speak** again to add more.",
+          "Click **Let AI write it up** to get a title, an angle and a script, or **Save as is** for later. Your original words always stay with the idea.",
+        ],
+        tip: "**Speak** is also available when rewriting a script and in Quick create.",
+        warning: "Speech is transcribed on this computer and the recording is deleted afterwards. If you switch the transcriber to Gemini or Soniox, the audio is sent to that service.",
+      },
+      {
+        heading: "The script",
+        bullets: [
+          "Three parts: **Opening, first 3 seconds**, **Body**, **Ending**. Edit them in place; the reading time is shown below.",
+          "To have the AI change it, type what you want and click **Rewrite**.",
+          "[điền số thật] marks a number the AI does not know. Fill it in before filming.",
+        ],
+      },
+      {
+        heading: "Film and build",
+        bullets: [
+          "**Film with this script** opens the teleprompter: a 3 second countdown, then the text scrolls past the red line. Tap the text or press Space to pause, and adjust **Speed** and **Text size** below. **Mirror** is for teleprompter glass.",
+          "**Teleprompter on phone** shows a QR code and needs the Cloudflare Tunnel from the Connections page. The code opens the whole dashboard, so do not share it.",
+          "**Turn into a video** sends the script to **Quick create**. Drop in the clip you filmed, or leave it empty and let the AI build the visuals.",
         ],
       },
     ],

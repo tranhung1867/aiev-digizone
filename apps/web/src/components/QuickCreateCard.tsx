@@ -16,11 +16,15 @@ import { useEffect, useRef, useState } from "react";
 import {
   createProject,
   getChannels,
+  getIdea,
   startProjectEdit,
+  updateIdea,
   uploadAsset,
   type Channel,
+  type Idea,
 } from "@/lib/api";
 import { BriefWarnings } from "@/components/BriefWarnings";
+import { DictateButton } from "@/components/DictateButton";
 import { DEFAULT_BRIEF } from "@/components/BriefFields";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -29,6 +33,7 @@ import { Field } from "@/components/Field";
 import { IconButton } from "@/components/IconButton";
 import { FilterChip } from "@/components/Toolbar";
 import { formatBytes } from "@/lib/format";
+import { requestFromIdea } from "@/lib/ideaScript";
 import { useT } from "@/lib/i18n";
 import { useUploadEvents } from "@/lib/useEvents";
 
@@ -52,6 +57,8 @@ export function QuickCreateCard() {
   const router = useRouter();
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [channelId, setChannelId] = useState<string | null>(null);
+  /** Đến từ trang Ý tưởng (?idea=<id>): kịch bản thành câu yêu cầu */
+  const [idea, setIdea] = useState<Idea | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [request, setRequest] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -65,11 +72,17 @@ export function QuickCreateCard() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    getChannels()
-      .then((list) => {
+    const params = new URLSearchParams(window.location.search);
+    const ideaId = params.get("idea");
+    Promise.all([getChannels(), ideaId ? getIdea(ideaId) : null])
+      .then(([list, fromIdea]) => {
         setChannels(list);
-        // ?channel=<id> từ trang Hồ sơ kênh thắng lựa chọn lần trước
-        let wanted = new URLSearchParams(window.location.search).get("channel");
+        if (fromIdea) {
+          setIdea(fromIdea);
+          setRequest(requestFromIdea(fromIdea));
+        }
+        // Kênh ghi trên link (hoặc của ý tưởng) thắng lựa chọn lần trước
+        let wanted = params.get("channel") ?? fromIdea?.channelId ?? null;
         try {
           wanted ??= localStorage.getItem(LAST_CHANNEL_KEY);
         } catch {
@@ -118,7 +131,7 @@ export function QuickCreateCard() {
       if (!id) {
         setBusy(t("quick.creating"));
         const p = await createProject({
-          name: projectNameOf(request, files),
+          name: idea ? projectNameOf(idea.title, files) : projectNameOf(request, files),
           ...(channel
             ? { channelId: channel.id }
             : { width: 1080, height: 1920, fps: 30 }),
@@ -127,6 +140,8 @@ export function QuickCreateCard() {
         });
         id = p.id;
         setProjectId(id);
+        // Chỉ để trang Ý tưởng xếp sang "Đã làm" - hỏng thì video vẫn phải chạy tiếp
+        if (idea) await updateIdea(idea.id, { projectId: id, status: "made" }).catch(() => {});
       }
       uploadingFor.current = id;
       for (const [i, file] of files.entries()) {
@@ -271,13 +286,23 @@ export function QuickCreateCard() {
             <textarea
               id="quick-request"
               className="input"
-              rows={3}
+              rows={idea ? 8 : 3}
               maxLength={4000}
               value={request}
               disabled={locked}
               onChange={(e) => setRequest(e.target.value)}
               placeholder={t("quick.request-placeholder")}
             />
+            <div className="mt-2">
+              <DictateButton
+                disabled={locked}
+                onText={(text) =>
+                  setRequest((cur) =>
+                    [cur.trim(), text].filter(Boolean).join(" ").slice(0, 4000)
+                  )
+                }
+              />
+            </div>
           </Field>
         </div>
 

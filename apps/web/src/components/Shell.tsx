@@ -49,6 +49,7 @@ import {
   ScrollText,
   Settings2,
   Share2,
+  Lightbulb,
   Tv,
   X,
   type LucideIcon,
@@ -128,6 +129,7 @@ const NAV_GROUPS = [
     label: "nav.group.channel",
     open: true,
     items: [
+      { href: "/ideas", label: "nav.ideas", icon: Lightbulb },
       { href: "/channels", label: "nav.channels", icon: Tv },
       { href: "/social", label: "nav.social", icon: Share2 },
     ],
@@ -468,7 +470,8 @@ export function Shell({ children }: { children: ReactNode }) {
     [slot, register, reveal]
   );
 
-  // Trang mobile /m/<id> (điện thoại quét QR upload) - layout riêng tối giản,
+  // Trang mobile /m/<id> (điện thoại quét QR upload) và /m/prompter/<id> (màn
+  // hình nhắc chữ) - layout riêng tối giản,
   // không header/sidebar của dashboard.
   if (pathname === "/m" || pathname.startsWith("/m/")) {
     return <>{children}</>;
