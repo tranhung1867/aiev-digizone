@@ -115,6 +115,7 @@ import {
   canPreview,
 } from "@/components/MediaPreviewModal";
 import { Modal } from "@/components/Modal";
+import { SentNotice } from "@/components/SentNotice";
 import { SaveAsChannelButton } from "@/components/SaveAsChannelButton";
 import { PageHeader } from "@/components/PageHeader";
 import { deriveStage, PipelineTimeline } from "@/components/PipelineTimeline";
@@ -1131,6 +1132,7 @@ export default function ProjectDetailPage() {
     <div className="flex flex-col gap-4">
       {/* Không còn `xl:pr-[452px]`: chỗ chừa cho panel AI là việc của shell, và
           con số tay kiểu đó sai ngay khi người dùng gấp panel lại. */}
+      <SentNotice />
       <PageHeader
         title={
           <EditableTitle

@@ -596,6 +596,14 @@ export interface ChatMessageRow {
   createdAt: string;
 }
 
+export function hasRunningChatSession(projectId: string): boolean {
+  return (
+    db
+      .prepare("SELECT 1 FROM chat_sessions WHERE projectId = ? AND status = 'running' LIMIT 1")
+      .get(projectId) !== undefined
+  );
+}
+
 export function createChatSession(
   sessionId: string,
   title: string,

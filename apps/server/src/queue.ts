@@ -18,6 +18,7 @@ const MAX_STEP_CHARS = 160;
 
 import * as db from "./db.js";
 import { broadcast } from "./events.js";
+import { notifyJobFinished } from "./push.js";
 import { childEnv } from "./config.js";
 import { killTree, nowIso } from "./util.js";
 import { queueConcurrency } from "./renderSettings.js";
@@ -238,6 +239,7 @@ class RenderQueue {
     } finally {
       current.flushLog?.();
       broadcastJob(jobId);
+      notifyJobFinished(db.getJob(jobId));
       this.running.delete(jobId);
       this.tick();
     }

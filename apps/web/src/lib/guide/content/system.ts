@@ -352,6 +352,20 @@ export const vi: Pick<GuideContent, Ids> = {
         warning: "Ai cầm điện thoại đã cài đều vào được toàn bộ dashboard. Đặt khóa màn hình cho máy.",
       },
       {
+        heading: "Gửi clip rồi cất máy, video xong máy báo",
+        steps: [
+          "Cài AIEV lên màn hình chính theo mục trên và mở từ icon. iPhone bắt buộc bước này.",
+          "Vào **Cấu hình**, card **Thông báo khi video xong**, bấm **Bật thông báo** rồi **Gửi thử**.",
+          "Ở **Trang chủ** chọn clip, nói hoặc gõ yêu cầu, bấm **Tạo và để AI dựng**. Thấy **Đã gửi xong, cất máy được rồi** là khóa máy được.",
+          "Có thông báo thì chạm vào để mở video. Chưa ưng chỗ nào thì ghim ghi chú đúng giây đó, bấm **Nói** để đọc yêu cầu sửa.",
+        ],
+        paragraphs: [
+          "AIEV chỉ báo khi cần bạn: video sẵn sàng duyệt, video đã xong, hoặc AI bị vướng.",
+          "Đang gửi clip mà khóa máy thì việc gửi tạm dừng, mở lại trang là gửi tiếp từ chỗ đang dở.",
+        ],
+        tip: "Thông báo cần địa chỉ https cố định. Mở qua WiFi bằng địa chỉ 192.168… thì không bật được. Chính máy tính chạy AIEV thì bật được ngay.",
+      },
+      {
         heading: "Mở tunnel bằng script",
         bullets: [
           "Windows: nhấp đúp start\\tunnel.bat",
@@ -827,6 +841,20 @@ export const en: Pick<GuideContent, Ids> = {
           "The computer must stay on with AIEV running: the phone is only the control screen, AI and rendering run on the computer. The video editor is best used on a computer.",
         ],
         warning: "Anyone holding a phone with AIEV installed can open the whole dashboard. Set a screen lock.",
+      },
+      {
+        heading: "Send clips, put the phone away, get told when it is done",
+        steps: [
+          "Install AIEV on the home screen (section above) and open it from the icon. iPhone requires this.",
+          "Go to **Settings**, card **Notify me when a video is ready**, tap **Turn on notifications**, then **Send a test**.",
+          "On **Home** choose clips, speak or type the request, and tap **Create and let AI edit**. Once you see **Sent. You can put the phone away**, lock the phone.",
+          "Tap the notification to open the video. To change something, pin a note at that second and speak the request.",
+        ],
+        paragraphs: [
+          "AIEV only notifies when it needs you: a video ready to review, a finished video, or the AI getting stuck.",
+          "Locking the phone while clips are still uploading pauses the upload; reopen the page and it continues where it stopped.",
+        ],
+        tip: "Notifications need a fixed https address. They cannot be turned on over WiFi with a 192.168… address. On the computer running AIEV they work right away.",
       },
       {
         heading: "Starting the tunnel with a script",

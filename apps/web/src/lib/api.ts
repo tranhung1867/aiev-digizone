@@ -1722,19 +1722,117 @@ export const getAssets = (scope: AssetScope, projectId?: string) => {
   return request<FileInfo[]>(`/api/assets?${qs.toString()}`);
 };
 
-export const uploadAsset = (
+export async function uploadAsset(
   file: File,
   scope: AssetScope,
-  projectId?: string
-) => {
-  const form = new FormData();
-  // scope/projectId TRƯỚC file - server đọc projectId từ đầu stream để phát
-  // SSE `upload` progress lọc được theo project
-  form.append("scope", scope);
-  if (projectId) form.append("projectId", projectId);
-  form.append("file", file);
-  return request<FileInfo>(`${serverOrigin()}/api/assets`, { method: "POST", body: form });
-};
+  projectId?: string,
+  onProgress?: (percent: number) => void
+): Promise<FileInfo> {
+  return keepScreenOn(() => {
+    if (needsChunks(file)) return uploadInChunks(file, scope, projectId, onProgress);
+    const form = new FormData();
+    // scope/projectId TRƯỚC file - server đọc projectId từ đầu stream để phát
+    // SSE `upload` progress lọc được theo project
+    form.append("scope", scope);
+    if (projectId) form.append("projectId", projectId);
+    form.append("file", file);
+    return request<FileInfo>(`${serverOrigin()}/api/assets`, { method: "POST", body: form });
+  });
+}
+
+const CHUNK_BYTES = 16 * 1024 * 1024;
+/** Số lần hỏng LIÊN TIẾP mới bỏ cuộc - gửi được thêm khúc nào là đếm lại từ đầu */
+const CHUNK_MAX_FAILS = 10;
+
+/** Mở qua domain công cộng thì Cloudflare cắt request quá 100MB → phải chia khúc */
+export function needsChunks(file: File): boolean {
+  return !isLocalNetworkHost(window.location.hostname) && file.size > CHUNK_BYTES;
+}
+
+/** Giữ màn hình sáng khi đang gửi: điện thoại tắt màn hình là trình duyệt ngừng gửi */
+export async function keepScreenOn<T>(work: () => Promise<T>): Promise<T> {
+  const lock = await navigator.wakeLock?.request("screen").catch(() => null);
+  try {
+    return await work();
+  } finally {
+    void lock?.release().catch(() => {});
+  }
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Gửi một file theo khúc 16MB. Rớt mạng hay khóa máy giữa chừng thì server cho
+ * biết đã nhận tới đâu và gửi tiếp từ đó.
+ */
+export async function uploadInChunks(
+  file: File,
+  scope: AssetScope,
+  projectId?: string,
+  onProgress?: (percent: number) => void
+): Promise<FileInfo> {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  const receivedOf = (e: unknown): number | null =>
+    e instanceof ApiError && typeof e.data.received === "number" ? e.data.received : null;
+  let offset = 0;
+  let fails = 0;
+
+  for (;;) {
+    try {
+      if (offset < file.size) {
+        const qs = new URLSearchParams({
+          id,
+          scope,
+          offset: String(offset),
+          size: String(file.size),
+          ...(projectId ? { projectId } : {}),
+        });
+        const res = await request<{ received: number }>(`/api/assets/chunk?${qs}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: file.slice(offset, offset + CHUNK_BYTES),
+        });
+        offset = res.received;
+        fails = 0;
+        onProgress?.(Math.round((offset / file.size) * 100));
+      } else {
+        return await post<FileInfo>("/api/assets/chunk-finish", {
+          id,
+          name: file.name,
+          size: file.size,
+          scope,
+          projectId,
+        });
+      }
+    } catch (e) {
+      const received = receivedOf(e);
+      const retryable =
+        received !== null ||
+        !(e instanceof ApiError) ||
+        e.status === 0 ||
+        e.status >= 500 ||
+        e.code === "UPLOAD_BUSY";
+      if (!retryable || ++fails > CHUNK_MAX_FAILS) throw e;
+      if (received !== null) offset = received;
+      await wait(Math.min(15_000, 1000 * 2 ** (fails - 1)));
+    }
+  }
+}
+
+// ============ Thông báo đẩy ============
+
+export const getPushKey = () =>
+  request<{ publicKey: string }>("/api/push").then((r) => r.publicKey);
+/** Server còn nhớ thiết bị này không */
+export const getPushStatus = (endpoint: string) =>
+  post<{ subscribed: boolean }>("/api/push/status", { endpoint }).then((r) => r.subscribed);
+export const pushSubscribe = (subscription: PushSubscriptionJSON, lang: "vi" | "en") =>
+  post<void>("/api/push/subscribe", { subscription, lang, origin: window.location.origin });
+export const pushUnsubscribe = (endpoint: string) =>
+  post<void>("/api/push/unsubscribe", { endpoint });
+export const pushTest = (endpoint: string) => post<void>("/api/push/test", { endpoint });
 
 // ============ Chat ============
 

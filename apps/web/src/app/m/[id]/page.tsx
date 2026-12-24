@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, getProject, uploadOrigin } from "@/lib/api";
+import { ApiError, getProject, keepScreenOn, needsChunks, uploadInChunks, uploadOrigin } from "@/lib/api";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -60,6 +60,14 @@ function uploadOne(
   file: File,
   onProgress: (pct: number) => void
 ): Promise<void> {
+  if (needsChunks(file)) {
+    return keepScreenOn(() => uploadInChunks(file, "project", projectId, onProgress)).then(
+      () => undefined,
+      (e) => {
+        throw e instanceof ApiError ? new UploadError(e.message, e.code) : e;
+      }
+    );
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     // Token phiên QR đi CẢ trên query (middleware xác thực của backend đọc `?k=`)

@@ -5,6 +5,7 @@ import { hasClaudeAuth, paths, repoRoot } from "./config.js";
 import { agentEnv, checkAgentToolUse } from "./agentPolicy.js";
 import * as db from "./db.js";
 import { broadcast } from "./events.js";
+import { notifySessionFinished } from "./push.js";
 import { normOutput, readMeta } from "./meta.js";
 import { isQcReportStale, readQcReport } from "./qc.js";
 import { readRenderSettings } from "./renderSettings.js";
@@ -747,6 +748,7 @@ export async function runAgent(
     } else {
       // Kết thúc hẳn: done / user interrupt / error đã hết lượt resume
       db.finishChatRun(sessionId);
+      notifySessionFinished(sessionId, status);
     }
 
     emit({ sessionId, kind: "done", status });

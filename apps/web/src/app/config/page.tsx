@@ -26,6 +26,7 @@ import { Field, SwitchField } from "@/components/Field";
 import { PageHeader } from "@/components/PageHeader";
 import { Segmented } from "@/components/Segmented";
 import { Skeleton } from "@/components/Skeleton";
+import { NotifyControl } from "@/components/NotifyControl";
 import { SystemCheckCard } from "@/components/SystemCheckCard";
 import { useT } from "@/lib/i18n";
 
@@ -367,6 +368,13 @@ export default function ConfigPage() {
 
       {/* Đặt TRÊN CÙNG: thiếu ffmpeg/Chrome thì mọi cài đặt phía dưới đều vô nghĩa */}
       <SystemCheckCard />
+
+      <Card title={t("push.title")}>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-[var(--text-muted)]">{t("push.desc")}</p>
+          <NotifyControl />
+        </div>
+      </Card>
 
       {hw && <HardwareCard hw={hw} />}
 

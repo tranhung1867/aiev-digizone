@@ -40,6 +40,7 @@ import chatRouter from "./routes/chat.js";
 import promptsRouter from "./routes/prompts.js";
 import channelsRouter from "./routes/channels.js";
 import ideasRouter from "./routes/ideas.js";
+import pushRouter from "./routes/push.js";
 import speechRouter from "./routes/speech.js";
 import usageRouter from "./routes/usage.js";
 import providersRouter from "./routes/providers.js";
@@ -165,7 +166,7 @@ function queryString(value: unknown): string {
  * Đường được phép đi bằng TOKEN PHIÊN QR (`?k=`) - DANH SÁCH TRẮNG, đúng và chỉ
  * đúng những gì trang /m trên điện thoại gọi (apps/web/src/app/m/[id]/page.tsx):
  *  - GET  /api/projects/<id>   (getProject - hiện tên project)
- *  - POST /api/assets          (upload; route còn kiểm token gắn ĐÚNG project)
+ *  - POST /api/assets, /chunk, /chunk-finish (upload; route còn kiểm token gắn ĐÚNG project)
  *
  * Trước đây là danh sách ĐEN ("mọi /api/projects/* trừ timeline, media-info")
  * so khớp PHÂN BIỆT hoa thường, trong khi router Express thì KHÔNG: `/API/Projects/x/TIMELINE?k=`
@@ -179,6 +180,9 @@ function queryString(value: unknown): string {
 const UPLOAD_TOKEN_ROUTES: ReadonlyArray<{ method: string; re: RegExp }> = [
   { method: "GET", re: /^\/api\/projects\/([^/]+)$/ },
   { method: "POST", re: /^\/api\/assets$/ },
+  // Gửi theo từng khúc (qua domain công cộng) - route assets kiểm token y như trên
+  { method: "POST", re: /^\/api\/assets\/chunk$/ },
+  { method: "POST", re: /^\/api\/assets\/chunk-finish$/ },
 ];
 
 /**
@@ -316,6 +320,7 @@ app.use("/api/chat", chatRouter);
 app.use("/api/prompts", promptsRouter);
 app.use("/api/channels", channelsRouter); // hồ sơ kênh: gu dựng dùng lại cho mọi video
 app.use("/api/ideas", ideasRouter); // ý tưởng video từ bình luận khách + kịch bản
+app.use("/api/push", pushRouter); // thông báo đẩy khi video xong
 app.use("/api/speech", speechRouter); // nói thay gõ: ghi âm ngắn -> chữ
 app.use("/api/usage", usageRouter);
 app.use("/api/providers", providersRouter);

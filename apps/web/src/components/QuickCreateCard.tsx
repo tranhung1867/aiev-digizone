@@ -148,7 +148,7 @@ export function QuickCreateCard() {
         if (uploaded.current.has(file)) continue;
         setPercent(null);
         setBusy(tf("quick.uploading", { i: i + 1, n: files.length }));
-        await uploadAsset(file, "project", id);
+        await uploadAsset(file, "project", id, setPercent);
         uploaded.current.add(file);
       }
       uploadingFor.current = null;
@@ -156,7 +156,7 @@ export function QuickCreateCard() {
         setBusy(t("quick.starting"));
         await startProjectEdit(id);
       }
-      router.push(`/projects/${id}`);
+      router.push(`/projects/${id}${startAi ? "?sent=1" : ""}`);
     } catch (e) {
       uploadingFor.current = null;
       setPercent(null);
