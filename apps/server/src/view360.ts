@@ -354,11 +354,19 @@ export interface Keyframe360 {
  */
 export type Projection360 = "flat" | "planet";
 
+/**
+ * Cách VÀO shot từ shot liền trước. "cut" = cắt thẳng; whip-* = máy quay vụt sang bên đó rồi khựng lại ở góc mới;
+ * "zoom" = lao vào rồi bật ra ở góc mới. Không đổi mốc cắt nên tiếng và phụ đề vẫn khớp.
+ */
+export type Join360 = "cut" | "whip-left" | "whip-right" | "zoom";
+const JOINS: readonly string[] = ["cut", "whip-left", "whip-right", "zoom"];
+
 export interface Shot360 {
   start: number;
   end: number;
   projection: Projection360;
   keyframes: Keyframe360[];
+  join: Join360;
   reason: string;
   /** Khung hình cho xem ai/cái gì. Agent không khai thì tính là người nói, để không lọt qua bước chặn */
   show: "speaker" | "place";
@@ -487,10 +495,13 @@ export function parsePlan(
       .sort((a, b) => a.t - b.t)
       // Hai keyframe cùng mốc: giữ cái sau, không thì nội suy chia cho 0
       .filter((k, j, all) => j === all.length - 1 || all[j + 1].t - k.t > 1e-3);
+    const join = o.join ?? "cut";
+    if (typeof join !== "string" || !JOINS.includes(join)) throw invalid(`${label}.join phải là một trong: ${JOINS.join(" | ")}`);
     return {
       start,
       end,
       projection,
+      join: join as Join360,
       keyframes,
       reason: typeof o.reason === "string" ? o.reason.trim().slice(0, 500) : "",
       show,
@@ -531,6 +542,15 @@ export function parsePlan(
     if (roll > ROLL_WARN_DEG_PER_SEC) {
       warnings.push(`Shot ${s.start}-${s.end}s xoay khung tới ${roll}°/s (nên dưới ${ROLL_WARN_DEG_PER_SEC}°/s) - giãn keyframe.`);
     }
+  }
+  const joins = shots.filter((s, i) => i > 0 && s.join !== "cut");
+  for (const s of joins) {
+    if (joinOf(shots, shots.indexOf(s)) === "cut") {
+      warnings.push(`Shot ${s.start}-${s.end}s: cú nối "${s.join}" bị bỏ vì một bên là tiny planet - ở đó là cắt thẳng.`);
+    }
+  }
+  if (joins.length > Math.max(3, durationSec / 10)) {
+    warnings.push(`${joins.length} cú nối quét/zoom trong ${Math.round(durationSec)}s là quá dày: chỉ để ở chỗ đổi khu vực, còn lại cắt thẳng.`);
   }
   const coverage = coverageOf(shots);
   const stuck = oneDirectionProblem(coverage, durationSec);
@@ -706,6 +726,68 @@ function shotPath(shot: Shot360): ShotPath {
   };
 }
 
+/** Mỗi bên điểm cắt của một cú nối, giây */
+const JOIN_SEC = 0.2;
+const JOIN_YAW = 65;
+
+/** Cú nối chỉ chạy giữa hai khung thường: đổi kiểu chiếu là sang đoạn dựng khác, góc hai bên không nối được */
+function joinOf(shots: Shot360[], i: number): Join360 {
+  const [prev, next] = [shots[i - 1], shots[i]];
+  return prev && next && prev.projection === "flat" && next.projection === "flat" ? next.join : "cut";
+}
+
+/** Nửa bề dài cú nối tại điểm cắt vào shot `i`: shot quá ngắn thì cú nối ngắn theo */
+const joinSpan = (shots: Shot360[], i: number): number =>
+  Math.min(JOIN_SEC, (shots[i].end - shots[i].start) / 4, (shots[i - 1].end - shots[i - 1].start) / 4);
+
+/**
+ * Đường đi của shot `i` kèm cú nối hai đầu: shot trước tăng tốc rời góc của nó, shot sau đang đà
+ * cùng chiều thì hãm lại đúng góc đã chọn. Cắt nằm ở chỗ nhanh nhất nên mắt không thấy.
+ */
+function joinedPath(shots: Shot360[], i: number): ShotPath {
+  const base = shotPath(shots[i]);
+  const intoThis = i > 0 ? joinOf(shots, i) : "cut";
+  const intoNext = i < shots.length - 1 ? joinOf(shots, i + 1) : "cut";
+  if (intoThis === "cut" && intoNext === "cut") return base;
+  // 0 = chưa bị ảnh hưởng, 1 = đúng điểm cắt
+  const head = (t: number): number =>
+    intoThis === "cut" ? 0 : Math.max(0, 1 - (t - shots[i].start) / joinSpan(shots, i)) ** 3;
+  const tail = (t: number): number =>
+    intoNext === "cut" ? 0 : Math.max(0, 1 - (shots[i].end - t) / joinSpan(shots, i + 1)) ** 3;
+  const dir = (j: Join360): number => (j === "whip-right" ? 1 : j === "whip-left" ? -1 : 0);
+  return {
+    ...base,
+    yaw: (t) => base.yaw(t) + JOIN_YAW * (dir(intoNext) * tail(t) - dir(intoThis) * head(t)),
+    fov: (t) =>
+      base.fov(t) * (1 - (intoNext === "zoom" ? 0.5 : 0) * tail(t)) * (1 + (intoThis === "zoom" ? 0.3 : 0) * head(t)),
+  };
+}
+
+/**
+ * Vệt nhòe quanh các cú nối, nhãn `from` -> `to`. Quét ngang 65 độ trong 0,2 giây mà khung nào cũng nét thì
+ * thành giật hình chứ không ra cú lia. null = kịch bản không có cú nối nào.
+ */
+function joinBlur(shots: Shot360[], size: Size, from: string, to: string): string | null {
+  const spans = (kinds: Join360[], part: number): string =>
+    shots
+      .map((s, i) => {
+        if (i === 0 || !kinds.includes(joinOf(shots, i))) return null;
+        const half = joinSpan(shots, i) * part;
+        return `between(t,${(s.start - half).toFixed(3)},${(s.start + half).toFixed(3)})`;
+      })
+      .filter(Boolean)
+      .join("+");
+  const whips: Join360[] = ["whip-left", "whip-right"];
+  const px = (k: number): number => Math.max(1, Math.round(size.width * k));
+  const chain: string[] = [];
+  if (spans(whips, 1)) {
+    chain.push(`avgblur=sizeX=${px(0.012)}:sizeY=1:enable='${spans(whips, 0.8)}'`);
+    chain.push(`avgblur=sizeX=${px(0.05)}:sizeY=1:enable='${spans(whips, 0.45)}'`);
+  }
+  if (spans(["zoom"], 1)) chain.push(`gblur=sigma=${px(0.008)}:enable='${spans(["zoom"], 0.45)}'`);
+  return chain.length > 0 ? `[${from}]${chain.join(",")}[${to}]` : null;
+}
+
 export interface Size {
   width: number;
   height: number;
@@ -762,7 +844,7 @@ export function buildSegments(shots: Shot360[], fps: number, size: Size): ViewSe
   let state: ViewState | null = null;
   let lines: string[] = [];
   let si = 0;
-  let current = shotPath(shots[0]);
+  let current = joinedPath(shots, 0);
   const flush = (): void => {
     const last = segments[segments.length - 1];
     if (last) last.commands = lines.join("\n") + "\n";
@@ -772,7 +854,7 @@ export function buildSegments(shots: Shot360[], fps: number, size: Size): ViewSe
     const t = f / fps;
     while (si < shots.length - 1 && t >= shots[si + 1].start - 0.5 / fps) {
       si++;
-      current = shotPath(shots[si]);
+      current = joinedPath(shots, si);
     }
     const { projection } = shots[si];
     const next = viewAt(current, t, size, projection);
@@ -858,12 +940,15 @@ export function buildRenderArgs(input: {
       `${viewOptions(seg.initial)},setsar=1${many ? ",setpts=PTS-STARTPTS" : ""}[seg${i}]`
     );
   });
+  const blur = joinBlur(plan.shots, size, "sharp", "view");
+  const flat = blur ? "sharp" : "view";
   const labels = (name: string): string => segments.map((_, i) => `[${name}${i}]`).join("");
   const filter = [
     toEquirect(src, { level: plan.level, lensFov: plan.lensFov, width: null, head: `fps=${input.fps}` }),
     ...(many ? [`[eq]split=${segments.length}${labels("eq")}`] : []),
     ...views,
-    many ? `${labels("seg")}concat=n=${segments.length}:v=1:a=0[view]` : "[seg0]null[view]",
+    many ? `${labels("seg")}concat=n=${segments.length}:v=1:a=0[${flat}]` : `[seg0]null[${flat}]`,
+    ...(blur ? [blur] : []),
     isPlainLook(input.look) ? "[view]format=yuv420p[v]" : lookGraph(input.look, "view", "v"),
   ].join(";");
   const enc =

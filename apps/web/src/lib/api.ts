@@ -4307,8 +4307,8 @@ export interface TimelineScene {
   fadeOutSec?: number;
   /** Footage: 0.25..4. Thời lượng = (round(to*fps) - round(from*fps)) / speed (`@engine/duration`). */
   speed?: number;
-  /** Kiểu chuyển cảnh sang scene KẾ, chạy trong `transitionOverlap`. Mặc định "fade". */
-  transition?: { type: TransitionType; [key: string]: unknown };
+  /** Kiểu chuyển cảnh sang scene KẾ, `frames` = độ dài, không làm lệch giờ phần sau; có `transitionOverlap` thì chạy trong đó. */
+  transition?: { type: TransitionType; frames?: number; color?: string; [key: string]: unknown };
   [key: string]: unknown;
 }
 
@@ -4324,6 +4324,20 @@ export type TransitionType =
   | "zoom-in"
   | "zoom-out"
   | "blur"
+  | "whip-left"
+  | "whip-right"
+  | "whip-up"
+  | "whip-down"
+  | "zoom-through"
+  | "spin"
+  | "iris"
+  | "clock"
+  | "wipe-diagonal"
+  | "flash"
+  | "dip-black"
+  | "light-leak"
+  | "glitch"
+  | "cover"
   | "none";
 
 /**

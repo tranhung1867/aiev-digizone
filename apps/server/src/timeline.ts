@@ -288,6 +288,15 @@ function validateScenes(v: unknown, is: Issues): void {
       else if (!TRANSITION_TYPES.includes(s.transition.type as string)) {
         is.add(`${p}.transition.type`, `phải là một trong: ${TRANSITION_TYPES.join(" | ")}`);
       }
+      if (isObj(s.transition)) {
+        const { frames, color } = s.transition;
+        if (frames !== undefined && !(isInt(frames) && frames >= 0 && frames <= TRANSITION_MAX_FRAMES)) {
+          is.add(`${p}.transition.frames`, `phải là số nguyên 0..${TRANSITION_MAX_FRAMES}`);
+        }
+        if (color !== undefined && !(typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color))) {
+          is.add(`${p}.transition.color`, 'phải là màu "#rrggbb"');
+        }
+      }
     }
 
     // Nguồn + thời lượng: khớp resolveSceneDurationInFrames của engine - chỉ
@@ -321,8 +330,24 @@ const TRANSITION_TYPES: readonly string[] = [
   "zoom-in",
   "zoom-out",
   "blur",
+  "whip-left",
+  "whip-right",
+  "whip-up",
+  "whip-down",
+  "zoom-through",
+  "spin",
+  "iris",
+  "clock",
+  "wipe-diagonal",
+  "flash",
+  "dip-black",
+  "light-leak",
+  "glitch",
+  "cover",
   "none",
 ];
+/** Song sinh của TRANSITION_MAX_FRAMES trong engines/remotion/src/manifest.ts */
+const TRANSITION_MAX_FRAMES = 60;
 /** Song sinh của LAYER_ANIMS trong engines/remotion/src/manifest.ts */
 const LAYER_ANIMS = ["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "pop", "zoom"] as const;
 const LAYER_KINDS = ["image", "video", "text", "shape"] as const;

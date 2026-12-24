@@ -83,6 +83,8 @@ export const frameTransformSchema = z.looseObject({
   flipV: z.boolean().optional(),
 });
 
+export const TRANSITION_MAX_FRAMES = 60;
+
 export const TRANSITION_TYPES = [
   "fade",
   "slide-left",
@@ -94,12 +96,35 @@ export const TRANSITION_TYPES = [
   "zoom-in",
   "zoom-out",
   "blur",
+  "whip-left",
+  "whip-right",
+  "whip-up",
+  "whip-down",
+  "zoom-through",
+  "spin",
+  "iris",
+  "clock",
+  "wipe-diagonal",
+  "flash",
+  "dip-black",
+  "light-leak",
+  "glitch",
+  "cover",
   "none",
 ] as const;
 
-/** Kiểu chuyển cảnh sang scene KẾ TIẾP - chạy trong khoảng transitionOverlap */
+/**
+ * Kiểu chuyển cảnh sang scene KẾ TIẾP. Hai cách tính giờ:
+ * - `frames` (khuyên dùng): chạy trong N frame ĐẦU của scene kế, trên khung cuối đứng yên của scene
+ *   này. Không scene nào bị kéo sớm lên nên phụ đề, sfx, tiếng không lệch.
+ * - `transitionOverlap` của scene: hai scene chồng thật, cả phần sau của video sớm lên bấy nhiêu frame.
+ *   Có overlap thì `frames` bị bỏ qua.
+ */
 export const sceneTransitionSchema = z.looseObject({
   type: z.enum(TRANSITION_TYPES),
+  frames: z.number().int().min(0).max(TRANSITION_MAX_FRAMES).optional(),
+  /** Màu tấm phủ (chỉ kiểu "cover"), "#rrggbb" */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
 /**

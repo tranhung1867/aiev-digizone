@@ -1053,7 +1053,8 @@ POST /api/projects/:id/view360/analyze  { source?, start?, end?, everySec?, leve
 POST /api/projects/:id/view360/preview  { source?, level?, lensFov?, look?, shots } -> 200 { warnings, coverage, look, sheets }
 POST /api/projects/:id/view360/apply    { source?, level?, lensFov?, look?, shots, oneDirection? } -> 202 { job, output, coverage, warnings }
 
-shots  = [{ start, end, reason, show?: "speaker"|"place", projection?: "flat"|"planet", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
+shots  = [{ start, end, reason, show?: "speaker"|"place", projection?: "flat"|"planet", join?: "cut"|"whip-left"|"whip-right"|"zoom", keyframes: [{ t, yaw, pitch?, fov?, roll? }] }]   (giây, độ)
+join   = cách đi VÀO shot (mặc định "cut"); không đổi độ dài, cạnh tiny planet thì bỏ và cảnh báo
 look   = "auto" (mặc định) | "off" | { tone?: "auto"|"off", smooth?, sharpen?, denoise? }   (0..1, mặc định 0.5)
 sheets = [{ image: relPath, times: number[] }]
 source thiếu thì lấy file 360 duy nhất trong assets/; có nhiều file -> 400 SOURCE_REQUIRED
@@ -1341,7 +1342,10 @@ kiểu + khoảng, ngoài khoảng → issue như trên (zod của engine có Đ
 - `scenes[]`: `fit` ∈ cover|contain; `transform` `{x,y: -1..1, scale: 0.1..5, rotate: -180..180, flipH,
   flipV: boolean}` (x/y = độ DỊCH tỉ lệ cạnh khung); `crop` `{top,right,bottom,left}` mỗi cạnh 0..0.45;
   `color` ColorAdjust; `volume` 0..2; `fadeInSec`/`fadeOutSec` 0..10; `speed` 0.25..4; `transition.type` ∈
-  fade|slide-left|slide-right|slide-up|slide-down|wipe-left|wipe-right|zoom-in|zoom-out|blur|none.
+  fade|slide-left|slide-right|slide-up|slide-down|wipe-left|wipe-right|zoom-in|zoom-out|blur|none|whip-left|whip-right|whip-up|whip-down|zoom-through|spin|iris|clock|
+  wipe-diagonal|flash|dip-black|light-leak|glitch|cover;
+  `transition.frames` nguyên 0..60 (độ dài cú chuyển, không đổi tổng độ dài; `transitionOverlap` > 0 thì overlap thắng);
+  `transition.color` "#rrggbb" (chỉ `cover`).
   Có `speed` thì độ dài scene footage (khi không khai `durationInFrames`) = (round(to·fps) − round(from·fps))
   / speed, làm tròn - một helper ở `engines/remotion/src/duration.ts`, song sinh `sceneDurationFrames`
   trong `apps/server/src/timeline.ts` (layoutScenes, assemble, trình phát, editor dùng chung công thức).

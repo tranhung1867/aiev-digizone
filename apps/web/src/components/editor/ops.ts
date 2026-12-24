@@ -585,6 +585,8 @@ export function splitSceneAt(
     second.zoom = z2;
   }
   if (typeof scene.transitionOverlap === "number") first.transitionOverlap = 0;
+  // Chuyển cảnh thuộc về điểm nối CŨ (nửa sau -> scene kế), điểm tách mới là cắt thẳng
+  if (scene.transition !== undefined) first.transition = undefined;
 
   const scenes = tl.scenes.slice();
   scenes.splice(index, 1, first, second);
