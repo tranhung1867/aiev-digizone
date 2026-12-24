@@ -58,7 +58,7 @@ const ALLOWED_URL_PREFIXES = [
 
 /** API loopback agent không có lý do gọi: đổi khóa, mở tunnel, cập nhật code, lấy token... */
 const SENSITIVE_API_RE =
-  /\/api\/(connections|update|tunnel|reveal|doctor|gateways|image-providers|providers|upload-session|health|chat|render-settings)\b/i;
+  /\/api\/(connections|update|tunnel|reveal|doctor|gateways|image-providers|providers|upload-session|session|health|chat|render-settings)\b/i;
 
 /** File bí mật - nhắc tới trong lệnh hoặc mở bằng Read/Grep là chặn */
 const SECRET_PATH_RES: RegExp[] = [

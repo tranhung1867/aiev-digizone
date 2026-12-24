@@ -59,6 +59,11 @@ export function hasLiveUploadSessions(): boolean {
   return sessions.size > 0;
 }
 
+/** Thu hồi mọi link QR đang sống (đổi mã truy cập) */
+export function revokeAllUploadSessions(): void {
+  sessions.clear();
+}
+
 /** Token còn hiệu lực cho đúng project (chưa hết hạn, chưa bị thu hồi)? */
 export function isValidUploadToken(token: string, projectId: string): boolean {
   if (!token || !projectId) return false;

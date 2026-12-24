@@ -93,6 +93,19 @@ export function apiToken(): string {
 }
 
 /**
+ * Đổi mã truy cập: mã cũ hết hiệu lực NGAY (kể cả cookie, vì cookie mang chính
+ * mã đó). Không ghi được .env thì ném lỗi TRƯỚC khi đổi trong bộ nhớ - đổi nửa
+ * vời là khởi động lại mã đã lộ sống dậy.
+ */
+export function rotateApiToken(): string {
+  const next = nanoid(32);
+  upsertEnvVar("AIEV_API_TOKEN", next);
+  process.env.AIEV_API_TOKEN = next;
+  cachedApiToken = next;
+  return next;
+}
+
+/**
  * Có xác thực Claude cho Agent SDK không - theo thứ tự SDK tự nhận:
  * env key (API key / OAuth token / gateway token) hoặc đăng nhập subscription
  * của Claude Code trên máy (~/.claude/.credentials.json, hoặc CLAUDE_CONFIG_DIR).

@@ -279,9 +279,10 @@ export const vi: Pick<GuideContent, Ids> = {
         paragraphs: [
           "Card cuối trang mở dashboard ra Internet để dùng qua 4G/5G. Bấm **Bật tunnel** / **Tắt tunnel**; để trống **Domain riêng (TUNNEL_DOMAIN)** thì hệ thống dùng **Quick Tunnel** với địa chỉ ngẫu nhiên.",
           "Chi tiết cách dùng cho việc gửi file từ điện thoại nằm ở mục Tải file từ điện thoại.",
+          "Nghi link hoặc mã QR đã lọt ra ngoài thì bấm **Đổi mã truy cập**: mã cũ hết hiệu lực ngay, mọi thiết bị khác phải quét mã QR mới.",
         ],
         warning:
-          "Dashboard chưa có đăng nhập: ai có link tunnel đều vào được. Không chia sẻ link, và tắt tunnel ngay khi dùng xong.",
+          "Ai có link kèm mã truy cập là điều khiển được AIEV và ra lệnh cho AI trên máy này. Mở lâu dài bằng domain riêng thì đặt Cloudflare Access (đăng nhập bằng email) phía trước TRƯỚC KHI bật tunnel, và không gửi link cho người khác.",
       },
     ],
   },
@@ -770,9 +771,10 @@ export const en: Pick<GuideContent, Ids> = {
         paragraphs: [
           "The last card puts the dashboard on the Internet so you can use it over 4G/5G. Use **Start tunnel** / **Stop tunnel**; leave **Custom domain (TUNNEL_DOMAIN)** empty and the system uses a **Quick Tunnel** with a random address.",
           "How to use it for phone uploads is covered in the Upload from your phone section.",
+          "If the link or QR code may have leaked, press **Change access code**: the old code stops working at once and every other device must scan the new QR code.",
         ],
         warning:
-          "The dashboard has no login: anyone with the tunnel link can get in. Never share the link, and stop the tunnel as soon as you are done.",
+          "Anyone with the link that carries the access code controls AIEV and can give the AI orders on this computer. To keep a custom domain open, put Cloudflare Access (email sign-in) in front BEFORE starting the tunnel, and never share the link.",
       },
     ],
   },

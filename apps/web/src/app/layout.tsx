@@ -47,6 +47,10 @@ const INSTALL_SCRIPT = `addEventListener("beforeinstallprompt",function(e){windo
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
+      <head>
+        {/* use-credentials: gửi kèm cookie để Cloudflare Access cho qua */}
+        <link rel="manifest" href="/app.webmanifest" crossOrigin="use-credentials" />
+      </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: TOKEN_URL_SCRIPT + THEME_SCRIPT + INSTALL_SCRIPT }} />
         <StaleChunkGuard />

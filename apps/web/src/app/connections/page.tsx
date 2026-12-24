@@ -63,6 +63,7 @@ import { Card } from "@/components/Card";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import { CopyButton } from "@/components/CopyButton";
 import { RemoteDashboardLink } from "@/components/RemoteDashboardLink";
+import { RotateAccessCode } from "@/components/RotateAccessCode";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Field } from "@/components/Field";
@@ -444,6 +445,8 @@ function TunnelCard({ onError }: { onError: ErrorReporter }) {
 
   const [busy, setBusy] = useState(false); // start/stop đang gửi
   const [logOpen, setLogOpen] = useState(false);
+  /** Tăng sau khi đổi mã để QR dựng lại theo mã mới */
+  const [codeVersion, setCodeVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -665,9 +668,13 @@ function TunnelCard({ onError }: { onError: ErrorReporter }) {
               <p className="mt-1 text-meta text-[var(--text-muted)]">
                 {t("tunnel.qr-note")}
               </p>
-              <RemoteDashboardLink baseUrl={status.url} />
+              <RemoteDashboardLink key={codeVersion} baseUrl={status.url} />
             </div>
           )}
+        </Row>
+
+        <Row>
+          <RotateAccessCode onRotated={() => setCodeVersion((v) => v + 1)} />
         </Row>
 
         {/* Log cloudflared - collapse */}
