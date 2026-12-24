@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -17,7 +17,17 @@ export const metadata: Metadata = {
   // Data URI biên dịch vào bundle chứ không trỏ tới /brand/favicon.png: chép đè
   // file trong public/ không đổi được favicon của ứng dụng nữa. Xem
   // scripts/build-brand.mjs.
-  icons: { icon: FAVICON },
+  icons: { icon: FAVICON, apple: "/brand/app-apple-180.png" },
+  // Mở từ icon trên màn hình chính iPhone thì chạy toàn màn hình như ứng dụng
+  appleWebApp: { capable: true, title: "AIEV", statusBarStyle: "default" },
+};
+
+// viewport-fit=cover: thanh menu đáy tự chừa vạch vuốt của iPhone bằng
+// env(safe-area-inset-bottom) - không có dòng này thì giá trị đó luôn bằng 0
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 /** Chống FOUC: áp data-theme trước khi paint. Mặc định light. */
@@ -31,11 +41,14 @@ const THEME_SCRIPT = `try{if(localStorage.getItem("theme")==="dark")document.doc
  */
 const TOKEN_URL_SCRIPT = `try{var u=new URL(location.href),t=u.searchParams.get("t");if(t&&!u.searchParams.get("k")){localStorage.setItem("aiev_api_token",t);u.searchParams.delete("t");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}}catch(e){}`;
 
+/** Sự kiện mời cài ứng dụng của Chromium hay tới trước khi React chạy - cất lại cho InstallAppButton */
+const INSTALL_SCRIPT = `addEventListener("beforeinstallprompt",function(e){window.__aievInstall=e});`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: TOKEN_URL_SCRIPT + THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: TOKEN_URL_SCRIPT + THEME_SCRIPT + INSTALL_SCRIPT }} />
         <StaleChunkGuard />
         <LanguageProvider>
           <EventsProvider>

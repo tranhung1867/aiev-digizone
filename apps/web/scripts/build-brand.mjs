@@ -47,6 +47,30 @@ const JOBS = [
   { file: "favicon.png", name: "FAVICON", height: 64 },
 ];
 
+/**
+ * Icon ứng dụng khi cài lên màn hình chính điện thoại. Hệ điều hành tự tải các
+ * file này nên phải là file thật, và phải có nền đặc: iPhone tô ĐEN chỗ trong
+ * suốt. `scale` = phần logo chiếm trong khung; bản maskable bị Android cắt tròn
+ * nên phải chừa lề rộng hơn.
+ */
+const APP_ICONS = [
+  { out: "app-192.png", size: 192, scale: 0.84 },
+  { out: "app-512.png", size: 512, scale: 0.84 },
+  { out: "app-maskable-512.png", size: 512, scale: 0.6 },
+  { out: "app-apple-180.png", size: 180, scale: 0.8 },
+];
+for (const icon of APP_ICONS) {
+  const inner = Math.round(icon.size * icon.scale);
+  const pad = Math.floor((icon.size - inner) / 2);
+  const mark = await sharp(join(SRC, "favicon.png")).resize(inner, inner).toBuffer();
+  await sharp({
+    create: { width: icon.size, height: icon.size, channels: 3, background: "white" },
+  })
+    .composite([{ input: mark, left: pad, top: pad }])
+    .png({ compressionLevel: 9, palette: true })
+    .toFile(join(SRC, icon.out));
+}
+
 const parts = [];
 let total = 0;
 

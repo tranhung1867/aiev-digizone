@@ -979,6 +979,26 @@ async function isAccessTokenRejected(res: Response): Promise<boolean> {
   }
 }
 
+/** Bắn lên window khi server từ chối vì thiếu/sai mã truy cập - Shell hiện AccessGate */
+export const ACCESS_DENIED_EVENT = "aiev:access-denied";
+
+/**
+ * Nhận mã truy cập người dùng dán vào (cả link `?t=…` lẫn mã trần), thử với
+ * server rồi mới lưu. false = mã sai; mất mạng thì ném lỗi.
+ */
+export async function saveAccessCode(input: string): Promise<boolean> {
+  const raw = input.trim();
+  const m = /[?&]t=([^&#\s]+)/.exec(raw);
+  const token = m ? decodeURIComponent(m[1]) : raw;
+  // Header chỉ nhận ASCII; ký tự khác chắc chắn không phải mã của AIEV
+  if (!/^[\x21-\x7e]+$/.test(token)) return false;
+  const res = await fetch("/api/overview", { headers: { "x-aiev-token": token } });
+  if (res.status === 401) return false;
+  if (!res.ok) throw new ApiError(String(res.status), `Lỗi HTTP ${res.status}`, res.status);
+  await persistToken(token);
+  return true;
+}
+
 async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const token = await ensureToken();
   const headers = new Headers(init?.headers);
@@ -997,6 +1017,9 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
   if (res.status === 401 && token && !retried && !uploadTokenFromUrl() && (await isAccessTokenRejected(res))) {
     dropToken();
     return request<T>(path, init, true);
+  }
+  if (res.status === 401 && !uploadTokenFromUrl() && (await isAccessTokenRejected(res))) {
+    window.dispatchEvent(new Event(ACCESS_DENIED_EVENT));
   }
   if (!res.ok) {
     let code = String(res.status);

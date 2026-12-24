@@ -339,6 +339,19 @@ export const vi: Pick<GuideContent, Ids> = {
         ],
       },
       {
+        heading: "Cài AIEV lên màn hình chính điện thoại",
+        steps: [
+          "Đặt domain riêng trước (mục ngay trên) và bật tunnel. Địa chỉ ngẫu nhiên đổi mỗi lần bật nên icon cài hôm nay mai không mở được.",
+          "Trên máy tính vào trang **Kết nối**, quét mã QR ở card Cloudflare Tunnel bằng điện thoại.",
+          "Trên điện thoại bấm **Menu** ở góc dưới, rồi **Cài lên điện thoại** và làm theo.",
+          "Lần đầu mở từ icon, nếu máy hỏi **Mã hoặc link truy cập** thì dán mã đã sao chép. Chỉ cần làm một lần.",
+        ],
+        paragraphs: [
+          "Máy tính vẫn phải bật và đang chạy AIEV: điện thoại chỉ là màn hình điều khiển, còn AI và render chạy trên máy tính. Trình chỉnh sửa video nên dùng trên máy tính.",
+        ],
+        warning: "Ai cầm điện thoại đã cài đều vào được toàn bộ dashboard. Đặt khóa màn hình cho máy.",
+      },
+      {
         heading: "Mở tunnel bằng script",
         bullets: [
           "Windows: nhấp đúp start\\tunnel.bat",
@@ -801,6 +814,19 @@ export const en: Pick<GuideContent, Ids> = {
           "For a fixed address: enter your domain in **Custom domain (TUNNEL_DOMAIN)** on **Connections**, or add TUNNEL_DOMAIN=<your-domain> to the .env file. The QR code then uses https://<domain>/m/<project>.",
           "A custom domain needs a one-time setup on the machine: cloudflared tunnel login, create and route dns.",
         ],
+      },
+      {
+        heading: "Install AIEV on your phone's home screen",
+        steps: [
+          "Set a custom domain first (section above) and start the tunnel. A random address changes on every start, so an icon installed today stops working tomorrow.",
+          "On the computer open **Connections** and scan the QR code in the Cloudflare Tunnel card with your phone.",
+          "On the phone tap **Menu** at the bottom, then **Install on this phone**, and follow the steps.",
+          "The first time you open it from the icon, if it asks for **Access code or link**, paste the code you copied. Once is enough.",
+        ],
+        paragraphs: [
+          "The computer must stay on with AIEV running: the phone is only the control screen, AI and rendering run on the computer. The video editor is best used on a computer.",
+        ],
+        warning: "Anyone holding a phone with AIEV installed can open the whole dashboard. Set a screen lock.",
       },
       {
         heading: "Starting the tunnel with a script",
