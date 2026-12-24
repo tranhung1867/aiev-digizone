@@ -492,7 +492,7 @@ export const vi: Pick<GuideContent, Ids> = {
       {
         heading: "Các track trên timeline",
         bullets: [
-          "**Video** - các scene nối tiếp nhau: footage, ảnh tĩnh, scene HyperFrames hoặc file render. Vùng chồng giữa hai scene là chuyển cảnh mờ chồng.",
+          "**Video** - các scene nối tiếp nhau: footage, ảnh tĩnh, scene HyperFrames hoặc file render. Chọn kiểu nối sang scene sau ở bảng **Thuộc tính**.",
           "**Layer** - chữ, khối màu, ảnh, video chồng lên trên; nhiều layer cùng lúc xếp thành nhiều làn.",
           "**Highlight** - thẻ key nổi bật (key chính hoặc key phụ).",
           "**Karaoke** - phụ đề karaoke chạy từng từ theo giọng.",
@@ -519,7 +519,7 @@ export const vi: Pick<GuideContent, Ids> = {
       {
         heading: "Bảng Thuộc tính",
         bullets: [
-          "**Scene** - nguồn, **Điểm vào** và **Điểm ra**, **Độ dài**, **Tắt tiếng gốc**, âm lượng, tốc độ, chuyển cảnh sang scene sau, **Zoom (punch-in)**, khung hình (cắt, lật, vừa khung) và màu (preset, độ sáng, tương phản…).",
+          "**Scene** - nguồn, **Điểm vào** và **Điểm ra**, **Độ dài**, **Tắt tiếng gốc**, âm lượng, tốc độ, chuyển cảnh sang scene sau (25 kiểu: quét máy, xuyên zoom, lóe sáng, lọt sáng… đổi độ dài cú chuyển không làm lệch phụ đề), **Zoom (punch-in)**, khung hình (cắt, lật, vừa khung) và màu (preset, độ sáng, tương phản…).",
           "**Layer** - nội dung và kiểu chữ hoặc khối màu, vị trí, cỡ, xoay, độ mờ đục, hiệu ứng vào/ra, và keyframe để layer chuyển động mượt giữa các mốc.",
           "**Phụ đề karaoke** - sửa **Cả câu** hoặc từng từ, mốc thời gian của từ, đánh dấu **Từ nhấn**.",
           "**Phụ đề** - nội dung (Enter để xuống dòng) và kiểu phụ đề áp cho cả track.",
@@ -1081,7 +1081,7 @@ export const en: Pick<GuideContent, Ids> = {
       {
         heading: "Timeline tracks",
         bullets: [
-          "**Video** - scenes played one after another: footage, still images, HyperFrames scenes or rendered files. The overlap between two scenes is a crossfade.",
+          "**Video** - scenes played one after another: footage, still images, HyperFrames scenes or rendered files. Pick how each scene joins the next one in the **Properties** panel.",
           "**Layers** - text, shapes, images and videos stacked on top; layers that overlap in time get their own lanes.",
           "**Highlight** - key cards (main key or sub key).",
           "**Karaoke** - word-by-word karaoke captions that follow the voice.",
@@ -1108,7 +1108,7 @@ export const en: Pick<GuideContent, Ids> = {
       {
         heading: "The Properties panel",
         bullets: [
-          "**Scene** - source, **In point** and **Out point**, **Length**, **Mute original audio**, volume, speed, the transition into the next scene, **Zoom (punch-in)**, framing (crop, flip, fit) and color (presets, brightness, contrast…).",
+          "**Scene** - source, **In point** and **Out point**, **Length**, **Mute original audio**, volume, speed, the transition into the next scene (25 types: whip, zoom-through, flash, light leak… changing its length never shifts captions), **Zoom (punch-in)**, framing (crop, flip, fit) and color (presets, brightness, contrast…).",
           "**Layer** - text and text style or shape style, position, size, rotation, opacity, in/out animation, and keyframes so the layer moves smoothly between points in time.",
           "**Karaoke caption** - edit the **Whole line** or single words, word timings, and mark an **Emphasized word**.",
           "**Subtitle** - the text (Enter for a new line) and a subtitle style that applies to the whole track.",

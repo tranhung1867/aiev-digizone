@@ -218,6 +218,8 @@ function view360Lines(id: string, assets: FileInfoWithDescription[], mode: "edit
       "Mở rộng fov hoặc lệch nhẹ mà vẫn giữ người nói KHÔNG tính là đã cho xem. Mỗi shot khai `show`: \"place\" (không có người nói) hoặc \"speaker\"; server từ chối khi người nói quá nửa thời lượng (409 ONE_DIRECTION).",
     "- Server TỰ làm đẹp bản phẳng (sáng, cân trắng, giảm nhiễu, mịn da, nét). File 360 nào đã có preset màu ở mục Chỉnh màu " +
       'thì gửi `"look": { "tone": "off" }` rồi áp preset lên bản phẳng, đừng chỉnh màu hai lần.',
+    "- Nối hai góc: mặc định cắt thẳng. Khi lời nói đi sang CHỖ KHÁC thì khai `join` ở shot đi vào: \"whip-left\"/\"whip-right\" " +
+      "(quét máy, chọn đúng chiều đi) hoặc \"zoom\" (vào sát một chi tiết). Khoảng 1 cú mỗi 10 giây là đủ, không đặt cạnh tiny planet.",
     "- Cú đặc trưng 360 (tiny planet, xoay lộn khung): video tour, vlog, du lịch, sự kiện từ 30 giây dùng ít nhất HAI cú - " +
       "một cú mở đầu, một cú ở chào kết / lúc nói diện tích / lúc đổi chỗ; tối đa 3-4 cú cả video. Nội dung nghiêm túc " +
       "(luật, sức khỏe, tin tức) thì bỏ. Không dùng cú nào thì ghi lý do trong báo cáo.",
@@ -661,6 +663,33 @@ function videoStyleLines(brief: Brief, videoStyle: VideoStyle | null): string[] 
   return lines;
 }
 
+/** CHUYỂN CẢNH - luật chung cho mọi loại video; phong cách dựng (nếu có) quyết định kiểu */
+function transitionLines(brief: Brief, videoStyle: VideoStyle | null): string[] {
+  const lines = [
+    "## CHUYỂN CẢNH",
+    "Đọc skill `scene-transitions` trước khi ghép scene. Mỗi chỗ nối chọn theo THỨ ĐANG ĐỔI, không rải cho vui:",
+    "- Cùng người, cùng ý: CẮT THẲNG (mặc định). Sang ý/món kế: `slide-*`, `wipe-diagonal`, `cover`. Đổi chỗ, đi tiếp: `whip-*`, " +
+      "`zoom-through`. Trôi thời gian, trước/sau: `fade`, `blur`, `clock`. Sang phần mới: `dip-black`, `cover` màu thương hiệu. " +
+      "Khoảnh khắc chụp/lộ kết quả: `flash`. Công nghệ/cảnh báo: `glitch`. Du lịch/kỷ niệm: `light-leak`.",
+    "- Cả video một kiểu chính cộng tối đa hai kiểu nhấn; `flash`, `light-leak`, `glitch`, `spin`, `clock` mỗi thứ không quá 2 lần. " +
+      "Luật, sức khỏe, tin tức, tài chính: chỉ `fade`, `wipe-*`, `slide-*`, `cover`.",
+    '- Ghi ở scene ĐI RA: `"transition": { "type": "whip-left", "frames": 8 }` (0.2-0.5 giây). `frames` KHÔNG làm đổi tổng độ dài ' +
+      "nên phụ đề, sfx, giọng không lệch; đừng thêm `transitionOverlap` khi đã có phụ đề/giọng vì nó kéo mọi thứ phía sau sớm lên.",
+    "- Đặt chỗ nối ở nhịp nghỉ giữa hai câu, không đè lên từ khóa. Trích frame giữa của từng cú để soi.",
+  ];
+  if (videoStyle) {
+    lines.push(
+      `- Phong cách dựng "${videoStyle.name}" THẮNG về kiểu chuyển: dùng đúng cách chuyển nó mô tả, danh sách trên chỉ dùng để ` +
+        "biết đặt ở đâu và bao nhiêu.",
+    );
+  }
+  if (brief.sfxMode === "none") {
+    lines.push("- Sound effect đang TẮT: chuyển cảnh im lặng, không thêm whoosh.");
+  }
+  lines.push("- Báo cáo cuối ghi các cú chuyển đã dùng: mốc giây | kiểu | lý do.", "");
+  return lines;
+}
+
 /** Sound effects theo brief.sfxMode (recommended / library / none) */
 function sfxLines(brief: Brief, recommendedSfx: SfxEntry[]): string[] {
   const lines: string[] = [];
@@ -816,6 +845,7 @@ export function buildEditPrompt(input: {
   lines.push(...brandLogoLibraryLines(brandLogoLibraryCount));
 
   lines.push(...videoStyleLines(brief, videoStyle));
+  lines.push(...transitionLines(brief, videoStyle));
 
   // --- Assets + mô tả từng file
   lines.push(`## Asset của project (\`video-projects/${id}/assets/\`)`);
@@ -1096,7 +1126,8 @@ export function buildEditorChatPrompt(input: {
         "nguyên nếu không được yêu cầu đổi): scene có `fit`, `transform` (x/y là độ dịch -1..1, scale, " +
         "rotate, flipH/flipV), `crop` (0..0.45 mỗi cạnh), `color` (preset + brightness/contrast/saturation/" +
         "temperature/tint/hue/vignette/blur), `volume`, `fadeInSec`/`fadeOutSec`, `speed` (0.25..4, thời " +
-        "lượng = (to-from)/speed), `transition.type`; `audio.sfx[]` và `audio.music` có `fadeInSec`/" +
+        "lượng = (to-from)/speed), `transition` { `type`, `frames` = độ dài cú chuyển, không đổi tổng độ dài; `color` cho `cover` } " +
+        "(chọn kiểu theo skill `scene-transitions`); `audio.sfx[]` và `audio.music` có `fadeInSec`/" +
         "`fadeOutSec`. `layers[]` = layer chồng (image/video/text/shape) vẽ trên scene, dưới phụ đề: " +
         "`from`/`durationInFrames` là FRAME TUYỆT ĐỐI, `transform.x/y` là vị trí TÂM hộp -1..1 tính từ " +
         "tâm khung, `keyframes[].frame` TƯƠNG ĐỐI so với `layer.from`; `src` phải nằm trong project.",

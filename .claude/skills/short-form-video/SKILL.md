@@ -172,7 +172,7 @@ Minimum viable background stack:
 
 > When the edit prompt has a PHONG CÁCH DỰNG (video style) section, its motion spec overrides these transition/effect rules.
 
-- **Rotate flavors.** No two consecutive transitions the same type. Six hard cuts in a row is the #1 tell for AI editing.
+- **Rotate flavors.** No two consecutive transitions the same type. Six hard cuts in a row between motion-graphics scenes is the #1 tell for AI editing. (Inside talking footage hard cuts are the default - see the `scene-transitions` skill.)
 - Face-mode transitions (`BOTTOM ↔ FULLSCREEN`) double as scene transitions when the mode changes between scenes.
 - For pure overlay scene-to-scene, install from registry: `push-up`, `flash-through-white`, `sdf-iris`, or the full shader-transitions pack. `npx hyperframes catalog --type block` to browse.
 
@@ -280,7 +280,7 @@ video-projects/<slug>/
 - Don't skip the frame verification gate. Lint exit code is not visual truth.
 - Don't author in original-time if the audio is edited. Edited-time or nothing.
 - Don't leave `background: #07121c` flat. Layer it.
-- Don't hard-cut between scenes. Rotate transition flavors.
+- Don't hard-cut between motion-graphics scenes. Rotate transition flavors, within the limits of the `scene-transitions` skill.
 - Don't polite-caption. Pop them.
 - Don't let the face sit still. Grade + Ken Burns always.
 

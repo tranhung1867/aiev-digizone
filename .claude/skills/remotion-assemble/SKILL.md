@@ -29,7 +29,7 @@ engines/remotion/
     ├── index.ts               ← entry point registering Root
     └── components/
         ├── SceneClip.tsx      ← <OffthreadVideo>/<Img> for one scene/footage clip
-        ├── Transition.tsx     ← scene transitions inside transitionOverlap (fade, slide, wipe, zoom, blur, none)
+        ├── Transition.tsx     ← scene transitions (25 types, see the scene-transitions skill)
         ├── LayerTrack.tsx     ← overlay layers (image / video PiP / text / shape)
         ├── ColorBox.tsx       ← wraps a scene/layer with its color adjust + vignette
         ├── SfxTrack.tsx       ← places <Audio> at sfx[].atFrame
@@ -60,7 +60,7 @@ Full contract: `docs/EDITOR-V2-PLAN.md` section 1. The server validator (`apps/s
 | `volume` | 0..2 (footage) | `muted: true` still wins |
 | `fadeInSec` / `fadeOutSec` | 0..10 (footage) | audio fade of the clip's own sound |
 | `speed` | 0.25..4 (footage) | playback rate. **Length = (round(to·fps) − round(from·fps)) / speed** when `durationInFrames` is absent - never compute it yourself with a different formula; the helper is `duration.ts` (server twin `sceneDurationFrames`). `durationInFrames` WINS over `speed`: if the scene has one, rewrite it in the same edit (and pin `to`) or the clip ends early (black tail) / gets cut |
-| `transition` | `{ type }` | transition INTO THE NEXT scene, played inside this scene's `transitionOverlap`. Types: `fade` (default, the old crossfade) `slide-left` `slide-right` `slide-up` `slide-down` (push) `wipe-left` `wipe-right` `zoom-in` `zoom-out` `blur` `none`. No overlap = hard cut whatever the type |
+| `transition` | `{ type, frames?: 0..60, color?: "#rrggbb" }` | transition INTO THE NEXT scene. `frames` = length; it plays over the held last frame of this scene, so the total length and every later cue stay put. `transitionOverlap` > 0 is the old way (shifts everything after it earlier) and wins over `frames`. Neither = hard cut whatever the type. Types, when to use which and how many: `scene-transitions` skill |
 
 **ColorAdjust** (scene `color` and layer `color`): `preset` = one of the 14 ids in `apps/server/src/color.ts` (approximated with CSS), `brightness` `contrast` `saturation` `temperature` `tint` -1..1 (0 = unchanged, saturation -1 = black and white, temperature + = warm), `hue` -180..180°, `vignette` 0..1, `blur` 0..20 px. This is a look on the timeline, not the ffmpeg asset grade of the `color-grading` skill - for HDR/log footage still delog the file first.
 

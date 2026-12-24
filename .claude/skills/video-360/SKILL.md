@@ -155,6 +155,10 @@ horizon is flat, then send the SAME `level` to preview and apply. Read yaw value
   speaking to the camera before the sentence ends, unless showing what they talk about.
 - **Join on motion, in one direction:** cut while something moves, and let the next shot keep that direction (pan
   right -> next pan or walk goes right). A zoom join works the same way: end pushing in, start still pushing in.
+- **`join` = how a shot is entered:** `"cut"` (default), `"whip-left"`, `"whip-right"` or `"zoom"`. The server swings or pushes
+  the virtual camera for 0.2 s on each side with motion blur; length and audio do not change. Use a whip when the words move to
+  another PLACE, turning the way the person walks or points; use `zoom` to go into a detail. About one per 10 seconds, never
+  two different directions back to back. A join next to a tiny planet is dropped with a warning.
 - **Same brightness on both sides of a cut.** Window side to dark side reads as a mistake: put a wide shot between.
 - **First and last second:** cameras get shaken or grabbed to start/stop recording. Report those seconds as trim
   candidates.

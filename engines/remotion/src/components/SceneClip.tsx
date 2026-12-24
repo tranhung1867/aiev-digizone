@@ -138,7 +138,9 @@ export const SceneClip: React.FC<{
   fps: number;
   /** Độ dài scene (frame) - cho fade âm ra; bỏ trống = không fade ra */
   durationInFrames?: number;
-}> = ({ scene, fps, durationInFrames }) => {
+  /** Khung cuối giữ lại cho chuyển cảnh: chỉ hình, không tiếng */
+  silent?: boolean;
+}> = ({ scene, fps, durationInFrames, silent = false }) => {
   const mediaSrc = useMediaSrc();
   const errorProps = useMediaErrorProps();
   const mediaStyle = mediaStyleOf(scene);
@@ -147,7 +149,7 @@ export const SceneClip: React.FC<{
     return (
       <FrameWrapper scene={scene}>
         <ZoomWrapper zoom={scene.zoom}>
-          <OffthreadVideo src={mediaSrc(scene.render)} style={mediaStyle} {...errorProps(scene.render)} />
+          <OffthreadVideo src={mediaSrc(scene.render)} {...(silent ? { muted: true } : {})} style={mediaStyle} {...errorProps(scene.render)} />
         </ZoomWrapper>
       </FrameWrapper>
     );
@@ -180,7 +182,7 @@ export const SceneClip: React.FC<{
             src={mediaSrc(scene.srcVideo)}
             startFrom={startFrom}
             endAt={endAt}
-            muted={scene.muted ?? false}
+            muted={silent || (scene.muted ?? false)}
             {...(speed !== 1 ? { playbackRate: speed } : {})}
             {...(volume !== undefined ? { volume } : {})}
             style={mediaStyle}

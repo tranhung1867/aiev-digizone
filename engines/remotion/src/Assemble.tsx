@@ -1,8 +1,9 @@
 import React from "react";
-import { AbsoluteFill, Audio, Img, Sequence, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Freeze, Img, Sequence, useVideoConfig } from "remotion";
 import {
   resolveSceneDurationInFrames,
   type Manifest,
+  type Scene,
 } from "./manifest";
 import { CaptionTrack } from "./components/CaptionTrack";
 import { HighlightTrack } from "./components/HighlightTrack";
@@ -37,13 +38,31 @@ export const Assemble: React.FC<Manifest> = (manifest) => {
     // Chuyển cảnh VÀO của scene này do scene LIỀN TRƯỚC quyết định (overlap +
     // kiểu); chuyển cảnh RA là của chính nó (chỉ khi có scene kế).
     const prev = index > 0 ? scenes[index - 1] : null;
+    const held = prev ? heldFrames(prev, duration) : 0;
     const enter: TransitionSide | null = prev
-      ? { type: prev.transition?.type ?? "fade", frames: prev.transitionOverlap ?? 0 }
+      ? {
+          type: prev.transition?.type ?? "fade",
+          frames: held || (prev.transitionOverlap ?? 0),
+          color: prev.transition?.color,
+        }
       : null;
     const exit: TransitionSide | null =
       index < scenes.length - 1
         ? { type: scene.transition?.type ?? "fade", frames: scene.transitionOverlap ?? 0 }
         : null;
+
+    // `transition.frames`: scene trước đã hết giờ, giữ khung CUỐI của nó nằm dưới cho scene này đè lên
+    const prevDuration = prev ? resolveSceneDurationInFrames(prev, fps) : 0;
+    const tail =
+      prev && enter && held > 0 ? (
+        <Sequence key={`${prev.id}-tail`} from={from} durationInFrames={held} premountFor={fps}>
+          <Transition exit={enter} durationInFrames={held}>
+            <Freeze frame={prevDuration - 1}>
+              <SceneClip scene={prev} fps={fps} durationInFrames={prevDuration} silent />
+            </Freeze>
+          </Transition>
+        </Sequence>
+      ) : null;
 
     const sequence = (
       <Sequence key={scene.id} from={from} durationInFrames={duration}>
@@ -54,7 +73,7 @@ export const Assemble: React.FC<Manifest> = (manifest) => {
     );
 
     from += duration - (scene.transitionOverlap ?? 0);
-    return sequence;
+    return [tail, sequence];
   });
 
   return (
@@ -108,6 +127,12 @@ export const Assemble: React.FC<Manifest> = (manifest) => {
     </AbsoluteFill>
   );
 };
+
+/** Số frame chuyển cảnh kiểu không lệch giờ, kẹp theo độ dài scene đang vào. 0 = scene dùng overlap / cắt thẳng */
+const heldFrames = (prev: Scene, duration: number): number =>
+  (prev.transitionOverlap ?? 0) > 0 || prev.transition?.type === "none"
+    ? 0
+    : Math.min(prev.transition?.frames ?? 0, duration);
 
 /**
  * Logo đóng góc. Chỉ đổi KÍCH THƯỚC và VỊ TRÍ - không bóp méo, không tô lại,

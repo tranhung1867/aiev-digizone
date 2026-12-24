@@ -442,6 +442,7 @@ function SceneForm({
   const isLast = index === timeline.scenes.length - 1;
   const next = timeline.scenes[index + 1];
   const nextDuration = next ? sceneDurationFrames(next, fps) : null;
+  const trFrames = readNum(readRecord(scene.transition).frames, 0);
 
   return (
     <>
@@ -544,18 +545,44 @@ function SceneForm({
           idPrefix={sid}
           disabled={isLast}
           onPick={(type) => {
-            const overlap = scene.transitionOverlap ?? 0;
-            // Chọn một kiểu chuyển mà độ chồng đang là 0 thì kiểu đó không bao giờ
-            // hiện ra - đặt sẵn 0.5s (kẹp theo độ dài hai scene) để thấy được ngay
-            let nextOverlap: number | undefined;
-            if (type !== "none" && overlap <= 0 && duration !== null && nextDuration !== null) {
-              nextOverlap = Math.max(1, Math.min(Math.round(fps / 2), duration - 1, nextDuration - 1));
-            }
+            // Chưa có độ dài thì kiểu vừa chọn không bao giờ hiện ra - đặt sẵn theo kiểu. Dùng
+            // `frames` chứ không dùng độ chồng: không đẩy phụ đề, sfx, tiếng phía sau lệch đi
+            const needsLength = type !== "none" && (scene.transitionOverlap ?? 0) <= 0 && trFrames <= 0;
+            const frames = needsLength
+              ? Math.max(1, Math.min(Math.round(transitionSeconds(type) * fps), nextDuration ?? fps))
+              : trFrames;
             scenePatcher(actions, scene.id)({
-              transition: mergeNested(scene.transition, { type }, { type: "fade" }),
-              ...(nextOverlap !== undefined ? { transitionOverlap: nextOverlap } : {}),
+              transition: mergeNested(
+                scene.transition,
+                { type, frames: type === "none" ? 0 : frames },
+                // Có độ dài thì phải ghi rõ cả kiểu: engine đòi `type` khi có `transition`
+                { type: frames > 0 ? "" : "fade", frames: 0 },
+              ),
             });
           }}
+        />
+        <NumberField
+          id={`${sid}-tr-frames`}
+          label={t("editor.inspector2.transition-length")}
+          unit="s"
+          value={trFrames / fps}
+          min={0}
+          max={Math.min(TRANSITION_MAX_FRAMES, nextDuration ?? TRANSITION_MAX_FRAMES) / fps}
+          disabled={isLast || (scene.transitionOverlap ?? 0) > 0}
+          hint={
+            (scene.transitionOverlap ?? 0) > 0
+              ? t("editor.inspector2.transition-length-overlap")
+              : t("editor.inspector2.transition-length-hint")
+          }
+          onCommit={(sec) =>
+            scenePatcher(actions, scene.id)({
+              transition: mergeNested(
+                scene.transition,
+                { type: readStr(readRecord(scene.transition).type) ?? "fade", frames: Math.round(sec * fps) },
+                { type: "", frames: 0 },
+              ),
+            })
+          }
         />
         <NumberField
           id={`${sid}-overlap`}
@@ -1498,9 +1525,32 @@ const TRANSITION_TYPES = [
   "zoom-in",
   "zoom-out",
   "blur",
+  "whip-left",
+  "whip-right",
+  "whip-up",
+  "whip-down",
+  "zoom-through",
+  "spin",
+  "iris",
+  "clock",
+  "wipe-diagonal",
+  "flash",
+  "dip-black",
+  "light-leak",
+  "glitch",
+  "cover",
   "none",
 ] as const;
 type TransitionKind = (typeof TRANSITION_TYPES)[number];
+
+const TRANSITION_MAX_FRAMES = 60;
+
+/** Độ dài đặt sẵn theo kiểu: cú quét phải nhanh mới ra cú quét, hòa hình và lóe sáng cần lâu hơn */
+function transitionSeconds(type: TransitionKind): number {
+  if (type.startsWith("whip-") || type === "flash" || type === "glitch") return 0.27;
+  if (type === "light-leak" || type === "dip-black" || type === "cover") return 0.55;
+  return 0.4;
+}
 
 function useTransitionLabel(): (type: TransitionKind) => string {
   const { t } = useT();
@@ -1526,6 +1576,34 @@ function useTransitionLabel(): (type: TransitionKind) => string {
         return t("editor.inspector2.tr.zoom-out");
       case "blur":
         return t("editor.inspector2.tr.blur");
+      case "whip-left":
+        return t("editor.inspector2.tr.whip-left");
+      case "whip-right":
+        return t("editor.inspector2.tr.whip-right");
+      case "whip-up":
+        return t("editor.inspector2.tr.whip-up");
+      case "whip-down":
+        return t("editor.inspector2.tr.whip-down");
+      case "zoom-through":
+        return t("editor.inspector2.tr.zoom-through");
+      case "spin":
+        return t("editor.inspector2.tr.spin");
+      case "iris":
+        return t("editor.inspector2.tr.iris");
+      case "clock":
+        return t("editor.inspector2.tr.clock");
+      case "wipe-diagonal":
+        return t("editor.inspector2.tr.wipe-diagonal");
+      case "flash":
+        return t("editor.inspector2.tr.flash");
+      case "dip-black":
+        return t("editor.inspector2.tr.dip-black");
+      case "light-leak":
+        return t("editor.inspector2.tr.light-leak");
+      case "glitch":
+        return t("editor.inspector2.tr.glitch");
+      case "cover":
+        return t("editor.inspector2.tr.cover");
       case "none":
         return t("editor.inspector2.tr.none");
     }
@@ -1944,7 +2022,11 @@ function TransitionTypeField({
     <Field
       label={t("editor.inspector2.transition-type")}
       htmlFor={`${idPrefix}-tr-type`}
-      hint={(scene.transitionOverlap ?? 0) <= 0 && !disabled ? t("editor.inspector2.transition-type-hint") : undefined}
+      hint={
+        (scene.transitionOverlap ?? 0) <= 0 && readNum(readRecord(scene.transition).frames, 0) <= 0 && !disabled
+          ? t("editor.inspector2.transition-type-hint")
+          : undefined
+      }
     >
       <select
         id={`${idPrefix}-tr-type`}
