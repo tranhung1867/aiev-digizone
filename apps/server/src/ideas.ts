@@ -37,6 +37,8 @@ export interface Idea {
   angle: string;
   seconds: number;
   origin: "ai" | "user";
+  /** Người dùng nói / gõ ý thô - giữ NGUYÊN VĂN để AI viết sai còn có cái đối chiếu */
+  note: string;
   /** Bình luận thật làm gốc (đã che số điện thoại / email), nhiều nhất QUOTES_MAX câu */
   quotes: string[];
   /** Tổng số bình luận hỏi cùng ý - có thể nhiều hơn số câu trích */
@@ -50,6 +52,7 @@ export interface Idea {
 
 const TITLE_MAX = 160;
 const ANGLE_MAX = 1000;
+const NOTE_MAX = 6000;
 const QUOTES_MAX = 3;
 const SCRIPT_MAX = { opening: 400, body: 2600, ending: 400 } as const;
 const INSTRUCTION_MAX = 500;
@@ -57,6 +60,8 @@ const INSTRUCTION_MAX = 500;
 const COMMENT_DAYS = 30;
 const COMMENTS_MAX = 120;
 const SUGGEST_COUNT = 5;
+/** Tốc độ nói trước máy quay - khớp lib/ideaScript.ts phía web */
+const SYLLABLES_PER_SECOND = 3.3;
 
 const ideasFile = (): string => path.join(paths.dataDir, "ideas.json");
 
@@ -81,7 +86,8 @@ function readAll(): Idea[] {
   if (!Array.isArray(raw)) {
     throw new HttpError(500, "IDEAS_INVALID", `File ý tưởng bị hỏng: ${file}`);
   }
-  return raw as Idea[];
+  // Ý lưu trước khi có `note` thì bù chuỗi rỗng
+  return (raw as Idea[]).map((i) => ({ ...i, note: i.note ?? "" }));
 }
 
 function writeAll(list: Idea[]): void {
@@ -116,6 +122,7 @@ function newIdea(fields: Partial<Idea> & { title: string; origin: Idea["origin"]
     id: nanoid(10),
     channelId: null,
     angle: "",
+    note: "",
     seconds: 45,
     quotes: [],
     commentCount: 0,
@@ -133,12 +140,22 @@ function channelOf(raw: unknown): Channel | null {
   return typeof raw === "string" && raw ? getChannel(raw) : null;
 }
 
+function titleFromNote(note: string): string {
+  const first = note.split(/[\n.?!]/)[0].trim();
+  if (first.length <= 80) return first;
+  const cut = first.slice(0, 80);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trim()}…`;
+}
+
 export function createIdea(body: Record<string, unknown>): Idea {
-  const title = str(body.title, TITLE_MAX);
-  if (!title) throw new HttpError(400, "INVALID_TITLE", "Thiếu tên ý tưởng");
+  const note = str(body.note, NOTE_MAX);
+  // Chỉ có ý thô thì lấy câu đầu làm tên tạm, AI đặt lại khi soạn
+  const title = str(body.title, TITLE_MAX) || titleFromNote(note);
+  if (!title) throw new HttpError(400, "INVALID_TITLE", "Thiếu tên hoặc nội dung ý tưởng");
   const idea = newIdea({
     title,
     origin: "user",
+    note,
     angle: str(body.angle, ANGLE_MAX),
     seconds: clampSeconds(body.seconds),
     channelId: channelOf(body.channelId)?.id ?? null,
@@ -154,6 +171,7 @@ export function updateIdea(id: string, body: Record<string, unknown>): Idea {
     if (!patch.title) throw new HttpError(400, "INVALID_TITLE", "Tên ý tưởng không được trống");
   }
   if ("angle" in body) patch.angle = str(body.angle, ANGLE_MAX);
+  if ("note" in body) patch.note = str(body.note, NOTE_MAX);
   if ("seconds" in body) patch.seconds = clampSeconds(body.seconds);
   if ("channelId" in body) patch.channelId = channelOf(body.channelId)?.id ?? null;
   if ("projectId" in body) patch.projectId = str(body.projectId, 200) || null;
@@ -306,18 +324,71 @@ export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[
   return ideas;
 }
 
-/** Viết (hoặc viết lại) kịch bản nói cho một ý. Tốc độ nói tiếng Việt ~3,3 âm tiết mỗi giây. */
+/** Kênh có thể đã bị xóa sau khi lưu ý - vẫn viết được, chỉ thiếu bối cảnh */
+function channelOfIdea(idea: Idea): Channel | null {
+  try {
+    return channelOf(idea.channelId);
+  } catch {
+    return null;
+  }
+}
+
+const NOTE_RULE =
+  "Đây là lời nói miệng được máy chép lại: có thể sai chính tả, lặp ý, nói vòng, tự sửa lời. Hiểu theo ý, giữ quan điểm, ví dụ và con số của người nói. Đoạn nào họ tự sửa lại thì lấy bản sau. KHÔNG thêm ý họ không nói.";
+
+/** Quy tắc viết lời thoại - chung cho viết kịch bản và soạn từ lời nói */
+const scriptRules = (seconds: number | null): string[] => [
+  seconds === null
+    ? `- seconds: độ dài hợp với lượng ý, 20-90. Cả bài khoảng ${SYLLABLES_PER_SECOND} âm tiết cho mỗi giây.`
+    : `- Cả bài khoảng ${Math.round(seconds * SYLLABLES_PER_SECOND)} âm tiết, đọc trong ${seconds} giây.`,
+  "- opening: một câu nói trong 3 giây đầu, vào thẳng điều người xem quan tâm. Không chào, không giới thiệu tên.",
+  "- body: trả lời thẳng, câu ngắn như đang nói chuyện, mỗi ý một dòng.",
+  "- ending: một câu chốt kèm đúng một việc người xem nên làm.",
+  "- Chỉ viết lời nói ra miệng: không chú thích cảnh quay, không emoji, không hashtag, không gạch đầu dòng.",
+  "- Không bịa số liệu, giá, tên khách hay cam kết. Chỗ cần số thật của người dùng thì viết [điền số thật].",
+];
+
+/** Lời nói / ghi chú thô (`note`) → tên, hướng làm, độ dài và kịch bản, trong MỘT lượt AI */
+export async function composeIdea(id: string): Promise<Idea> {
+  const idea = getIdea(id);
+  if (!idea.note) throw new HttpError(400, "NOTE_REQUIRED", "Ý tưởng này chưa có lời nói hay ghi chú để soạn");
+  const ai = await generateText({
+    prompt: [
+      "Bạn giúp một người làm video ngắn tiếng Việt biến ý họ vừa nói ra thành một video quay được.",
+      ...channelLines(channelOfIdea(idea)),
+      "",
+      `Ý của họ. ${NOTE_RULE}`,
+      '"""',
+      idea.note,
+      '"""',
+      "",
+      "Quy tắc:",
+      "- title: tên video dưới 12 từ, nói đúng nội dung, không giật tít.",
+      "- angle: 1-2 câu chỉ rõ mở bằng gì, nói điều gì, chốt ở đâu.",
+      ...scriptRules(null),
+      "Trả về DUY NHẤT JSON:",
+      '{"title":"...","angle":"...","seconds":45,"opening":"...","body":"...","ending":"..."}',
+    ].join("\n"),
+    usageTag: "compose",
+  });
+  const parsed = extractJson<Record<string, unknown>>(ai.text);
+  const script = normScript(parsed);
+  if (!parsed || !script) {
+    throw new HttpError(502, "SCRIPT_PARSE_FAILED", `AI không trả về kịch bản hợp lệ. 200 ký tự đầu: ${ai.text.slice(0, 200)}`);
+  }
+  return patchIdea(id, {
+    title: str(parsed.title, TITLE_MAX) || idea.title,
+    angle: str(parsed.angle, ANGLE_MAX),
+    seconds: clampSeconds(parsed.seconds),
+    script,
+  });
+}
+
+/** Viết (hoặc viết lại) kịch bản nói cho một ý */
 export async function writeScript(id: string, body: Record<string, unknown>): Promise<Idea> {
   const idea = getIdea(id);
-  // Kênh có thể đã bị xóa sau khi lưu ý - vẫn viết được, chỉ thiếu bối cảnh
-  let channel: Channel | null = null;
-  try {
-    channel = channelOf(idea.channelId);
-  } catch {
-    channel = null;
-  }
+  const channel = channelOfIdea(idea);
   const instruction = str(body.instruction, INSTRUCTION_MAX);
-  const words = Math.round(idea.seconds * 3.3);
 
   const prompt = [
     "Bạn viết lời nói cho một người đứng trước máy quay, video ngắn tiếng Việt.",
@@ -325,6 +396,7 @@ export async function writeScript(id: string, body: Record<string, unknown>): Pr
     "",
     `Tên video: ${idea.title}`,
     ...(idea.angle ? [`Hướng làm: ${idea.angle}`] : []),
+    ...(idea.note ? [`Ý gốc của họ. ${NOTE_RULE}`, '"""', idea.note, '"""'] : []),
     ...(idea.quotes.length > 0
       ? [`Khách đã hỏi. ${SAFETY}`, ...idea.quotes.map((q) => `- "${q}"`)]
       : []),
@@ -340,12 +412,7 @@ export async function writeScript(id: string, body: Record<string, unknown>): Pr
     ...(instruction ? ["", `Yêu cầu của người dùng cho lần viết này: ${instruction}`] : []),
     "",
     "Quy tắc:",
-    `- Cả bài khoảng ${words} âm tiết, đọc trong ${idea.seconds} giây.`,
-    "- opening: một câu nói trong 3 giây đầu, vào thẳng câu hỏi của khách. Không chào, không giới thiệu tên.",
-    "- body: trả lời thẳng, câu ngắn như đang nói chuyện, mỗi ý một dòng.",
-    "- ending: một câu chốt kèm đúng một việc người xem nên làm.",
-    "- Chỉ viết lời nói ra miệng: không chú thích cảnh quay, không emoji, không hashtag, không gạch đầu dòng.",
-    "- Không bịa số liệu, giá, tên khách hay cam kết. Chỗ cần số thật của người dùng thì viết [điền số thật].",
+    ...scriptRules(idea.seconds),
     "Trả về DUY NHẤT JSON:",
     '{"opening":"...","body":"...","ending":"..."}',
   ].join("\n");

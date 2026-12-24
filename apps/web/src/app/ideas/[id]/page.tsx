@@ -27,6 +27,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { DictateButton } from "@/components/DictateButton";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Field } from "@/components/Field";
@@ -251,6 +252,13 @@ export default function IdeaPage() {
                     </select>
                   </Field>
                 </div>
+                {idea.note && (
+                  <Field label={t("ideas.note-label")}>
+                    <p className="whitespace-pre-line text-sm text-[var(--text-muted)]">
+                      {idea.note}
+                    </p>
+                  </Field>
+                )}
                 {idea.quotes.length > 0 && (
                   <Field label={`${t("ideas.quotes")} (${idea.commentCount})`}>
                     <ul className="flex flex-col gap-2">
@@ -360,7 +368,17 @@ export default function IdeaPage() {
                   />
                 </Field>
               )}
-              <div>
+              <div className="flex flex-wrap items-start gap-2">
+                {hasScript && (
+                  <DictateButton
+                    disabled={busy !== null}
+                    onText={(text) =>
+                      setInstruction((cur) =>
+                        [cur.trim(), text].filter(Boolean).join(" ").slice(0, 500)
+                      )
+                    }
+                  />
+                )}
                 <Button
                   variant={hasScript ? "secondary" : "primary"}
                   disabled={busy !== null || !form.title.trim()}

@@ -40,6 +40,7 @@ import chatRouter from "./routes/chat.js";
 import promptsRouter from "./routes/prompts.js";
 import channelsRouter from "./routes/channels.js";
 import ideasRouter from "./routes/ideas.js";
+import speechRouter from "./routes/speech.js";
 import usageRouter from "./routes/usage.js";
 import providersRouter from "./routes/providers.js";
 import stylesRouter from "./routes/stylesRoute.js";
@@ -315,6 +316,7 @@ app.use("/api/chat", chatRouter);
 app.use("/api/prompts", promptsRouter);
 app.use("/api/channels", channelsRouter); // hồ sơ kênh: gu dựng dùng lại cho mọi video
 app.use("/api/ideas", ideasRouter); // ý tưởng video từ bình luận khách + kịch bản
+app.use("/api/speech", speechRouter); // nói thay gõ: ghi âm ngắn -> chữ
 app.use("/api/usage", usageRouter);
 app.use("/api/providers", providersRouter);
 app.use("/api/styles", stylesRouter);

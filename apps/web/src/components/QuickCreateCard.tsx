@@ -24,6 +24,7 @@ import {
   type Idea,
 } from "@/lib/api";
 import { BriefWarnings } from "@/components/BriefWarnings";
+import { DictateButton } from "@/components/DictateButton";
 import { DEFAULT_BRIEF } from "@/components/BriefFields";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -292,6 +293,16 @@ export function QuickCreateCard() {
               onChange={(e) => setRequest(e.target.value)}
               placeholder={t("quick.request-placeholder")}
             />
+            <div className="mt-2">
+              <DictateButton
+                disabled={locked}
+                onText={(text) =>
+                  setRequest((cur) =>
+                    [cur.trim(), text].filter(Boolean).join(" ").slice(0, 4000)
+                  )
+                }
+              />
+            </div>
           </Field>
         </div>
 

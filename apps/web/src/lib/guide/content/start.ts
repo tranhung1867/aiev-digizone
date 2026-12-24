@@ -267,8 +267,17 @@ export const vi: Pick<GuideContent, Ids> = {
           "Gõ chủ đề nếu muốn xoay quanh một chuyện, rồi bấm **Gợi ý ý tưởng**.",
           "Mỗi đề xuất ghi có bao nhiêu bình luận hỏi và trích câu thật của khách. Bấm **Viết kịch bản** để nhận, **Bỏ** để ẩn - ý đã bỏ không bị gợi ý lại.",
         ],
-        tip: "Tự nghĩ ra ý thì bấm **Thêm ý tưởng**, AI vẫn viết kịch bản được.",
         warning: "Bình luận chỉ có khi bài được đăng qua mục Mạng xã hội. Số điện thoại và email trong bình luận bị che trước khi gửi cho AI.",
+      },
+      {
+        heading: "Nói ý của bạn",
+        steps: [
+          "Bấm **Thêm ý tưởng**, rồi bấm **Nói**. Trình duyệt hỏi quyền micro thì bấm cho phép.",
+          "Nói tự nhiên, tối đa 5 phút, bấm **Xong** khi hết ý. Chữ hiện ra trong ô để bạn sửa, bấm **Nói** lần nữa để nói thêm.",
+          "Bấm **Để AI soạn** để có tên video, hướng làm và kịch bản, hoặc **Lưu nguyên văn** để dành. Lời gốc luôn được giữ trong ý tưởng.",
+        ],
+        tip: "Nút **Nói** cũng có ở ô viết lại kịch bản và ở Tạo video nhanh.",
+        warning: "Lời nói được chép ngay trên máy tính và file ghi âm bị xóa sau đó. Nếu đổi Máy chép lời sang Gemini hoặc Soniox thì tiếng được gửi cho dịch vụ đó.",
       },
       {
         heading: "Kịch bản",
@@ -847,8 +856,17 @@ export const en: Pick<GuideContent, Ids> = {
           "Type a topic if you want to focus on one thing, then click **Suggest ideas**.",
           "Each suggestion shows how many comments asked and quotes a real one. Click **Write script** to take it or **Dismiss** to hide it - dismissed ideas are not suggested again.",
         ],
-        tip: "Have your own idea? Click **Add idea**; the AI can still write the script.",
         warning: "Comments only exist for posts published through Social media. Phone numbers and emails are masked before anything is sent to the AI.",
+      },
+      {
+        heading: "Speak your idea",
+        steps: [
+          "Click **Add idea**, then **Speak**. Allow the microphone when the browser asks.",
+          "Talk naturally for up to 5 minutes and click **Done**. The words appear in the box for you to edit; click **Speak** again to add more.",
+          "Click **Let AI write it up** to get a title, an angle and a script, or **Save as is** for later. Your original words always stay with the idea.",
+        ],
+        tip: "**Speak** is also available when rewriting a script and in Quick create.",
+        warning: "Speech is transcribed on this computer and the recording is deleted afterwards. If you switch the transcriber to Gemini or Soniox, the audio is sent to that service.",
       },
       {
         heading: "The script",

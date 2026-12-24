@@ -2,11 +2,12 @@
 
 /** Ý tưởng video: AI gợi ý từ bình luận khách, người dùng chọn cái đáng làm. */
 
-import { FolderOpen, Lightbulb, Loader2, PenLine, Plus, Sparkles, X } from "lucide-react";
+import { FolderOpen, Lightbulb, Loader2, Mic, PenLine, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
+  composeIdea,
   createIdea,
   getChannels,
   getIdeas,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/api";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
+import { DictateButton } from "@/components/DictateButton";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -50,9 +52,14 @@ export default function IdeasPage() {
   const [suggesting, setSuggesting] = useState(false);
   const [writingId, setWritingId] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; detail: string } | null>(null);
-  const [newTitle, setNewTitle] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
+  /** Ý thô đang nói / gõ - null = hộp thoại đóng */
+  const [note, setNote] = useState<string | null>(null);
+  const [creating, setCreating] = useState<"compose" | "raw" | null>(null);
+  /** Ý đã lưu nhưng AI soạn hỏng - bấm lại thì soạn tiếp, không tạo ý thứ hai */
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<{ message: string; detail: string } | null>(
+    null
+  );
 
   const load = useCallback(async () => {
     try {
@@ -121,22 +128,34 @@ export default function IdeasPage() {
     }
   }
 
-  async function onCreate() {
-    const title = newTitle?.trim();
-    if (!title || creating) return;
-    setCreating(true);
+  async function onCreate(mode: "compose" | "raw") {
+    const text = note?.trim();
+    if (!text || creating) return;
+    setCreating(mode);
     setCreateError(null);
+    let saved = false;
     try {
-      const idea = await createIdea({ title, channelId });
+      // Lưu TRƯỚC khi gọi AI: AI hỏng thì lời vừa nói vẫn còn
+      const idea = draftId
+        ? await updateIdea(draftId, { note: text, channelId })
+        : await createIdea({ note: text, channelId });
+      setDraftId(idea.id);
+      saved = true;
+      if (mode === "compose") await composeIdea(idea.id);
       router.push(`/ideas/${idea.id}`);
     } catch (e) {
-      setCreateError(textOf(e));
-      setCreating(false);
+      setCreateError({
+        message: t(saved ? "ideas.compose-error" : "ideas.save-error"),
+        detail: textOf(e),
+      });
+      setCreating(null);
     }
   }
 
   const closeCreate = () => {
-    if (!creating) setNewTitle(null);
+    if (creating) return;
+    setNote(null);
+    if (draftId) load();
   };
   const countOf = (s: Tab) => ideas?.filter((i) => i.status === s).length ?? 0;
   const shown = ideas?.filter((i) => i.status === tab) ?? [];
@@ -149,13 +168,13 @@ export default function IdeasPage() {
         subtitle={t("ideas.subtitle")}
         actions={
           <Button
-            variant="secondary"
             onClick={() => {
               setCreateError(null);
-              setNewTitle("");
+              setDraftId(null);
+              setNote("");
             }}
           >
-            <Plus size={16} strokeWidth={2} />
+            <Mic size={16} strokeWidth={2} />
             {t("ideas.add")}
           </Button>
         }
@@ -314,32 +333,59 @@ export default function IdeasPage() {
 
       <Modal
         title={t("ideas.add")}
-        open={newTitle !== null}
+        open={note !== null}
         onClose={closeCreate}
         footer={
           <>
-            <Button variant="secondary" onClick={closeCreate} disabled={creating}>
+            <Button variant="secondary" onClick={closeCreate} disabled={creating !== null}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={onCreate} disabled={creating || !newTitle?.trim()}>
-              {creating ? t("common.saving") : t("common.save")}
+            <Button
+              variant="secondary"
+              onClick={() => onCreate("raw")}
+              disabled={creating !== null || !note?.trim()}
+            >
+              {creating === "raw" ? t("common.saving") : t("ideas.keep-raw")}
+            </Button>
+            <Button
+              onClick={() => onCreate("compose")}
+              disabled={creating !== null || !note?.trim()}
+            >
+              {creating === "compose" ? (
+                <Loader2 size={15} strokeWidth={2} className="animate-spin" />
+              ) : (
+                <Sparkles size={15} strokeWidth={2} />
+              )}
+              {creating === "compose" ? t("ideas.composing") : t("ideas.compose")}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-4">
-          {createError && <ErrorBanner message={t("ideas.save-error")} detail={createError} />}
-          <Field label={t("ideas.title-label")} htmlFor="idea-new-title">
-            <input
-              id="idea-new-title"
+          {createError && <ErrorBanner {...createError} />}
+          <Field
+            label={t("ideas.note")}
+            htmlFor="idea-new-note"
+            hint={t("ideas.note-hint")}
+          >
+            <textarea
+              id="idea-new-note"
               className="input"
-              autoFocus
-              maxLength={160}
-              value={newTitle ?? ""}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={t("ideas.title-placeholder")}
+              rows={7}
+              maxLength={6000}
+              value={note ?? ""}
+              disabled={creating !== null}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={t("ideas.note-placeholder")}
             />
           </Field>
+          <DictateButton
+            disabled={creating !== null}
+            onText={(text) =>
+              // null = hộp thoại đã đóng trong lúc chép lời
+              setNote((cur) => (cur === null ? cur : [cur.trim(), text].filter(Boolean).join(" ")))
+            }
+          />
         </div>
       </Modal>
     </div>

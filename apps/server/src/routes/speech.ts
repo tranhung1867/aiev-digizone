@@ -1,0 +1,103 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Router } from "express";
+import multer from "multer";
+import { nanoid } from "nanoid";
+import { paths } from "../config.js";
+import { isSttProvider, sttCapabilities, transcribeWith, type SttProvider } from "../stt.js";
+import { HttpError, ensureDir } from "../util.js";
+
+/**
+ * NÓI THAY GÕ - bóc lời một đoạn ghi âm ngắn thành chữ để điền vào ô nhập.
+ *
+ * Chạy nền rồi hỏi lại thay vì giữ request: whisper mất từ vài giây tới cả phút
+ * tùy máy, mà Cloudflare Tunnel (điện thoại đi đường này) cắt request sau 100 giây.
+ *
+ * File ghi âm và transcript bị XÓA ngay khi xong - chỉ có chữ quay về trình duyệt.
+ */
+
+interface SpeechTask {
+  id: string;
+  status: "running" | "done" | "error";
+  text?: string;
+  error?: string;
+  finishedAt?: number;
+}
+
+const TASK_KEEP_MS = 10 * 60_000;
+const tasks = new Map<string, SpeechTask>();
+/** Mỗi lượt whisper nạp model ~3GB: chạy song song là hết VRAM, nên xếp hàng */
+let tail: Promise<void> = Promise.resolve();
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      ensureDir(paths.uploadTmpDir);
+      cb(null, paths.uploadTmpDir);
+    },
+    filename: (_req, _file, cb) => cb(null, `speech-${nanoid(12)}`),
+  }),
+  // 5 phút opus chỉ vài MB; Safari ghi AAC cũng dưới mức này
+  limits: { fileSize: 40 * 1024 * 1024 },
+});
+
+const router = Router();
+
+/** Người bóc lời dùng được cho giọng nói ngắn. Trên máy đứng đầu: miễn phí, tiếng không rời máy */
+router.get("/providers", (_req, res) => {
+  res.json(
+    sttCapabilities()
+      .filter((c) => c.available)
+      .map((c) => c.id),
+  );
+});
+
+async function run(task: SpeechTask, audioAbs: string, provider: SttProvider): Promise<void> {
+  const outJsonAbs = path.join(paths.uploadTmpDir, `${path.basename(audioAbs)}-out.json`);
+  try {
+    const result = await transcribeWith({
+      provider,
+      videoAbs: audioAbs,
+      outJsonAbs,
+      language: "vi",
+      onLog: (l) => console.log(`[speech] ${l}`),
+    });
+    task.text = result.segments
+      .map((s) => s.text.trim())
+      .filter(Boolean)
+      .join(" ");
+    task.status = "done";
+  } catch (err) {
+    task.status = "error";
+    task.error = err instanceof Error ? err.message : String(err);
+  } finally {
+    task.finishedAt = Date.now();
+    fs.rmSync(audioAbs, { force: true });
+    fs.rmSync(outJsonAbs, { force: true });
+  }
+}
+
+router.post("/", upload.single("file"), (req, res) => {
+  const file = req.file;
+  if (!file) throw new HttpError(400, "FILE_REQUIRED", "Thiếu file ghi âm (field `file`)");
+  const raw = (req.body as Record<string, unknown> | undefined)?.provider ?? "local";
+  if (!isSttProvider(raw)) {
+    fs.rmSync(file.path, { force: true });
+    throw new HttpError(400, "STT_PROVIDER_INVALID", `Không có provider bóc lời "${String(raw)}"`);
+  }
+  for (const [id, t] of tasks) {
+    if (t.finishedAt && Date.now() - t.finishedAt > TASK_KEEP_MS) tasks.delete(id);
+  }
+  const task: SpeechTask = { id: nanoid(12), status: "running" };
+  tasks.set(task.id, task);
+  tail = tail.then(() => run(task, file.path, raw)); // run() không bao giờ reject
+  res.status(202).json({ taskId: task.id });
+});
+
+router.get("/:taskId", (req, res) => {
+  const task = tasks.get(req.params.taskId);
+  if (!task) throw new HttpError(404, "SPEECH_TASK_NOT_FOUND", "Không còn lượt bóc lời này - hãy ghi âm lại.");
+  res.json({ status: task.status, text: task.text ?? "", error: task.error ?? null });
+});
+
+export default router;

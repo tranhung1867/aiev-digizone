@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getChannel } from "../channels.js";
 import {
+  composeIdea,
   createIdea,
   deleteIdea,
   getIdea,
@@ -46,6 +47,10 @@ router.patch("/:id", (req, res) => {
 router.delete("/:id", (req, res) => {
   deleteIdea(req.params.id);
   res.status(204).end();
+});
+
+router.post("/:id/compose", async (req, res) => {
+  res.json(await composeIdea(req.params.id));
 });
 
 router.post("/:id/script", async (req, res) => {

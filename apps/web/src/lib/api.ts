@@ -1176,6 +1176,8 @@ export interface Idea {
   angle: string;
   seconds: number;
   origin: "ai" | "user";
+  /** Lời người dùng nói / gõ, giữ nguyên văn. */
+  note: string;
   /** Vài bình luận thật làm gốc (đã che số điện thoại / email). */
   quotes: string[];
   /** Tổng số bình luận hỏi cùng ý. */
@@ -1188,7 +1190,7 @@ export interface Idea {
 }
 
 export type IdeaPatch = Partial<
-  Pick<Idea, "title" | "angle" | "seconds" | "channelId" | "projectId" | "status">
+  Pick<Idea, "title" | "angle" | "note" | "seconds" | "channelId" | "projectId" | "status">
 > & { script?: Omit<IdeaScript, "updatedAt"> | null };
 
 export const getIdeas = () => request<Idea[]>("/api/ideas");
@@ -1206,8 +1208,47 @@ export const getIdeaSources = (channelId: string | null) =>
 export const suggestIdeas = (input: { channelId: string | null; topic?: string }) =>
   post<Idea[]>("/api/ideas/suggest", input);
 
-export const createIdea = (input: IdeaPatch & { title: string }) =>
-  post<Idea>("/api/ideas", input);
+export const createIdea = (input: IdeaPatch) => post<Idea>("/api/ideas", input);
+
+/** AI soạn `note` thành tên, hướng làm và kịch bản. */
+export const composeIdea = (id: string) =>
+  post<Idea>(`/api/ideas/${encodeURIComponent(id)}/compose`);
+
+// ============ Nói thay gõ ============
+
+export type SpeechProvider = "local" | "gemini" | "soniox";
+
+export const getSpeechProviders = () => request<SpeechProvider[]>("/api/speech/providers");
+
+const SPEECH_POLL_MS = 1500;
+
+/**
+ * Ghi âm → chữ. Server chạy nền, ở đây hỏi lại tới khi xong: giữ một request dài
+ * thì Cloudflare Tunnel cắt sau 100 giây.
+ */
+export async function transcribeSpeech(
+  file: File,
+  provider: SpeechProvider,
+  signal: AbortSignal
+): Promise<string> {
+  const form = new FormData();
+  form.append("provider", provider); // trước file: multer chỉ có body đã nhận tới lúc đó
+  form.append("file", file);
+  const { taskId } = await request<{ taskId: string }>(`${serverOrigin()}/api/speech`, {
+    method: "POST",
+    body: form,
+    signal,
+  });
+  for (;;) {
+    await new Promise((r) => setTimeout(r, SPEECH_POLL_MS));
+    const s = await request<{ status: string; text: string; error: string | null }>(
+      `/api/speech/${taskId}`,
+      { signal }
+    );
+    if (s.status === "done") return s.text;
+    if (s.status === "error") throw new Error(s.error ?? "");
+  }
+}
 
 export const updateIdea = (id: string, patch: IdeaPatch) =>
   jsonBody<Idea>(`/api/ideas/${encodeURIComponent(id)}`, "PATCH", patch);
