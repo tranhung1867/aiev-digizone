@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { toChatgptPrompt } from "./chatgptPrompt.js";
 import {
   DEFAULT_IMAGE_MODEL,
   IMAGE_MODELS,
@@ -335,8 +336,11 @@ async function generateWith(
     if (!chatgptGatewayInstalled()) {
       throw new HttpError(503, "GATEWAY_NOT_INSTALLED", `Chưa cài gateway ChatGPT. ${NOT_INSTALLED_HINT}`);
     }
+    // ChatGPT đọc prompt bằng lớp chat trước khi vẽ - phải nói rõ là ảnh MỚI,
+    // kẻo nó hiểu thành lệnh sửa ảnh có sẵn (xem chatgptPrompt.ts)
+    const chatgptPrompt = toChatgptPrompt(promptUsed);
     const buf = await generateChatgptImage({
-      prompt: promptUsed,
+      prompt: chatgptPrompt,
       width: target.width,
       height: target.height,
       model: input.chatgptModel,
@@ -349,7 +353,7 @@ async function generateWith(
     } finally {
       fs.rmSync(raw, { force: true });
     }
-    return promptUsed;
+    return chatgptPrompt;
   }
 
   // gemini-web
