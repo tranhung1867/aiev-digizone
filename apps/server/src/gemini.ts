@@ -155,7 +155,7 @@ export function buildImagePrompt(input: {
   const loosePalette = input.videoStyle?.palette === "loose";
   parts.push(
     loosePalette
-      ? `Brand colours appear only as accents where they fit naturally: primary ${c.primary}, secondary ${c.secondary}, accent ${c.accent}. The artistic style's own traditional palette leads.`
+      ? `Brand colours appear only as accents where they fit naturally: primary ${c.primary}, secondary ${c.secondary}, accent ${c.accent}. Do not force the whole scene into these colours: the style's own palette leads (for photography, the scene's natural colours).`
       : `Use the brand color palette: primary ${c.primary}, secondary ${c.secondary}, dark background ${c.background}, accent ${c.accent}.`,
   );
   if (!loosePalette) {
