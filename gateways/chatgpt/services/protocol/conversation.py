@@ -41,7 +41,7 @@ from services.image_failure import (
 )
 from services.image_storage_service import image_storage_service
 from services.image_upscale_service import upscale_image_if_needed
-from services.openai_backend_api import OpenAIBackendAPI
+from services.openai_backend_api import IMAGE_FOLLOW_UP_PROMPT, OpenAIBackendAPI
 from services.proxy_service import ImageEgressDeadlineError, proxy_settings
 from services.realtime_monitor_service import realtime_monitor_service
 from utils.helper import (
@@ -2074,6 +2074,14 @@ _FRESH_CONVERSATION_RETRY_CODES = frozenset({
     "conversation_not_ready",
 })
 _FRESH_CONVERSATION_RETRY_MIN_SECS = 60.0
+# AIEV PATCH (follow-up nudge): ChatGPT answered the brief in text instead of drawing
+_FOLLOW_UP_RETRY_CODES = frozenset({
+    "upstream_text_reply",
+    "no_image_generated",
+    "image_tool_error",
+    # The image tool refused ("no image to edit") and the chat never answered: polling times out
+    "image_poll_timeout",
+})
 
 
 def _generate_single_image(
@@ -2098,6 +2106,10 @@ def _generate_single_image(
     account_attempt_started = 0.0
     fresh_conversation_pending = False
     fresh_conversation_used = False
+    # AIEV PATCH (follow-up nudge): conversation to continue with IMAGE_FOLLOW_UP_PROMPT
+    follow_up_conversation_id = ""
+    follow_up_used = False
+    original_prompt = request.prompt
     max_account_attempts = (
         config.image_max_account_attempts
         if config.image_account_retry_enabled
@@ -2138,6 +2150,33 @@ def _generate_single_image(
             raw_error="",
         ))
         pending_switch_attempt_index = len(image_attempts) - 1
+        return True
+
+    def retry_with_follow_up(failure: ImageFailure, same_token: str, conversation_id: str) -> bool:
+        """AIEV PATCH: ChatGPT replied to the brief with text -> nudge it once in the SAME chat."""
+        nonlocal retry_token, follow_up_conversation_id, follow_up_used
+        if (
+            follow_up_used
+            or not conversation_id
+            or failure.code not in _FOLLOW_UP_RETRY_CODES
+            or (
+                request.deadline_monotonic > 0
+                and request.deadline_monotonic - time.monotonic() < _FRESH_CONVERSATION_RETRY_MIN_SECS
+            )
+        ):
+            return False
+        logger.warning({
+            "event": "image_follow_up_retry",
+            "call_id": request.call_id,
+            "conversation_id": conversation_id,
+            "failure_code": failure.code,
+            "account_email": account_email,
+            "index": index,
+        })
+        follow_up_used = True
+        follow_up_conversation_id = conversation_id
+        request.prompt = IMAGE_FOLLOW_UP_PROMPT
+        retry_token = same_token
         return True
 
     def retry_in_fresh_conversation(failure: ImageFailure, same_token: str) -> bool:
@@ -2365,6 +2404,13 @@ def _generate_single_image(
             else ""
         )
         fresh_conversation_pending = False
+        if follow_up_conversation_id:
+            # AIEV PATCH (follow-up nudge): this attempt continues the chat that holds the brief
+            request.continue_conversation_id = follow_up_conversation_id
+            follow_up_conversation_id = ""
+        elif follow_up_used and request.prompt == IMAGE_FOLLOW_UP_PROMPT:
+            # Any later retry (other account / fresh chat) has no brief in context: send it again
+            request.prompt = original_prompt
         if pending_switch_attempt_index is not None:
             previous_attempt = image_attempts[pending_switch_attempt_index]
             previous_attempt["switched_account"] = True
@@ -2576,6 +2622,8 @@ def _generate_single_image(
                     image_attempts=image_attempts,
                 )
                 # Before finalize: the retry keeps this account's image slot
+                if retry_with_follow_up(message_failure, token, attempt_conversation_id):
+                    continue
                 if retry_in_fresh_conversation(message_failure, token):
                     continue
                 finalize_image_slot(False, failure=message_failure, error=message_error)
@@ -2763,6 +2811,8 @@ def _generate_single_image(
                 **http_timing,
             })
             # Before finalize: the retry keeps this account's image slot
+            if retry_with_follow_up(failure, token, attempt_conversation_id):
+                continue
             if retry_in_fresh_conversation(failure, token):
                 continue
             finalize_image_slot(

@@ -193,6 +193,15 @@ class EditableFileExportResult:
     zip_path: Path
 
 
+# AIEV PATCH (follow-up nudge, see UPSTREAM.md): when ChatGPT answers the full brief
+# with text instead of an image, the same chat gets this short follow-up - exactly what
+# a person does on chatgpt.com ("tạo ảnh"), and it reliably starts the image tool.
+IMAGE_FOLLOW_UP_PROMPT = (
+    "Tạo ảnh ngay bây giờ bằng công cụ tạo hình ảnh, theo đúng toàn bộ yêu cầu ở tin nhắn trước. "
+    "Đây là ảnh mới, không có ảnh nào cần chỉnh sửa."
+)
+
+
 class OpenAIBackendAPI:
     """ChatGPT Web 后端封装。
 
@@ -3701,7 +3710,7 @@ class OpenAIBackendAPI:
             else:
                 conversation_id = ""
         base_prompt = prompt
-        if conversation_id:
+        if conversation_id and not prompt.startswith(IMAGE_FOLLOW_UP_PROMPT):
             # Earlier images live in the same chat - keep ChatGPT from editing them
             prompt = (
                 "Create a NEW image from the description below. Do not edit or reuse "
