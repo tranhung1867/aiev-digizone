@@ -146,7 +146,12 @@ export function buildImagePrompt(input: {
     allowText
       ? "Text in the image IS allowed and should reinforce the message: short Vietnamese phrase(s) (3–6 words max), spelled EXACTLY as provided in the prompt, large clean typography matching the brand style, correct Vietnamese diacritics, no lorem ipsum, no gibberish, no extra unrelated text."
       : "Create a BACKGROUND IMAGE ONLY - it must contain ZERO typography: no text, no words, no letters, no numbers, no captions, no headlines anywhere. The headline will be added later by a design tool.",
-    `A ${KIND_PHRASES[input.kind]} for the brand "${design.name}".`,
+    // Có phong cách dựng thì phong cách quyết định CHẤT LIỆU ảnh. "advertising
+    // concept" ở đây kéo ảnh về kiểu ảnh quảng cáo bóng bẩy, đá nhau với phong
+    // cách ảnh báo chí / mực tàu / giấy gấp - nên chỉ nêu tên brand.
+    input.videoStyle
+      ? `An image for a video by the brand "${design.name}"; its look is set entirely by the art direction below.`
+      : `A ${KIND_PHRASES[input.kind]} for the brand "${design.name}".`,
   ];
   if (input.prompt.trim()) parts.push(input.prompt.trim());
   // Phong cách "loose" có bảng màu ruột của nó (mực tàu đen trắng, Đông Hồ màu
