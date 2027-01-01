@@ -409,26 +409,15 @@ router.post("/:id/library-import", async (req, res) => {
 // ------------------------------------------------------------------ Render từ editor
 
 /**
- * POST /api/projects/:id/editor/render - { quality: "draft"|"final", force? } → 202 { jobs }
- *
- * Xếp scene-draft/scene-final cho scene HyperFrames còn THIẾU file render hoặc
- * có bản render CŨ HƠN composition rồi assemble-*. Luật y hệt POST /api/jobs
- * (dùng chung jobRules.ts): final cần assemble-draft thành công + cổng QC;
- * `force: true` chỉ bỏ qua cổng QC. Hàng đợi chạy job của cùng một project TUẦN
- * TỰ theo thứ tự xếp, nên assemble luôn chạy sau các scene của nó - và phụ
- * thuộc chúng (`dependsOn`): scene nào failed thì assemble failed theo.
+ * Render cả bài: scene nào thiếu/cũ thì render lại, rồi lắp. Job lắp luôn nằm
+ * CUỐI mảng trả về (routes/social.ts gắn lịch đăng đã duyệt vào đúng job đó).
  */
-router.post("/:id/editor/render", (req, res) => {
-  const id = req.params.id;
+export function enqueueProjectRender(
+  id: string,
+  quality: "draft" | "final",
+  opts: { force?: boolean; styleReason?: string } = {},
+): ReturnType<typeof enqueueJob>[] {
   const meta = readMeta(id);
-  const body = (req.body ?? {}) as Obj;
-  const quality = body.quality;
-  if (quality !== "draft" && quality !== "final") {
-    throw new HttpError(400, "INVALID_QUALITY", 'quality phải là "draft" hoặc "final"');
-  }
-  if (body.force !== undefined && typeof body.force !== "boolean") {
-    throw new HttpError(400, "INVALID_FORCE", "force phải là boolean");
-  }
   const draft = quality === "draft";
   const dir = projectDirOf(id);
 
@@ -443,10 +432,7 @@ router.post("/:id/editor/render", (req, res) => {
       { issues },
     );
   }
-  assertVideoJobAllowed(id, draft ? "assemble-draft" : "assemble-final", {
-    force: body.force === true,
-    styleReason: typeof body.styleReason === "string" ? body.styleReason : undefined,
-  });
+  assertVideoJobAllowed(id, draft ? "assemble-draft" : "assemble-final", opts);
 
   // Scene nào phải render (lại). "Có file" KHÔNG đủ: bản render cũ hơn file
   // composition (`src`) là dựng từ composition trước khi sửa - bỏ qua nó là
@@ -478,6 +464,34 @@ router.post("/:id/editor/render", (req, res) => {
       dependsOn: jobs.map((j) => j.id),
     }),
   );
+  return jobs;
+}
+
+/**
+ * POST /api/projects/:id/editor/render - { quality: "draft"|"final", force? } → 202 { jobs }
+ *
+ * Xếp scene-draft/scene-final cho scene HyperFrames còn THIẾU file render hoặc
+ * có bản render CŨ HƠN composition rồi assemble-*. Luật y hệt POST /api/jobs
+ * (dùng chung jobRules.ts): final cần assemble-draft thành công + cổng QC;
+ * `force: true` chỉ bỏ qua cổng QC. Hàng đợi chạy job của cùng một project TUẦN
+ * TỰ theo thứ tự xếp, nên assemble luôn chạy sau các scene của nó - và phụ
+ * thuộc chúng (`dependsOn`): scene nào failed thì assemble failed theo.
+ */
+router.post("/:id/editor/render", (req, res) => {
+  const id = req.params.id;
+  readMeta(id); // ném 404 nếu không có
+  const body = (req.body ?? {}) as Obj;
+  const quality = body.quality;
+  if (quality !== "draft" && quality !== "final") {
+    throw new HttpError(400, "INVALID_QUALITY", 'quality phải là "draft" hoặc "final"');
+  }
+  if (body.force !== undefined && typeof body.force !== "boolean") {
+    throw new HttpError(400, "INVALID_FORCE", "force phải là boolean");
+  }
+  const jobs = enqueueProjectRender(id, quality, {
+    force: body.force === true,
+    styleReason: typeof body.styleReason === "string" ? body.styleReason : undefined,
+  });
   res.status(202).json({ jobs });
 });
 

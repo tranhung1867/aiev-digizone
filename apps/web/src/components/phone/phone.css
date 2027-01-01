@@ -1,0 +1,576 @@
+/* Giao diện điện thoại (components/phone). Chỉ tồn tại dưới 768px.
+
+   Khác dashboard có chủ ý: người dùng cầm một tay, chạm bằng ngón cái, nên chữ
+   thân 16px, nút cao 52px và không có thẻ lồng thẻ. Bậc chữ của điện thoại khai
+   báo MỘT chỗ ở đây, component không tự viết cỡ. */
+
+:root {
+  /* Đỏ thương hiệu đậm hơn một nấc: chữ trắng trên --primary chỉ đạt 3,9:1 */
+  --ph-accent: #d3222a;
+  --ph-on-accent: #ffffff;
+  /* Khung xem video luôn tối ở cả hai theme */
+  --ph-stage: #101113;
+  --ph-stage-2: #2b2d33;
+  --ph-stage-text: #ffffff;
+  --ph-stage-muted: #d3d5db;
+}
+
+.ph-app {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 22px;
+}
+.ph-screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.ph-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 10px 20px 28px;
+}
+.ph-scroll > * {
+  flex: none;
+}
+.ph-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph-h1 {
+  font-size: 27px;
+  line-height: 33px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ph-h2 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.ph-meta {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+.ph-eyebrow {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ph-accent);
+}
+[data-theme="dark"] .ph-eyebrow,
+[data-theme="dark"] .ph-link,
+[data-theme="dark"] .ph-tab.active {
+  color: var(--primary-hover);
+}
+
+/* ---- Đầu màn + chân màn ---- */
+.ph-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+}
+/* Màn của thanh menu không có nút quay lại - chữ thẳng hàng với nội dung bên dưới */
+.ph-top > h1:first-child {
+  padding-left: 4px;
+}
+/* Nút dùng chung của dashboard (Cài lên điện thoại, Bật thông báo) đủ to cho ngón tay */
+.ph-app .btn {
+  min-height: 48px;
+}
+.ph-top h1 {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ph-round {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  cursor: pointer;
+}
+.ph-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+}
+
+/* ---- Nút ---- */
+.ph-btn {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.ph-btn[data-tone="primary"] {
+  background: var(--ph-accent);
+  color: var(--ph-on-accent);
+}
+.ph-btn[data-tone="strong"] {
+  background: var(--text);
+  color: var(--bg);
+}
+.ph-btn:disabled {
+  cursor: default;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+.ph-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ph-accent);
+  cursor: pointer;
+}
+.ph-link[data-tone="muted"] {
+  color: var(--text-muted);
+}
+/* Nút Nói dùng chung với dashboard - ở đây to hết bề ngang */
+.ph-app .ph-dictate .btn,
+.ph-sheet .ph-dictate .btn {
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ph-app .ph-dictate .btn-primary,
+.ph-sheet .ph-dictate .btn-primary {
+  background: var(--ph-accent);
+}
+.ph-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 12px 14px;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--text);
+}
+.ph-input::placeholder {
+  color: var(--text-muted);
+}
+textarea.ph-input {
+  resize: none;
+}
+
+/* ---- Chip + hàng + lựa chọn ---- */
+.ph-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ph-chip {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ph-chip[aria-pressed="true"],
+.ph-chip[data-changed="true"] {
+  border-color: var(--text);
+}
+.ph-chip[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+.ph-row {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.ph-row:disabled {
+  cursor: default;
+}
+.ph-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.ph-row-value {
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.ph-radio {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 2px solid var(--text-muted);
+  border-radius: 999px;
+}
+[aria-checked="true"] > .ph-radio {
+  border: 7px solid var(--ph-accent);
+}
+.ph-note {
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  padding: 14px 16px;
+}
+.ph-note[data-tone="danger"] {
+  background: var(--danger-bg);
+}
+.ph-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- Khung hình ---- */
+.ph-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+.ph-thumb > video,
+.ph-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph-hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: min(330px, 44dvh);
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ph-stage);
+  color: var(--ph-stage-text);
+  text-align: left;
+  cursor: pointer;
+}
+.ph-hero > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.ph-hero-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--ph-stage) 88%, transparent);
+  padding: 14px 16px;
+}
+.ph-hero-go {
+  display: inline-flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  border-radius: 14px;
+  background: var(--ph-accent);
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ph-bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+.ph-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text);
+  transition: width var(--transition);
+}
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+.ph-grid .ph-thumb {
+  width: 100%;
+  height: 150px;
+}
+.ph-tile {
+  display: flex;
+  height: 118px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 18px;
+  background: var(--bg-subtle);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ---- Xem video ---- */
+.ph-player {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--ph-stage);
+  color: var(--ph-stage-text);
+}
+.ph-player-view {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.ph-player-view > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ph-player-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ph-player-play > span {
+  display: inline-flex;
+  width: 72px;
+  height: 72px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ph-stage) 78%, transparent);
+}
+.ph-player-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  pointer-events: none;
+}
+.ph-player-top > * {
+  pointer-events: auto;
+}
+.ph-player .ph-round,
+.ph-pill {
+  background: color-mix(in srgb, var(--ph-stage) 78%, transparent);
+}
+.ph-pill {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ph-player-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+}
+.ph-player .ph-btn:not([data-tone]) {
+  background: var(--ph-stage-2);
+}
+.ph-player .ph-btn:disabled {
+  color: var(--ph-stage-muted);
+}
+.ph-player input[type="range"] {
+  min-width: 0;
+  height: 32px;
+  flex: 1;
+  accent-color: var(--ph-stage-text);
+}
+
+/* ---- Lịch ---- */
+.ph-days {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px;
+  scroll-padding: 20px;
+  scrollbar-width: none;
+}
+.ph-day {
+  display: flex;
+  width: 46px;
+  height: 70px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  padding-top: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ph-day b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ph-day i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ph-accent);
+}
+.ph-day[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+.ph-day[aria-pressed="true"] i {
+  background: currentColor;
+}
+
+/* ---- Thanh dưới ---- */
+.ph-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ph-tab {
+  display: flex;
+  min-width: 0;
+  height: 64px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.ph-tab.active {
+  color: var(--ph-accent);
+}
+.ph-plus {
+  display: flex;
+  width: 56px;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: var(--ph-accent);
+  color: var(--ph-on-accent);
+}
+
+/* ---- Tấm trượt từ đáy (Modal sheet) + tin nhắn nổi ---- */
+.ph-sheet {
+  display: flex;
+  width: 100%;
+  max-height: 88dvh;
+  flex-direction: column;
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--text);
+  outline: none;
+}
+.ph-sheet [data-modal-header] h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+.ph-toast {
+  position: fixed;
+  right: 20px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  left: 20px;
+  z-index: 60;
+  border-radius: 16px;
+  background: var(--text);
+  padding: 14px 16px;
+  font-size: 15px;
+  color: var(--bg);
+}
+
+/* Trước khi React chạy: HTML dựng sẵn là dashboard, đừng cho nháy lên */
+html[data-phone] .shell-root {
+  visibility: hidden;
+}

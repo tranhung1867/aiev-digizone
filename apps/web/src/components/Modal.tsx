@@ -50,6 +50,7 @@ export function Modal({
   footer,
   wide = false,
   dismissible = true,
+  sheet = false,
 }: {
   title: ReactNode;
   open: boolean;
@@ -64,6 +65,8 @@ export function Modal({
    * Để nút X hiện mà bấm không tác dụng còn khó hiểu hơn là không có nút.
    */
   dismissible?: boolean;
+  /** true = tấm trượt từ đáy, chỉ dùng cho giao diện điện thoại (components/phone) */
+  sheet?: boolean;
 }) {
   const { t } = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -128,7 +131,9 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--text)]/40 p-4"
+      className={`fixed inset-0 z-50 flex justify-center bg-[var(--text)]/40 ${
+        sheet ? "items-end" : "items-center p-4"
+      }`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && dismissible) onClose();
       }}
@@ -136,9 +141,13 @@ export function Modal({
       {/* Form đơn lẻ giữ giới hạn chiều rộng cho dễ đọc (quy tắc full-width chỉ áp cho trang) */}
       <div
         ref={dialogRef}
-        className={`card max-h-[90vh] w-full overflow-y-auto outline-none ${
-          wide ? "max-w-[960px]" : "max-w-[640px]"
-        }`}
+        className={
+          sheet
+            ? "ph-sheet"
+            : `card max-h-[90vh] w-full overflow-y-auto outline-none ${
+                wide ? "max-w-[960px]" : "max-w-[640px]"
+              }`
+        }
         role="dialog"
         aria-modal="true"
         tabIndex={-1}

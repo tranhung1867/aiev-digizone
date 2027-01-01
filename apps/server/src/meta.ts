@@ -556,6 +556,9 @@ export interface ProjectSummary {
    * hiểu nó ở đâu ra.
    */
   textToVideoId: string | null;
+  /** Hồ sơ kênh đã sinh ra project - null = tạo tay */
+  channelId: string | null;
+  sceneCount: number;
   createdAt: string | null;
   updatedAt: string;
 }
@@ -638,6 +641,8 @@ export function projectSummaryOf(id: string): ProjectSummary | null {
         typeof meta.textToVideoId === "string" && meta.textToVideoId
           ? meta.textToVideoId
           : null,
+      channelId: typeof meta.channelId === "string" && meta.channelId ? meta.channelId : null,
+      sceneCount: Array.isArray(meta.scenes) ? meta.scenes.length : 0,
       createdAt: typeof meta.createdAt === "string" && meta.createdAt ? meta.createdAt : null,
       updatedAt,
     };

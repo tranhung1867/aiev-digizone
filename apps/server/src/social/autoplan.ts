@@ -2,7 +2,7 @@ import { broadcast } from "../events.js";
 import { normOutput, projectExists, readMeta } from "../meta.js";
 import { generatePublishPack, readPublishPack, type PublishPack } from "../routes/publish.js";
 import { HttpError, nowIso } from "../util.js";
-import { createSocialPost, listAccounts, type CreatePostInput } from "./service.js";
+import { checkPostInput, createSocialPost, listAccounts, type CreatePostInput } from "./service.js";
 import {
   SOCIAL_PLATFORMS,
   deletePostRow,
@@ -34,6 +34,12 @@ db.exec(`
     projectId TEXT PRIMARY KEY,
     value     TEXT NOT NULL,
     updatedAt TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS social_approvals (
+    jobId     TEXT PRIMARY KEY,
+    projectId TEXT NOT NULL,
+    value     TEXT NOT NULL,
+    createdAt TEXT NOT NULL
   );
 `);
 
@@ -113,6 +119,55 @@ export function savePlan(projectId: string, raw: unknown): SocialPlan {
   return plan;
 }
 
+// ------------------------------------------- Duyệt bản nháp kèm lịch đăng
+
+/**
+ * Người dùng đã xem bản nháp, sửa lời đăng, chọn kênh + giờ rồi bấm "Lên lịch
+ * đăng": đó là lời duyệt cho ĐÚNG lần render final vừa xếp hàng, nên gắn vào
+ * jobId chứ không gắn vào project. Lần render final nào khác (sửa thêm rồi xuất
+ * lại, AI tự xuất) vẫn chỉ ra bài "Chờ duyệt" như cũ.
+ */
+export async function checkApproval(input: CreatePostInput): Promise<CreatePostInput> {
+  const ok = await checkPostInput(input);
+  return {
+    ...input,
+    accountIds: ok.targets.map((t) => t.accountId),
+    title: ok.title,
+    caption: ok.caption,
+    hashtags: ok.hashtags,
+    scheduledFor: ok.scheduledFor,
+  };
+}
+
+export function saveApproval(jobId: string, input: CreatePostInput): void {
+  db.prepare("INSERT INTO social_approvals (jobId, projectId, value, createdAt) VALUES (?, ?, ?, ?)").run(
+    jobId,
+    input.projectId,
+    JSON.stringify(input),
+    nowIso(),
+  );
+}
+
+/** Lấy ra là xóa luôn: một lời duyệt chỉ dùng cho một lần đăng */
+function takeApproval(jobId: string): CreatePostInput | null {
+  const r = db.prepare("SELECT value FROM social_approvals WHERE jobId = ?").get(jobId) as
+    | { value: string }
+    | undefined;
+  if (!r) return null;
+  db.prepare("DELETE FROM social_approvals WHERE jobId = ?").run(jobId);
+  return JSON.parse(r.value) as CreatePostInput;
+}
+
+/** Lịch đăng đang chờ job final xong - null = không có */
+export function approvalOf(jobId: string): Pick<CreatePostInput, "accountIds" | "scheduledFor"> | null {
+  const r = db.prepare("SELECT value FROM social_approvals WHERE jobId = ?").get(jobId) as
+    | { value: string }
+    | undefined;
+  if (!r) return null;
+  const { accountIds, scheduledFor } = JSON.parse(r.value) as CreatePostInput;
+  return { accountIds, scheduledFor };
+}
+
 // ---------------------------------------------------------- Bài chờ duyệt
 
 const PACK_PRIORITY: SocialPlatform[] = ["tiktok", "facebook", "instagram", "youtube"];
@@ -133,6 +188,12 @@ function contentFromPack(
   };
 }
 
+/** Bỏ `consent`: đó là lời đồng ý cho một lần đăng, không phải cài đặt để lưu */
+function pickTiktok(t: CreatePostInput["tiktok"]): Partial<TiktokOptions> {
+  const { consent: _consent, ...rest } = t ?? {};
+  return rest;
+}
+
 function notify(post: SocialPost): void {
   broadcast("social", { post });
 }
@@ -141,15 +202,31 @@ function notify(post: SocialPost): void {
  * Gọi khi một lần render Final ghi xong meta.output. Chạy nền, không bao giờ
  * ném lỗi ra ngoài: lỗi ở đây không được làm hỏng job render.
  */
-export async function onFinalRendered(projectId: string, outputRel: string): Promise<void> {
+export async function onFinalRendered(projectId: string, outputRel: string, jobId: string): Promise<void> {
   try {
+    const approved = takeApproval(jobId);
     const plan = getPlan(projectId);
-    if (!plan.enabled || plan.accountIds.length === 0) return;
+    if (!approved && (!plan.enabled || plan.accountIds.length === 0)) return;
 
     // Bản render mới thay bản chờ duyệt cũ của cùng dự án
     for (const old of listPendingReview(projectId)) {
       updatePost(old.id, { status: "cancelled", error: "Đã có bản render Final mới hơn" });
     }
+
+    let approvedError: string | null = null;
+    if (approved) {
+      // Render lâu hơn giờ hẹn → đăng ngay, cùng luật với approvePending
+      const late = approved.scheduledFor && Date.parse(approved.scheduledFor) < Date.now() + 5 * 60_000;
+      try {
+        const posted = await createSocialPost({ ...approved, scheduledFor: late ? null : approved.scheduledFor });
+        console.log(`[social] Đã gửi bài ${posted.id} theo lịch người dùng duyệt cho ${projectId}`);
+        return;
+      } catch (err) {
+        // Không đăng được thì đừng làm mất lời đã duyệt: về "Chờ duyệt" kèm lý do
+        approvedError = `Chưa đăng được: ${err instanceof Error ? err.message : err}`;
+      }
+    }
+    const accountIds = approved?.accountIds ?? plan.accountIds;
 
     let accounts: Awaited<ReturnType<typeof listAccounts>> = [];
     try {
@@ -157,7 +234,7 @@ export async function onFinalRendered(projectId: string, outputRel: string): Pro
     } catch {
       /* chưa nối Zernio / mạng lỗi - vẫn tạo bài để người dùng thấy, lúc duyệt sẽ báo */
     }
-    const targets: SocialTarget[] = plan.accountIds.map((id) => {
+    const targets: SocialTarget[] = accountIds.map((id) => {
       const a = accounts.find((x) => x.id === id);
       return {
         accountId: id,
@@ -172,8 +249,8 @@ export async function onFinalRendered(projectId: string, outputRel: string): Pro
 
     // Caption: dùng Gói xuất bản có sẵn; chưa có thì nhờ AI soạn (cần transcript)
     let pack = readPublishPack(projectId);
-    let note: string | null = null;
-    if (!pack) {
+    let note = approvedError;
+    if (!pack && !approved) {
       try {
         pack = await generatePublishPack(projectId);
       } catch (err) {
@@ -188,19 +265,22 @@ export async function onFinalRendered(projectId: string, outputRel: string): Pro
         return projectId;
       }
     })();
-    const content = contentFromPack(pack, platforms, name);
+    const content = approved ?? contentFromPack(pack, platforms, name);
 
     const post = insertPost({
       projectId,
       outputRel,
       provider: "zernio",
       status: "pending_review",
-      scheduledFor: plan.scheduledFor,
+      scheduledFor: approved ? approved.scheduledFor : plan.scheduledFor,
       title: content.title,
       caption: content.caption,
       hashtags: content.hashtags,
       targets,
-      options: { tiktok: plan.tiktok, youtubeVisibility: plan.youtubeVisibility },
+      options: {
+        tiktok: { ...plan.tiktok, ...pickTiktok(approved?.tiktok) },
+        youtubeVisibility: approved?.youtubeVisibility ?? plan.youtubeVisibility,
+      },
     });
     const withNote = note ? updatePost(post.id, { error: note }) ?? post : post;
     notify(withNote);
