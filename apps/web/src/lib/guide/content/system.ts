@@ -371,6 +371,7 @@ export const vi: Pick<GuideContent, Ids> = {
           "Bấm dấu cộng ở giữa thanh dưới, chọn clip, nói hoặc gõ yêu cầu rồi bấm **Dựng video**. Thấy **Cất điện thoại được rồi** là khóa máy được.",
           "Có thông báo thì chạm vào để xem bản nháp. Chưa ưng chỗ nào thì dừng đúng giây đó, bấm **Yêu cầu sửa** rồi nói.",
           "Ưng rồi thì bấm **Duyệt**, chọn nơi đăng và giờ đăng. Máy tính xuất bản hoàn chỉnh xong sẽ tự đăng đúng như đã chọn.",
+          "Muốn xóa video hoặc ý tưởng thì mở nó ra, bấm hình thùng rác ở góc trên. Video đang dựng hoặc đã lên lịch đăng thì chưa xóa được.",
           "Việc không có trên bản điện thoại thì vào **Kênh**, chạm **Mở bản đầy đủ như trên máy tính**. Muốn quay lại thì bấm **Về giao diện điện thoại** ở đầu trang.",
         ],
         paragraphs: [
@@ -876,6 +877,7 @@ export const en: Pick<GuideContent, Ids> = {
           "Tap the plus button in the bottom bar, choose clips, speak or type the request, and tap **Make the video**. Once you see **You can put your phone away**, lock the phone.",
           "Tap the notification to watch the draft. To change something, pause at that second, tap **Request changes** and speak.",
           "Happy with it? Tap **Approve**, then choose where and when to post. The computer exports the final version and posts it as you chose.",
+          "To delete a video or an idea, open it and tap the bin icon at the top. A video that is being built or is scheduled to post can't be deleted yet.",
           "For anything the phone version does not have, open **Channel** and tap **Open the full desktop version**. To return, tap **Back to the phone version** at the top of the page.",
         ],
         paragraphs: [

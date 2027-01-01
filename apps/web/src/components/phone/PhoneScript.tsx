@@ -4,10 +4,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { DeleteButton } from "@/components/phone/DeleteButton";
 import { usePhone } from "@/components/phone/context";
 import { BigButton, Problem, TopBar } from "@/components/phone/parts";
 import { Skeleton } from "@/components/Skeleton";
-import { getIdea, updateIdea, writeIdeaScript, type Idea } from "@/lib/api";
+import { deleteIdea, getIdea, updateIdea, writeIdeaScript, type Idea } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { scriptParts } from "@/lib/ideaScript";
 
@@ -69,16 +70,12 @@ export function PhoneScript({ id }: { id: string }) {
     setBusy(null);
   }
 
-  async function dismiss() {
-    setBusy("save");
-    try {
-      await updateIdea(id, { status: "dismissed" });
-      showToast(t("ph.script.dismissed"));
-      router.push("/ideas");
-    } catch (e) {
-      setError({ title: t("ideas.save-error"), detail: errorText(e) });
-      setBusy(null);
-    }
+  async function remove() {
+    // Ý do AI gợi ra thì cất đi chứ không xóa hẳn: xóa hẳn là lần sau AI gợi lại đúng ý đó
+    if (idea?.status === "suggested") await updateIdea(id, { status: "dismissed" });
+    else await deleteIdea(id);
+    showToast(t("ph.delete.idea-done"));
+    router.push("/ideas");
   }
 
   const script = idea?.script ?? null;
@@ -88,18 +85,27 @@ export function PhoneScript({ id }: { id: string }) {
         title={t("ph.script.title")}
         back="/ideas"
         right={
-          script &&
-          !form &&
-          busy === null && (
-            <button
-              type="button"
-              className="ph-link"
-              onClick={() =>
-                setForm({ opening: script.opening, body: script.body, ending: script.ending })
-              }
-            >
-              {t("ph.script.edit")}
-            </button>
+          idea &&
+          !form && (
+            <>
+              {script && busy === null && (
+                <button
+                  type="button"
+                  className="ph-link"
+                  onClick={() =>
+                    setForm({ opening: script.opening, body: script.body, ending: script.ending })
+                  }
+                >
+                  {t("ph.script.edit")}
+                </button>
+              )}
+              <DeleteButton
+                title={t("ph.delete.idea")}
+                body={t(idea.status === "made" ? "ph.delete.idea-body-made" : "ph.delete.idea-body")}
+                disabled={busy !== null}
+                onDelete={remove}
+              />
+            </>
           )
         }
       />
@@ -154,16 +160,6 @@ export function PhoneScript({ id }: { id: string }) {
                 onClick={() => router.push(`/m/prompter/${encodeURIComponent(id)}`)}
               >
                 {t("ph.script.text-only")}
-              </button>
-            )}
-            {!form && idea.status === "suggested" && busy === null && (
-              <button
-                type="button"
-                className="ph-link self-start"
-                data-tone="muted"
-                onClick={() => void dismiss()}
-              >
-                {t("ph.script.dismiss")}
               </button>
             )}
           </>
