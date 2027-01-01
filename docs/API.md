@@ -217,7 +217,8 @@ Lưu ở `apps/server/data/ideas.json` (không commit - có trích bình luận 
 ```
 Idea = { id, channelId: string|null, title, angle, seconds, origin: "ai"|"user", note,
          quotes: string[], commentCount, status: "suggested"|"saved"|"made"|"dismissed",
-         script: { opening, body, ending, updatedAt }|null, projectId: string|null, createdAt, updatedAt }
+         script: { opening, body, ending, updatedAt }|null, approvedAt: string|null,
+         projectId: string|null, createdAt, updatedAt }
 
 GET    /api/ideas                      → Idea[] (bỏ các ý "dismissed", mới nhất trước)
 POST   /api/ideas                      { title?, note?, angle?, seconds?, channelId? } → Idea (201, cần title hoặc note)
@@ -228,7 +229,16 @@ PATCH  /api/ideas/:id                  { title?, angle?, note?, seconds?, channe
 DELETE /api/ideas/:id                  → 204 (muốn AI không gợi ý lại thì PATCH status "dismissed")
 POST   /api/ideas/:id/compose          → Idea (AI soạn `note` thành title, angle, seconds, script)
 POST   /api/ideas/:id/script           { instruction? } → Idea (gọi AI viết / viết lại kịch bản)
+POST   /api/ideas/:id/approve          { scriptUpdatedAt } → Idea; lệch `script.updatedAt` hiện tại → 409 SCRIPT_CHANGED
+GET    /api/ideas/auto                 → { enabled, lastRunAt, lastError }
+PUT    /api/ideas/auto                 { enabled } → như trên
 ```
+- **Duyệt**: ý `origin: "ai"` phải có `approvedAt` mới sản xuất được. `POST /api/projects` kèm `ideaId` chưa duyệt
+  → 409 `SCRIPT_NOT_APPROVED`; đã duyệt thì tạo project và chuyển ý sang `made`. AI viết lại là mất duyệt.
+  "Chờ duyệt" = `status: "suggested"` đã có `script`. Ý của người dùng (`origin: "user"`) không cần duyệt.
+- **Tự viết** (`ideaAuto.ts`, mặc định bật, trạng thái ở data/idea-auto.json): tối đa một lượt mỗi 24 giờ và chỉ khi
+  có bình luận chưa đọc; lỗi thì thử lại sau 1 giờ; đang có 10 kịch bản chờ duyệt thì nghỉ. Chỉ viết kịch bản
+  và gửi thông báo đẩy, không tạo project.
 - Nguồn: `social_comments` nhóm `question`, `lead`, `complaint`, lọc theo `accountIds` của kênh.
   Không có tên người bình luận; số điện thoại và email bị che trước khi gửi AI.
 - `quotes` và `commentCount` lấy từ dữ liệu thật theo số thứ tự AI trả về, không lấy chữ AI chép lại.

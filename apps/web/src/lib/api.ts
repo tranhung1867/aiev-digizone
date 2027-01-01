@@ -1218,6 +1218,8 @@ export const createProject = (input: {
   request?: string;
   /** Không có footage: dựng motion graphics theo `request`. */
   requestOnly?: boolean;
+  /** Làm từ một ý tưởng - server từ chối nếu kịch bản chưa duyệt, tạo xong xếp ý vào "Đã làm". */
+  ideaId?: string;
 }) => post<ProjectSummary>("/api/projects", input);
 
 // ============ Ý tưởng video + kịch bản ============
@@ -1246,6 +1248,8 @@ export interface Idea {
   commentCount: number;
   status: IdeaStatus;
   script: IdeaScript | null;
+  /** Lúc duyệt kịch bản - chỉ có nghĩa với ý do AI gợi ra. */
+  approvedAt: string | null;
   projectId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -1275,6 +1279,22 @@ export const createIdea = (input: IdeaPatch) => post<Idea>("/api/ideas", input);
 /** AI soạn `note` thành tên, hướng làm và kịch bản. */
 export const composeIdea = (id: string) =>
   post<Idea>(`/api/ideas/${encodeURIComponent(id)}/compose`);
+
+/** Duyệt đúng bản kịch bản đang hiện trên màn hình. */
+export const approveIdea = (id: string, scriptUpdatedAt: string) =>
+  post<Idea>(`/api/ideas/${encodeURIComponent(id)}/approve`, { scriptUpdatedAt });
+
+/** Tự viết kịch bản trả lời bình luận mới, mỗi ngày một lượt. */
+export interface IdeaAuto {
+  enabled: boolean;
+  lastRunAt: string | null;
+  lastError: string | null;
+}
+
+export const getIdeaAuto = () => request<IdeaAuto>("/api/ideas/auto");
+
+export const setIdeaAuto = (enabled: boolean) =>
+  jsonBody<IdeaAuto>("/api/ideas/auto", "PUT", { enabled });
 
 // ============ Nói thay gõ ============
 

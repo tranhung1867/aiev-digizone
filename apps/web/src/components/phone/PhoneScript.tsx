@@ -4,19 +4,23 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { DictateButton } from "@/components/DictateButton";
 import { DeleteButton } from "@/components/phone/DeleteButton";
 import { usePhone } from "@/components/phone/context";
-import { BigButton, Problem, TopBar } from "@/components/phone/parts";
+import { BigButton, Problem, Sheet, TopBar } from "@/components/phone/parts";
 import { Skeleton } from "@/components/Skeleton";
-import { deleteIdea, getIdea, updateIdea, writeIdeaScript, type Idea } from "@/lib/api";
+import { approveIdea, deleteIdea, getIdea, updateIdea, writeIdeaScript, type Idea } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { scriptParts } from "@/lib/ideaScript";
+import { hasBlanks, needsApproval, scriptParts } from "@/lib/ideaScript";
 
 const PARTS = [
   { key: "opening", label: "ideas.opening", rows: 3, max: 400 },
   { key: "body", label: "ideas.body", rows: 9, max: 2600 },
   { key: "ending", label: "ideas.ending", rows: 3, max: 400 },
 ] as const;
+
+/** Khớp INSTRUCTION_MAX ở ideas.ts phía server */
+const WISH_MAX = 500;
 
 type Script = Record<(typeof PARTS)[number]["key"], string>;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -26,17 +30,19 @@ export function PhoneScript({ id }: { id: string }) {
   const router = useRouter();
   const { showToast } = usePhone();
   const [idea, setIdea] = useState<Idea | null>(null);
-  const [busy, setBusy] = useState<"write" | "save" | null>(null);
+  const [busy, setBusy] = useState<"write" | "save" | "approve" | null>(null);
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   /** null = đang đọc, có giá trị = đang sửa */
   const [form, setForm] = useState<Script | null>(null);
+  /** null = đóng, có giá trị = đang ghi yêu cầu sửa cho AI */
+  const [wish, setWish] = useState<string | null>(null);
   const started = useRef(false);
 
-  async function write() {
+  async function write(instruction?: string) {
     setBusy("write");
     setError(null);
     try {
-      setIdea(await writeIdeaScript(id));
+      setIdea(await writeIdeaScript(id, instruction));
     } catch (e) {
       setError({ title: t("ideas.write-error"), detail: errorText(e) });
     }
@@ -70,6 +76,19 @@ export function PhoneScript({ id }: { id: string }) {
     setBusy(null);
   }
 
+  async function approve() {
+    if (!idea?.script) return;
+    setBusy("approve");
+    setError(null);
+    try {
+      setIdea(await approveIdea(id, idea.script.updatedAt));
+      showToast(t("ph.script.approved"));
+    } catch (e) {
+      setError({ title: t("ideas.approve-error"), detail: errorText(e) });
+    }
+    setBusy(null);
+  }
+
   async function remove() {
     // Ý do AI gợi ra thì cất đi chứ không xóa hẳn: xóa hẳn là lần sau AI gợi lại đúng ý đó
     if (idea?.status === "suggested") await updateIdea(id, { status: "dismissed" });
@@ -79,6 +98,7 @@ export function PhoneScript({ id }: { id: string }) {
   }
 
   const script = idea?.script ?? null;
+  const waiting = !!idea && needsApproval(idea);
   return (
     <>
       <TopBar
@@ -116,6 +136,17 @@ export function PhoneScript({ id }: { id: string }) {
         ) : (
           <>
             <h2 className="ph-h1">{idea.title}</h2>
+            {idea.quotes.length > 0 && !form && (
+              <section className="flex flex-col gap-1">
+                <h3 className="ph-eyebrow">{`${t("ideas.quotes")} (${idea.commentCount})`}</h3>
+                {idea.quotes.map((q, i) => (
+                  <p key={i} className="ph-meta">{`“${q}”`}</p>
+                ))}
+              </section>
+            )}
+            {waiting && script && !form && busy !== "write" && hasBlanks(script) && (
+              <p className="ph-note">{t("ideas.blanks")}</p>
+            )}
             {busy === "write" ? (
               <div className="ph-section" role="status">
                 <p className="ph-meta">{t("ph.script.writing")}</p>
@@ -153,7 +184,7 @@ export function PhoneScript({ id }: { id: string }) {
                 </BigButton>
               </>
             )}
-            {!form && script && busy === null && (
+            {!form && script && !waiting && busy === null && (
               <button
                 type="button"
                 className="ph-link self-start"
@@ -176,6 +207,17 @@ export function PhoneScript({ id }: { id: string }) {
                 {t("common.cancel")}
               </BigButton>
             </>
+          ) : waiting ? (
+            script && (
+              <>
+                <BigButton tone="primary" busy={busy === "approve"} onClick={() => void approve()}>
+                  {t("ideas.approve")}
+                </BigButton>
+                <BigButton disabled={busy !== null} onClick={() => setWish("")}>
+                  {t("ph.script.ask-change")}
+                </BigButton>
+              </>
+            )
           ) : (
             <>
               {script && (
@@ -193,6 +235,38 @@ export function PhoneScript({ id }: { id: string }) {
           )}
         </footer>
       )}
+      <Sheet title={t("ph.script.ask-change")} open={wish !== null} onClose={() => setWish(null)}>
+        <textarea
+          className="ph-input"
+          rows={4}
+          maxLength={WISH_MAX}
+          value={wish ?? ""}
+          onChange={(e) => setWish(e.target.value)}
+          placeholder={t("ideas.instruction-placeholder")}
+          aria-label={t("ph.script.ask-change")}
+        />
+        <div className="ph-dictate">
+          <DictateButton
+            label={t("ph.talk")}
+            onText={(said) =>
+              setWish((cur) =>
+                cur === null ? cur : [cur.trim(), said].filter(Boolean).join(" ").slice(0, WISH_MAX)
+              )
+            }
+          />
+        </div>
+        <BigButton
+          tone="primary"
+          disabled={!wish?.trim()}
+          onClick={() => {
+            const text = wish?.trim();
+            setWish(null);
+            void write(text);
+          }}
+        >
+          {t("ideas.rewrite")}
+        </BigButton>
+      </Sheet>
     </>
   );
 }

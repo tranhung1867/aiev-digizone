@@ -10,14 +10,16 @@ import {
   composeIdea,
   createIdea,
   getChannels,
+  getIdeaAuto,
   getIdeas,
   getIdeaSources,
+  setIdeaAuto,
   suggestIdeas,
   updateIdea,
   writeIdeaScript,
   type Channel,
   type Idea,
-  type IdeaStatus,
+  type IdeaAuto,
 } from "@/lib/api";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -25,18 +27,22 @@ import { DictateButton } from "@/components/DictateButton";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Field } from "@/components/Field";
+import { Field, SwitchField } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { Segmented } from "@/components/Segmented";
 import { CardGridSkeleton } from "@/components/Skeleton";
 import { FilterChip } from "@/components/Toolbar";
+import { formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { isPending } from "@/lib/ideaScript";
 
 const GRID = "grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3";
-const TABS = ["suggested", "saved", "made"] as const satisfies readonly IdeaStatus[];
+const TABS = ["pending", "suggested", "saved", "made"] as const;
 type Tab = (typeof TABS)[number];
+
+const tabOf = (i: Idea) => (isPending(i) ? "pending" : i.status);
 
 const textOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -48,7 +54,8 @@ export default function IdeasPage() {
   const [channelId, setChannelId] = useState<string | null>(null);
   const [sources, setSources] = useState<number | null>(null);
   const [topic, setTopic] = useState("");
-  const [tab, setTab] = useState<Tab>("suggested");
+  const [tab, setTab] = useState<Tab>("pending");
+  const [auto, setAuto] = useState<IdeaAuto | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [writingId, setWritingId] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; detail: string } | null>(null);
@@ -71,6 +78,7 @@ export default function IdeasPage() {
 
   useEffect(() => {
     load();
+    getIdeaAuto().then(setAuto).catch(() => {});
     // Không có kênh nào vẫn dùng được trang này
     getChannels()
       .then((list) => {
@@ -102,6 +110,15 @@ export default function IdeasPage() {
       setError({ message: t("ideas.suggest-error"), detail: textOf(e) });
     } finally {
       setSuggesting(false);
+    }
+  }
+
+  async function onAuto(enabled: boolean) {
+    setError(null);
+    try {
+      setAuto(await setIdeaAuto(enabled));
+    } catch (e) {
+      setError({ message: t("ideas.auto-error"), detail: textOf(e) });
     }
   }
 
@@ -157,8 +174,8 @@ export default function IdeasPage() {
     setNote(null);
     if (draftId) load();
   };
-  const countOf = (s: Tab) => ideas?.filter((i) => i.status === s).length ?? 0;
-  const shown = ideas?.filter((i) => i.status === tab) ?? [];
+  const countOf = (s: Tab) => ideas?.filter((i) => tabOf(i) === s).length ?? 0;
+  const shown = ideas?.filter((i) => tabOf(i) === tab) ?? [];
   const channelName = (id: string | null) => channels.find((c) => c.id === id)?.name;
 
   return (
@@ -183,6 +200,23 @@ export default function IdeasPage() {
 
       <Card title={t("ideas.suggest-title")}>
         <div className="flex flex-col gap-4">
+          {auto && (
+            <SwitchField
+              id="ideas-auto"
+              label={t("ideas.auto")}
+              hint={
+                <>
+                  {t("ideas.auto-hint")}
+                  {auto.lastRunAt && ` ${tf("ideas.auto-last", { when: formatRelative(auto.lastRunAt) })}`}
+                </>
+              }
+              checked={auto.enabled}
+              onChange={(on) => void onAuto(on)}
+            />
+          )}
+          {auto?.lastError && (
+            <ErrorBanner message={t("ideas.auto-failed")} detail={auto.lastError} />
+          )}
           {channels.length > 0 && (
             <Field label={t("quick.channel")}>
               <div className="flex flex-wrap gap-2">
@@ -291,7 +325,7 @@ export default function IdeasPage() {
                       <Link href={`/ideas/${idea.id}`}>
                         <Button small variant={idea.status === "made" ? "secondary" : "primary"}>
                           <PenLine size={13} strokeWidth={2} />
-                          {t("ideas.open")}
+                          {t(isPending(idea) ? "ideas.review" : "ideas.open")}
                         </Button>
                       </Link>
                     ) : (

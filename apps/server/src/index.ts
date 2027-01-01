@@ -84,6 +84,7 @@ import { GRADE_PRESETS } from "./color.js";
 import mediaRouter from "./routes/media.js";
 import socialRouter from "./routes/social.js";
 import { startSocialPoller } from "./social/service.js";
+import { startIdeaAuto } from "./ideaAuto.js";
 
 ensureBaseDirs();
 // Job còn treo "running" từ lần chạy trước (server bị tắt giữa chừng) → failed
@@ -441,6 +442,7 @@ const server = app.listen(SERVER_PORT, () => {
   warmDoctorCache();
   // Theo dõi trạng thái bài đăng mạng xã hội (lịch nằm trên cloud nhà cung cấp)
   startSocialPoller();
+  startIdeaAuto();
   // Phiên bị 'interrupted' do restart (autoResume bật) → tự chạy tiếp sau khi server ổn định
   setTimeout(() => {
     void autoResumeStartup();

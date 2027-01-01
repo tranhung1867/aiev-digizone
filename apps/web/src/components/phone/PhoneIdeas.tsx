@@ -9,8 +9,9 @@ import { DictateButton } from "@/components/DictateButton";
 import { usePhone } from "@/components/phone/context";
 import { BigButton, Problem, Row, Sheet } from "@/components/phone/parts";
 import { Skeleton } from "@/components/Skeleton";
-import { composeIdea, createIdea, getIdeas, suggestIdeas, updateIdea, type Idea } from "@/lib/api";
+import { composeIdea, createIdea, getIdeaAuto, getIdeas, setIdeaAuto, suggestIdeas, updateIdea, type Idea, type IdeaAuto } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { isPending } from "@/lib/ideaScript";
 
 const NOTE_MAX = 6000;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -22,6 +23,7 @@ export function PhoneIdeas() {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   const [asking, setAsking] = useState(false);
+  const [auto, setAuto] = useState<IdeaAuto | null>(null);
   const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
@@ -34,7 +36,17 @@ export function PhoneIdeas() {
   }, [t]);
   useEffect(() => {
     void load();
+    getIdeaAuto().then(setAuto).catch(() => {});
   }, [load]);
+
+  async function toggleAuto() {
+    if (!auto) return;
+    try {
+      setAuto(await setIdeaAuto(!auto.enabled));
+    } catch (e) {
+      setError({ title: t("ideas.auto-error"), detail: errorText(e) });
+    }
+  }
 
   async function ask() {
     setAsking(true);
@@ -61,7 +73,8 @@ export function PhoneIdeas() {
       />
     ));
   const mine = own.filter((i) => i.status === "saved");
-  const asked = own.filter((i) => i.status === "suggested");
+  const pending = own.filter(isPending);
+  const asked = own.filter((i) => i.status === "suggested" && !isPending(i));
   const made = own.filter((i) => i.status === "made");
 
   return (
@@ -79,6 +92,12 @@ export function PhoneIdeas() {
           !error && <Skeleton className="h-60 w-full" />
         ) : (
           <>
+            {pending.length > 0 && (
+              <section className="ph-section">
+                <h2 className="ph-h2">{tf("ph.ideas.pending", { n: pending.length })}</h2>
+                <div>{list(pending)}</div>
+              </section>
+            )}
             {mine.length > 0 && (
               <section className="ph-section">
                 <h2 className="ph-h2">{t("ph.ideas.mine")}</h2>
@@ -95,6 +114,14 @@ export function PhoneIdeas() {
               <BigButton busy={asking} onClick={() => void ask()}>
                 {t(asking ? "ideas.suggesting" : "ph.ideas.ask")}
               </BigButton>
+              {auto && (
+                <Row
+                  label={t("ph.ideas.auto")}
+                  hint={auto.lastError ? t("ideas.auto-failed") : t("ph.ideas.auto-hint")}
+                  value={t(auto.enabled ? "ph.on" : "ph.off")}
+                  onClick={() => void toggleAuto()}
+                />
+              )}
             </section>
             {made.length > 0 && (
               <section className="ph-section">

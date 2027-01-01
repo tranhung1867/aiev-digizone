@@ -17,7 +17,7 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { IconButton } from "@/components/IconButton";
 import { useT } from "@/lib/i18n";
-import { readingSeconds, scriptParts } from "@/lib/ideaScript";
+import { needsApproval, readingSeconds, scriptParts } from "@/lib/ideaScript";
 import { COUNTDOWN, useCountdown, usePrompterScroll, useScreenOn } from "@/lib/prompter";
 
 export default function PrompterPage() {
@@ -41,7 +41,8 @@ export default function PrompterPage() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [id]);
 
-  const parts = idea?.script ? scriptParts(idea.script) : [];
+  const waiting = !!idea?.script && needsApproval(idea);
+  const parts = idea?.script && !waiting ? scriptParts(idea.script) : [];
   const seconds = idea?.script ? Math.max(5, readingSeconds(idea.script)) : 0;
   const active = playing || count > 0;
 
@@ -97,7 +98,7 @@ export default function PrompterPage() {
         )}
         {idea && parts.length === 0 && (
           <div className="p-4">
-            <Banner tone="muted" message={t("prompter.empty")} />
+            <Banner tone="muted" message={t(waiting ? "prompter.not-approved" : "prompter.empty")} />
           </div>
         )}
         {parts.length > 0 && (
