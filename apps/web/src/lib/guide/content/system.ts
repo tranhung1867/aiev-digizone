@@ -133,6 +133,17 @@ export const vi: Pick<GuideContent, Ids> = {
         ],
       },
       {
+        heading: "Máy chép lời cho nút Nói",
+        paragraphs: [
+          "Chọn một lần, mọi máy tính và điện thoại mở AIEV đều dùng theo. Chỉ áp dụng cho nút **Nói**; phụ đề, tự cắt và dịch video có cài đặt riêng.",
+        ],
+        bullets: [
+          "**Whisper** - mặc định, chạy trên máy AIEV. Chậm nếu máy không có card NVIDIA.",
+          "**tinyasr** - cũng chạy trên máy AIEV nhưng nhẹ hơn nhiều, tự tải khoảng 37 MB ở lần dùng đầu. Hay sai tên riêng.",
+          "**Gemini**, **Soniox** - giọng nói được gửi cho dịch vụ đó, cần nhập key ở trang **Kết nối** trước.",
+        ],
+      },
+      {
         heading: "Phần cứng và số luồng",
         paragraphs: [
           "Card **Phần cứng phát hiện được** đọc CPU, RAM, GPU của máy. Nhãn NVENC hoặc VideoToolbox nghĩa là máy có bộ mã hóa video bằng GPU; nhãn **Chỉ CPU** nghĩa là không có, và hai công tắc encode GPU sẽ bị khóa.",
@@ -622,6 +633,17 @@ export const en: Pick<GuideContent, Ids> = {
           "**Gemini API key** - backgrounds and illustrations; paste the key on the **Connections** page.",
           "**cloudflared** - opens the dashboard over 4G/5G, used for phone uploads away from your Wi-Fi.",
           "Two rows are for information only: the size of the .runtime/ folder and the detected GPU.",
+        ],
+      },
+      {
+        heading: "Transcriber for the Speak button",
+        paragraphs: [
+          "Choose once and every computer and phone that opens AIEV follows it. It applies to the **Speak** button only; subtitles, auto cut and video translation have their own settings.",
+        ],
+        bullets: [
+          "**Whisper** - the default, runs on the AIEV machine. Slow without an NVIDIA card.",
+          "**tinyasr** - also runs on the AIEV machine but is much lighter; downloads about 37 MB on first use. Often misses brand names.",
+          "**Gemini**, **Soniox** - your voice is sent to that service; add the key on the **Connections** page first.",
         ],
       },
       {

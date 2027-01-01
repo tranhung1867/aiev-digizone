@@ -30,7 +30,8 @@ export type PrefScope =
   | "image"
   | "text-to-video"
   | "auto-cut"
-  | "video-project";
+  | "video-project"
+  | "speech";
 
 type PrefBag = Record<string, unknown>;
 

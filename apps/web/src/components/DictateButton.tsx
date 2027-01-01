@@ -2,17 +2,12 @@
 
 import { Loader2, Mic, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  getSpeechProviders,
-  transcribeSpeech,
-  type SpeechProvider,
-} from "@/lib/api";
+import { transcribeSpeech } from "@/lib/api";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { useT } from "@/lib/i18n";
 
 const MAX_SECONDS = 300;
-const PROVIDER_KEY = "aiev-speech-provider";
 
 /** Đuôi file theo mimeType của MediaRecorder (Safari ghi mp4, Chrome ghi webm) */
 const extOf = (mime: string) =>
@@ -21,9 +16,7 @@ const extOf = (mime: string) =>
 /**
  * NÓI THAY GÕ: bấm Nói, nói, bấm Xong, chữ trả về qua `onText`.
  *
- * Mặc định chép lời ngay trên máy chạy AIEV. Máy yếu chép chậm nên ai có key
- * Gemini / Soniox thì đổi được - và đó là lựa chọn của họ, không tự chuyển: đổi
- * đồng nghĩa gửi giọng nói ra ngoài.
+ * Máy nào chép lời do trang Cấu hình quyết định (SpeechProviderCard), server tự đọc.
  */
 export function DictateButton({
   onText,
@@ -36,8 +29,6 @@ export function DictateButton({
   const [phase, setPhase] = useState<"idle" | "recording" | "working">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<{ message: string; detail?: string } | null>(null);
-  const [providers, setProviders] = useState<SpeechProvider[]>([]);
-  const [provider, setProvider] = useState<SpeechProvider>("local");
   const recorder = useRef<MediaRecorder | null>(null);
   const abort = useRef<AbortController | null>(null);
   const alive = useRef(true);
@@ -46,20 +37,6 @@ export function DictateButton({
   useEffect(() => {
     latestOnText.current = onText;
   });
-
-  useEffect(() => {
-    getSpeechProviders()
-      .then((list) => {
-        setProviders(list);
-        try {
-          const saved = localStorage.getItem(PROVIDER_KEY) as SpeechProvider | null;
-          if (saved && list.includes(saved)) setProvider(saved);
-        } catch {
-          // localStorage bị chặn - dùng mặc định
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   // Rời trang giữa chừng: nhả micro, bỏ kết quả
   useEffect(() => {
@@ -128,7 +105,7 @@ export function DictateButton({
     setPhase("working");
     abort.current = new AbortController();
     try {
-      const text = (await transcribeSpeech(file, provider, abort.current.signal)).trim();
+      const text = (await transcribeSpeech(file, abort.current.signal)).trim();
       if (!alive.current) return;
       if (text) latestOnText.current(text);
       else setError({ message: t("speech.empty") });
@@ -164,29 +141,6 @@ export function DictateButton({
             )}
             {phase === "working" ? t("speech.working") : t("speech.start")}
           </Button>
-        )}
-        {phase === "idle" && providers.length > 1 && (
-          <select
-            className="input w-auto"
-            aria-label={t("speech.provider")}
-            title={t("speech.provider")}
-            value={provider}
-            onChange={(e) => {
-              const next = e.target.value as SpeechProvider;
-              setProvider(next);
-              try {
-                localStorage.setItem(PROVIDER_KEY, next);
-              } catch {
-                // không nhớ được cũng không sao
-              }
-            }}
-          >
-            {providers.map((p) => (
-              <option key={p} value={p}>
-                {t(`speech.provider.${p}`)}
-              </option>
-            ))}
-          </select>
         )}
       </div>
       {error && (

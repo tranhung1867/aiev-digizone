@@ -222,13 +222,16 @@ POST   /api/ideas/:id/script           { instruction? } → Idea (gọi AI viế
 - Không có bình luận, không có mô tả kênh, không có chủ đề → 400 `IDEAS_NO_CONTEXT`.
 - `note` = lời người dùng nói hoặc gõ, giữ nguyên văn.
 
-Nói thay gõ (dùng `stt.ts`, chạy nền, ghi âm bị xóa ngay khi xong, mỗi lúc một lượt):
+Nói thay gõ (dùng `stt.ts` hoặc `tinyasr.ts`, chạy nền, ghi âm bị xóa ngay khi xong, mỗi lúc một lượt):
 
 ```
-GET    /api/speech/providers           → ("local"|"gemini"|"soniox")[] dùng được trên máy này
-POST   /api/speech                     multipart: provider? (mặc định "local"), file (≤ 40MB) → 202 { taskId }
+GET    /api/speech/settings            → { provider, available: ("local"|"tinyasr"|"gemini"|"soniox")[] }
+PUT    /api/speech/settings            { provider } → như trên; chung cho mọi thiết bị (data/prefs.json), mặc định "local"
+POST   /api/speech                     multipart: file (≤ 40MB) → 202 { taskId } (chép bằng provider đã chọn)
 GET    /api/speech/:taskId             → { status: "running"|"done"|"error", text, error }
 ```
+- `tinyasr` (`tinyasr.ts`) chỉ có ở đây, không dùng cho phụ đề hay dịch video. Lượt đầu tải model ~37 MB
+  về `.runtime/models/tinyasr/`, mạng lỗi thì lượt đó trả `error`.
 - Nhắc chữ: trang web `/m/prompter/<id>`, đọc `GET /api/ideas/:id`.
 
 ## Project Brief — kịch bản edit (AI đọc phần này khi edit)

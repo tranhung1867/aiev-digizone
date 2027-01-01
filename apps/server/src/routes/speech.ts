@@ -4,7 +4,9 @@ import { Router } from "express";
 import multer from "multer";
 import { nanoid } from "nanoid";
 import { paths } from "../config.js";
-import { isSttProvider, sttCapabilities, transcribeWith, type SttProvider } from "../stt.js";
+import { getPrefs, rememberPrefs } from "../prefs.js";
+import { sttCapabilities, transcribeWith, type SttProvider } from "../stt.js";
+import { transcribeTinyasr } from "../tinyasr.js";
 import { HttpError, ensureDir } from "../util.js";
 
 /**
@@ -15,6 +17,9 @@ import { HttpError, ensureDir } from "../util.js";
  *
  * File ghi âm và transcript bị XÓA ngay khi xong - chỉ có chữ quay về trình duyệt.
  */
+
+/** tinyasr chỉ có ở nút Nói - phụ đề và dịch video không chọn được nó */
+type SpeechProvider = SttProvider | "tinyasr";
 
 interface SpeechTask {
   id: string;
@@ -43,29 +48,67 @@ const upload = multer({
 
 const router = Router();
 
-/** Người bóc lời dùng được cho giọng nói ngắn. Trên máy đứng đầu: miễn phí, tiếng không rời máy */
-router.get("/providers", (_req, res) => {
-  res.json(
-    sttCapabilities()
-      .filter((c) => c.available)
-      .map((c) => c.id),
-  );
+/** Máy chép lời dùng được cho giọng nói ngắn. Trên máy đứng đầu: miễn phí, tiếng không rời máy */
+function availableProviders(): SpeechProvider[] {
+  const ids: SpeechProvider[] = sttCapabilities()
+    .filter((c) => c.available)
+    .map((c) => c.id);
+  ids.splice(ids.indexOf("local") + 1, 0, "tinyasr"); // hai máy chép trên máy đứng cạnh nhau
+  return ids;
+}
+
+/**
+ * Máy chép lời đã chọn ở trang Cấu hình, chung cho mọi thiết bị. Lựa chọn không còn
+ * dùng được (vd đã xóa key Gemini) thì về Whisper, không tự đẩy tiếng sang dịch vụ khác.
+ */
+function currentProvider(): SpeechProvider {
+  const saved = getPrefs("speech").provider;
+  return availableProviders().find((p) => p === saved) ?? "local";
+}
+
+const settings = () => ({ provider: currentProvider(), available: availableProviders() });
+
+router.get("/settings", (_req, res) => {
+  res.json(settings());
 });
 
-async function run(task: SpeechTask, audioAbs: string, provider: SttProvider): Promise<void> {
+router.put("/settings", (req, res) => {
+  const raw = (req.body as Record<string, unknown> | undefined)?.provider;
+  const provider = availableProviders().find((p) => p === raw);
+  if (!provider) {
+    throw new HttpError(400, "STT_PROVIDER_INVALID", `Không dùng được máy chép lời "${String(raw)}"`);
+  }
+  rememberPrefs("speech", { provider });
+  // rememberPrefs nuốt lỗi ghi; ở đây người dùng bấm lưu nên phải báo thật
+  if (currentProvider() !== provider) {
+    throw new HttpError(500, "SPEECH_SETTING_NOT_SAVED", "Không ghi được lựa chọn vào thư mục data.");
+  }
+  res.json(settings());
+});
+
+async function transcribe(
+  provider: SpeechProvider,
+  audioAbs: string,
+  outJsonAbs: string,
+): Promise<string> {
+  if (provider === "tinyasr") return transcribeTinyasr(audioAbs);
+  const result = await transcribeWith({
+    provider,
+    videoAbs: audioAbs,
+    outJsonAbs,
+    language: "vi",
+    onLog: (l) => console.log(`[speech] ${l}`),
+  });
+  return result.segments
+    .map((s) => s.text.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function run(task: SpeechTask, audioAbs: string, provider: SpeechProvider): Promise<void> {
   const outJsonAbs = path.join(paths.uploadTmpDir, `${path.basename(audioAbs)}-out.json`);
   try {
-    const result = await transcribeWith({
-      provider,
-      videoAbs: audioAbs,
-      outJsonAbs,
-      language: "vi",
-      onLog: (l) => console.log(`[speech] ${l}`),
-    });
-    task.text = result.segments
-      .map((s) => s.text.trim())
-      .filter(Boolean)
-      .join(" ");
+    task.text = await transcribe(provider, audioAbs, outJsonAbs);
     task.status = "done";
   } catch (err) {
     task.status = "error";
@@ -80,17 +123,13 @@ async function run(task: SpeechTask, audioAbs: string, provider: SttProvider): P
 router.post("/", upload.single("file"), (req, res) => {
   const file = req.file;
   if (!file) throw new HttpError(400, "FILE_REQUIRED", "Thiếu file ghi âm (field `file`)");
-  const raw = (req.body as Record<string, unknown> | undefined)?.provider ?? "local";
-  if (!isSttProvider(raw)) {
-    fs.rmSync(file.path, { force: true });
-    throw new HttpError(400, "STT_PROVIDER_INVALID", `Không có provider bóc lời "${String(raw)}"`);
-  }
+  const provider = currentProvider();
   for (const [id, t] of tasks) {
     if (t.finishedAt && Date.now() - t.finishedAt > TASK_KEEP_MS) tasks.delete(id);
   }
   const task: SpeechTask = { id: nanoid(12), status: "running" };
   tasks.set(task.id, task);
-  tail = tail.then(() => run(task, file.path, raw)); // run() không bao giờ reject
+  tail = tail.then(() => run(task, file.path, provider)); // run() không bao giờ reject
   res.status(202).json({ taskId: task.id });
 });
 

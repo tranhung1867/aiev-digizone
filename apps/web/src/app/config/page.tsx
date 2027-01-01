@@ -27,6 +27,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Segmented } from "@/components/Segmented";
 import { Skeleton } from "@/components/Skeleton";
 import { NotifyControl } from "@/components/NotifyControl";
+import { SpeechProviderCard } from "@/components/SpeechProviderCard";
 import { SystemCheckCard } from "@/components/SystemCheckCard";
 import { useT } from "@/lib/i18n";
 
@@ -375,6 +376,8 @@ export default function ConfigPage() {
           <NotifyControl />
         </div>
       </Card>
+
+      <SpeechProviderCard />
 
       {hw && <HardwareCard hw={hw} />}
 
