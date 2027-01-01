@@ -291,6 +291,7 @@ export const vi: Pick<GuideContent, Ids> = {
         heading: "Quay và dựng",
         bullets: [
           "**Quay với kịch bản này** mở màn hình nhắc chữ: đếm ngược 3 giây rồi chữ chạy qua vạch đỏ. Chạm vào chữ hoặc bấm phím cách để dừng, chỉnh **Tốc độ** và **Cỡ chữ** ở dưới. **Lật gương** dùng khi có kính nhắc chữ.",
+          "**Trên điện thoại**, mở lời quay rồi bấm **Quay, có chữ nhắc**: camera mở ngay trong AIEV, đếm ngược 3 giây rồi vừa quay vừa chạy chữ. Xem lại, bấm **Dùng clip này** là clip sang màn Video mới kèm kịch bản. Mỗi lần quay tối đa 5 phút. Cần mở AIEV bằng địa chỉ https.",
           "**Nhắc chữ trên điện thoại** hiện mã QR, cần bật Cloudflare Tunnel ở trang Kết nối. Mã này mở được toàn bộ dashboard nên đừng gửi cho người khác.",
           "**Làm thành video** đưa kịch bản sang **Tạo video nhanh**. Thả clip vừa quay vào, hoặc để trống cho AI tự dựng hình.",
         ],
@@ -880,6 +881,7 @@ export const en: Pick<GuideContent, Ids> = {
         heading: "Film and build",
         bullets: [
           "**Film with this script** opens the teleprompter: a 3 second countdown, then the text scrolls past the red line. Tap the text or press Space to pause, and adjust **Speed** and **Text size** below. **Mirror** is for teleprompter glass.",
+          "**On a phone**, open the script and tap **Film with a teleprompter**: the camera opens inside AIEV, counts down 3 seconds, then films while the text scrolls. Watch the take and tap **Use this clip** to send it to New video with the script. Each take is up to 5 minutes. AIEV must be opened at an https address.",
           "**Teleprompter on phone** shows a QR code and needs the Cloudflare Tunnel from the Connections page. The code opens the whole dashboard, so do not share it.",
           "**Turn into a video** sends the script to **Quick create**. Drop in the clip you filmed, or leave it empty and let the AI build the visuals.",
         ],

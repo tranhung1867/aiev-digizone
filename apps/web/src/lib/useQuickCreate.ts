@@ -14,6 +14,7 @@ import {
   type Channel,
   type Idea,
 } from "@/lib/api";
+import { dropFilmedClip, filmedClipOf } from "@/lib/filmedClip";
 import { requestFromIdea } from "@/lib/ideaScript";
 import { useT } from "@/lib/i18n";
 import { useUploadEvents } from "@/lib/useEvents";
@@ -61,10 +62,15 @@ export function useQuickCreate() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const uploaded = useRef(new Set<File>());
   const uploadingFor = useRef<string | null>(null);
+  /** Clip nhận từ màn quay có chữ nhắc */
+  const filmed = useRef<File | null>(null);
+  const filmedSeen = useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const ideaId = params.get("idea");
+    filmed.current = filmedClipOf(ideaId);
+    if (filmed.current) setFiles([filmed.current]);
     Promise.all([getChannels(), ideaId ? getIdea(ideaId) : null])
       .then(([list, fromIdea]) => {
         setChannels(list);
@@ -86,6 +92,13 @@ export function useQuickCreate() {
         setError(e instanceof Error ? e.message : String(e));
       });
   }, []);
+
+  // Người dùng bỏ clip ra khỏi danh sách thì mở lại màn này cũng không hiện nữa
+  useEffect(() => {
+    if (!filmed.current) return;
+    if (files.includes(filmed.current)) filmedSeen.current = true;
+    else if (filmedSeen.current) dropFilmedClip();
+  }, [files]);
 
   useUploadEvents((e) => {
     if (!uploadingFor.current || e.projectId !== uploadingFor.current) return;
@@ -146,6 +159,7 @@ export function useQuickCreate() {
         setBusy(tf("quick.uploading", { i: i + 1, n: files.length }));
         await uploadAsset(file, "project", id, setPercent);
         uploaded.current.add(file);
+        if (file === filmed.current) dropFilmedClip();
       }
       uploadingFor.current = null;
       if (startAi) {

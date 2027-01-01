@@ -49,10 +49,12 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           // URL có thể mang ?t= (token chính) hoặc ?k= (token QR)
           { key: "Referrer-Policy", value: "same-origin" },
-          // Trang Giọng đọc thu âm bằng micro - chỉ cho chính origin này
+          // Trang Giọng đọc thu âm, màn /m/film quay video - chỉ cho chính origin này.
+          // Mở cho mọi trang: chuyển màn trong app không tải lại trang, trình duyệt
+          // vẫn theo header của trang mở ĐẦU TIÊN
           {
             key: "Permissions-Policy",
-            value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)",
+            value: "camera=(self), geolocation=(), payment=(), usb=(), microphone=(self)",
           },
         ],
       },

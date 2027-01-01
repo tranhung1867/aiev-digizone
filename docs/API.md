@@ -243,7 +243,7 @@ GET    /api/speech/:taskId             → { status: "running"|"done"|"error", t
 ```
 - `tinyasr` (`tinyasr.ts`) chỉ có ở đây, không dùng cho phụ đề hay dịch video. Lượt đầu tải model ~37 MB
   về `.runtime/models/tinyasr/`, mạng lỗi thì lượt đó trả `error`.
-- Nhắc chữ: trang web `/m/prompter/<id>`, đọc `GET /api/ideas/:id`.
+- Nhắc chữ: trang web `/m/prompter/<id>` (chỉ chữ) và `/m/film/<id>` (điện thoại vừa quay vừa chạy chữ), đọc `GET /api/ideas/:id`.
 
 ## Project Brief — kịch bản edit (AI đọc phần này khi edit)
 

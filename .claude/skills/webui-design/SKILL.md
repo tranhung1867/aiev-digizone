@@ -177,7 +177,7 @@ Sidebar - Dashboard on its own, then **five collapsible groups** (Studio, Kênh,
 
 On every page, phone app or not: inputs are 16px on phones because iOS zooms the whole page on anything smaller, and nothing may scroll sideways at 390px (a wide `.table` directly inside a `.card` scrolls in its own frame, anything else wraps). The app installs to the home screen (`app/app.webmanifest/route.ts`, linked with credentials so it loads behind Cloudflare Access; icons from `scripts/build-brand.mjs`); an installed iPhone app may not share Safari's storage, so `AccessGate` asks for the access code when the server answers `UNAUTHORIZED`.
 
-`/accelerate` and `/chat` are legacy `redirect()` stubs and correctly absent from NAV. `/m/[id]` is the phone-upload page and bypasses the shell entirely. So does `/m/prompter/[id]`, the teleprompter: always `data-theme="dark"`, and its script text size is set by the user with a slider, outside the type scale.
+`/accelerate` and `/chat` are legacy `redirect()` stubs and correctly absent from NAV. `/m/[id]` is the phone-upload page and bypasses the shell entirely. So does `/m/prompter/[id]`, the teleprompter: always `data-theme="dark"`, and its script text size is set by the user with a slider, outside the type scale. `/m/film/[id]` is the phone version that also RECORDS (camera + mic via MediaRecorder, `lib/filmRecorder.ts`): it sits under `/m/` on purpose, because turning the phone sideways passes the 768px limit and would unmount a `PhoneApp` screen mid-take. Always ask the camera for LANDSCAPE 1920x1080: iOS rotates it to portrait itself, and a portrait request records a sideways file (WebKit bug 323550). A short test recording checks the orientation before the user films.
 
 ## 8. Page skeletons - same job, same shape
 
