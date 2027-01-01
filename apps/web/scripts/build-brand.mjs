@@ -52,6 +52,10 @@ const JOBS = [
  * file này nên phải là file thật, và phải có nền đặc: iPhone tô ĐEN chỗ trong
  * suốt. `scale` = phần logo chiếm trong khung; bản maskable bị Android cắt tròn
  * nên phải chừa lề rộng hơn.
+ *
+ * Riêng icon iPhone còn được nướng vào brand.ts (APPLE_ICON): iPhone tải icon
+ * KHÔNG kèm cookie, đứng sau Cloudflare Access là nhận trang đăng nhập thay vì
+ * ảnh rồi tự vẽ một ô chữ cái. Ảnh nằm sẵn trong trang thì không phải tải gì.
  */
 const APP_ICONS = [
   { out: "app-192.png", size: 192, scale: 0.84 },
@@ -91,6 +95,17 @@ for (const job of JOBS) {
       `${(original.length / 1024).toFixed(1)}KB -> ${(resized.length / 1024).toFixed(1)}KB`
   );
 }
+
+const appleIcon = await readFile(join(SRC, "app-apple-180.png"));
+parts.push({
+  file: "app-apple-180.png",
+  name: "APPLE_ICON",
+  width: 180,
+  height: 180,
+  b64: appleIcon.toString("base64"),
+  bytes: appleIcon.length,
+});
+total += parts.at(-1).b64.length;
 
 const body = `// FILE NÀY DO MÁY SINH RA - ĐỪNG SỬA TAY.
 // Nguồn: apps/web/public/brand/*.png
