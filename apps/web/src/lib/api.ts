@@ -1166,7 +1166,7 @@ export const checkUpdate = (force = false) =>
 export const getUpdateLog = (tail = 200) =>
   request<UpdateLog>(`/api/update/log?tail=${tail}`);
 
-/** 202 khi đã spawn script update; 409 JOB_RUNNING khi đang có job render. */
+/** 202 khi đã spawn script update; 409 JOB_RUNNING khi đang có job render, AGENT_BUSY khi AI đang dựng/sửa. */
 export const applyUpdate = () =>
   post<{ ok: true; logHint: string }>("/api/update/apply");
 

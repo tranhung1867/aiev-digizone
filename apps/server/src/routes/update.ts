@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { Router } from "express";
+import { busyAgentSessionIds } from "../agent.js";
 import { repoRoot } from "../config.js";
 import * as db from "../db.js";
 import { readRenderSettings, type UpdateChannel } from "../renderSettings.js";
@@ -286,6 +287,20 @@ router.post("/apply", async (_req, res) => {
         code: "JOB_RUNNING",
         message: "Đang có job render chạy/chờ trong hàng đợi - chờ xong rồi cập nhật.",
       },
+    });
+    return;
+  }
+  // AI đang dựng/sửa mà chưa tới bước render thì hàng đợi vẫn trống - script kill
+  // server là cắt ngang phiên đó giữa chừng.
+  const busy = busyAgentSessionIds();
+  if (busy.length > 0) {
+    const sessions = busy.map((id) => db.getChatSession(id)?.title || id);
+    res.status(409).json({
+      error: {
+        code: "AGENT_BUSY",
+        message: `AI đang làm việc (${sessions.join(", ")}) - chờ xong hoặc bấm dừng rồi cập nhật.`,
+      },
+      sessions,
     });
     return;
   }

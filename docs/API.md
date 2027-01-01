@@ -1818,6 +1818,7 @@ GET  /api/update/check[?force=1]
     channel: "stable"|"latest", behind, upToDate, latestMessage,
     commits: [{hash, message}], checkedAt, fetchOk, fellBackToMain?, error? }
 POST /api/update/apply  → 202 { ok: true, logHint, target } | 409 JOB_RUNNING (đang có job render)
+                          | 409 AGENT_BUSY (AI đang dựng/sửa hoặc sắp tự chạy tiếp; kèm sessions: [tên phiên])
 ```
 
 - **Kênh cập nhật** = `settings.updateChannel` (mặc định `"stable"`):

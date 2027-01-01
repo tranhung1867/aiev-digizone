@@ -79,6 +79,11 @@ export function isAgentBusy(sessionId: string): boolean {
   return running.has(sessionId) || pendingResumes.has(sessionId);
 }
 
+/** Mọi phiên đang bận (theo nghĩa isAgentBusy) - việc nào tắt server thì phải chờ các phiên này. */
+export function busyAgentSessionIds(): string[] {
+  return [...new Set([...running.keys(), ...pendingResumes.keys()])];
+}
+
 /**
  * Hủy lượt auto-resume đang chờ (nếu có): clear timer + đóng mốc thời gian lượt chạy.
  * Trả về true nếu có timer để hủy.

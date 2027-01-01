@@ -109,6 +109,8 @@ export const vi: Record<string, string> = {
   // ===== Update badge =====
   "update.confirm": "Hệ thống sẽ dừng, kéo bản mới và khởi động lại (~1-3 phút). Tiếp tục?",
   "update.job-running": "Đang có job render - chờ xong rồi cập nhật.",
+  "update.agent-busy":
+    "AI đang dựng hoặc sửa video ({names}) - chờ xong hoặc bấm dừng phiên đó rồi cập nhật.",
   "update.send-failed": "Không gửi được lệnh cập nhật.",
   "update.updating": "Đang cập nhật…",
   "update.will-reload": "Trang sẽ tự tải lại",
