@@ -18,8 +18,7 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { IconButton } from "@/components/IconButton";
 import { useT } from "@/lib/i18n";
 import { readingSeconds, scriptParts } from "@/lib/ideaScript";
-
-const COUNTDOWN = 3;
+import { COUNTDOWN, useCountdown, usePrompterScroll, useScreenOn } from "@/lib/prompter";
 
 export default function PrompterPage() {
   const { t } = useT();
@@ -46,53 +45,15 @@ export default function PrompterPage() {
   const seconds = idea?.script ? Math.max(5, readingSeconds(idea.script)) : 0;
   const active = playing || count > 0;
 
-  useEffect(() => {
-    if (count === 0) return;
-    const timer = setTimeout(() => {
-      setCount(count - 1);
-      if (count === 1) setPlaying(true);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [count]);
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (!playing || !el) return;
-    let raf = 0;
-    let last = performance.now();
-    // Giữ vị trí lẻ ở ngoài: trình duyệt làm tròn scrollTop, tốc độ chậm cộng
-    // thẳng vào scrollTop là đứng yên mãi
-    let pos = el.scrollTop;
-    const step = (now: number) => {
-      const distance = el.scrollHeight - el.clientHeight;
-      pos += ((now - last) / 1000) * (distance / seconds) * speed;
-      last = now;
-      el.scrollTop = pos;
-      if (pos >= distance) setPlaying(false);
-      else raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, speed, size, seconds]);
-
-  // Màn hình điện thoại tự tắt giữa chừng là hỏng cảnh quay. Không phải trình
-  // duyệt nào cũng có (và cần https) - thiếu thì chữ vẫn chạy.
-  useEffect(() => {
-    if (!active) return;
-    let lock: WakeLockSentinel | null = null;
-    let released = false;
-    navigator.wakeLock
-      ?.request("screen")
-      .then((l) => {
-        if (released) void l.release();
-        else lock = l;
-      })
-      .catch(() => {});
-    return () => {
-      released = true;
-      void lock?.release();
-    };
-  }, [active]);
+  useCountdown(count, setCount, () => setPlaying(true));
+  usePrompterScroll(scroller, {
+    playing,
+    seconds,
+    speed,
+    size,
+    onEnd: () => setPlaying(false),
+  });
+  useScreenOn(active);
 
   const toggle = useCallback(() => {
     if (active) {

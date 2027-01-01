@@ -147,6 +147,15 @@ export function PhoneScript({ id }: { id: string }) {
                 </BigButton>
               </>
             )}
+            {!form && script && busy === null && (
+              <button
+                type="button"
+                className="ph-link self-start"
+                onClick={() => router.push(`/m/prompter/${encodeURIComponent(id)}`)}
+              >
+                {t("ph.script.text-only")}
+              </button>
+            )}
             {!form && idea.status === "suggested" && busy === null && (
               <button
                 type="button"
@@ -176,7 +185,7 @@ export function PhoneScript({ id }: { id: string }) {
               {script && (
                 <BigButton
                   tone="primary"
-                  onClick={() => router.push(`/m/prompter/${encodeURIComponent(id)}`)}
+                  onClick={() => router.push(`/m/film/${encodeURIComponent(id)}`)}
                 >
                   {t("ph.script.film")}
                 </BigButton>
