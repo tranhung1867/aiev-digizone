@@ -5,7 +5,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import "./globals.css";
-import { FAVICON } from "@/lib/brand";
+import { APPLE_ICON, FAVICON } from "@/lib/brand";
 import { Shell } from "@/components/Shell";
 import { StaleChunkGuard } from "@/components/StaleChunkGuard";
 import { LanguageProvider } from "@/lib/i18n";
@@ -17,7 +17,9 @@ export const metadata: Metadata = {
   // Data URI biên dịch vào bundle chứ không trỏ tới /brand/favicon.png: chép đè
   // file trong public/ không đổi được favicon của ứng dụng nữa. Xem
   // scripts/build-brand.mjs.
-  icons: { icon: FAVICON, apple: "/brand/app-apple-180.png" },
+  // Icon iPhone cũng phải là data URI: iPhone tải icon không kèm cookie nên
+  // Cloudflare Access trả về trang đăng nhập, màn hình chính không có logo.
+  icons: { icon: FAVICON, apple: { url: APPLE_ICON, sizes: "180x180", type: "image/png" } },
   // Mở từ icon trên màn hình chính iPhone thì chạy toàn màn hình như ứng dụng
   appleWebApp: { capable: true, title: "AIEV", statusBarStyle: "default" },
 };
