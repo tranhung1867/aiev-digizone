@@ -157,7 +157,9 @@ POST   /api/projects            { id?, name, width?, height?, fps?, tags?,
 GET    /api/projects/:id        → meta.json đầy đủ + { files: { renders: FileInfo[], assets: FileInfo[] } }
                                   + ai: { model, effort } | null (meta.ai, chưa có thì lấy phiên AI gần nhất)
 GET    /api/projects/:id/channel-draft → ChannelDraft — cài đặt lưu được vào hồ sơ kênh (xem "Hồ sơ kênh")
-DELETE /api/projects/:id?force=true → 204 (không có force → 400)
+DELETE /api/projects/:id?force=true → 204 (không có force → 400). Lỗi 409: JOB_RUNNING (còn job video),
+                                  AGENT_BUSY (AI đang làm hoặc hẹn chạy lại), POST_SCHEDULED (có bài đang đăng /
+                                  chờ giờ đăng - hủy lịch trước). Bài "Chờ duyệt" của project tự hủy theo
 POST   /api/projects/:id/clone  { name? } → ProjectSummary (201) — nhân bản project:
                                   copy compositions/assets/brief/tags/scenes (bỏ renders/cache/
                                   .history - lịch sử timeline là của project gốc),

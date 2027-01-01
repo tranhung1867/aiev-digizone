@@ -143,7 +143,11 @@ export function Sheet(props: {
 export function Problem({ title, detail }: { title: string; detail?: string | null }) {
   // Lỗi của nút ở đáy hiện trên đầu màn đang cuộn - không kéo tới thì bấm như không
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), [detail]);
+  useEffect(() => {
+    // Phải có ngoặc nhọn: Chrome mới trả Promise ở đây, trả nó ra là React gọi nhầm
+    // thành hàm dọn dẹp và sập cả màn lúc câu lỗi biến mất
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, [detail]);
   return (
     <div ref={ref} className="ph-note" data-tone="danger" role="alert">
       <p className="font-semibold">{title}</p>

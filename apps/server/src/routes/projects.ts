@@ -40,7 +40,8 @@ import {
   type ProjectMeta,
 } from "../meta.js";
 import { parseModelEffort } from "./providers.js";
-import { savePlan } from "../social/autoplan.js";
+import { listPendingReview, rejectPending, savePlan } from "../social/autoplan.js";
+import { listPosts } from "../social/store.js";
 import { styleExists } from "../styles.js";
 import {
   HttpError,
@@ -627,6 +628,18 @@ router.delete("/:id", (req, res) => {
       "Project đang có job chạy/chờ trong hàng đợi - đợi xong hoặc hủy job rồi mới xóa",
     );
   }
+  if (db.listChatSessions(id).some((s) => isAgentBusy(s.sessionId))) {
+    throw new HttpError(409, "AGENT_BUSY", "AI đang làm project này - đợi xong hoặc dừng nó rồi mới xóa");
+  }
+  // Bài còn chờ giờ đăng vẫn sẽ lên dù project đã mất - bắt hủy lịch trước cho rõ ý
+  if (listPosts({ projectId: id }).some((p) => ["uploading", "scheduled", "publishing"].includes(p.status))) {
+    throw new HttpError(
+      409,
+      "POST_SCHEDULED",
+      "Video này đang đăng hoặc đã lên lịch đăng - hủy lịch ở trang Mạng xã hội rồi mới xóa",
+    );
+  }
+  for (const p of listPendingReview(id)) rejectPending(p.id); // bài chờ duyệt không còn video để duyệt
   fs.rmSync(projectDirOf(id), { recursive: true, force: true });
   // Dọn luôn file trung gian NGOÀI thư mục project (bản final <id>-v*.mp4 giữ
   // nguyên). Bỏ sót thì project mới tạo lại đúng id này (id sinh từ tên nên rất

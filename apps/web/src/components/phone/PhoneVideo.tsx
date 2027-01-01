@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { PLATFORM_LABEL } from "@/app/social/shared";
 import { DictateButton } from "@/components/DictateButton";
 import { NotifyControl } from "@/components/NotifyControl";
+import { DeleteButton } from "@/components/phone/DeleteButton";
 import { usePhone, type PhoneVideoItem } from "@/components/phone/context";
 import {
   BigButton,
@@ -24,6 +25,7 @@ import { Skeleton } from "@/components/Skeleton";
 import {
   addReviewNote,
   ApiError,
+  deleteProject,
   getSocialAccounts,
   getSocialApproval,
   REVIEW_TEXT_MAX,
@@ -70,6 +72,38 @@ export function PhoneVideo({ id }: { id: string }) {
   if ((kind === "review" || kind === "done") && file) return <Review video={video} file={file} />;
   return <Stopped video={video} />;
 }
+
+/** Xóa cả project. Server tự chặn khi đang dựng hoặc còn bài chờ giờ đăng. */
+function DeleteVideo({ video, blocked }: { video: PhoneVideoItem; blocked?: string }) {
+  const { t, tf } = useT();
+  const router = useRouter();
+  const { refresh, showToast } = usePhone();
+  return (
+    <DeleteButton
+      title={t("ph.delete.video")}
+      body={tf(video.output ? "ph.delete.video-body-output" : "ph.delete.video-body", {
+        name: video.name,
+      })}
+      blocked={blocked}
+      onDelete={async () => {
+        await deleteProject(video.id).catch((e) => {
+          const key = e instanceof ApiError ? BLOCKED[e.code] : undefined;
+          throw key ? new Error(t(key)) : e;
+        });
+        showToast(t("ph.delete.video-done"));
+        // Rời màn trước rồi mới tải lại danh sách, kẻo nháy câu "không tìm thấy video"
+        router.push("/");
+        void refresh();
+      }}
+    />
+  );
+}
+
+const BLOCKED: Record<string, string> = {
+  AGENT_BUSY: "ph.delete.building",
+  JOB_RUNNING: "ph.delete.building",
+  POST_SCHEDULED: "ph.delete.scheduled",
+};
 
 const STEPS = [1, 2, 3, 4, 5] as const;
 
@@ -119,7 +153,11 @@ function Building({ video, step }: { video: PhoneVideoItem; step: number }) {
   const { t, tf } = useT();
   return (
     <>
-      <TopBar title={t("ph.build.title")} back="/" />
+      <TopBar
+        title={t("ph.build.title")}
+        back="/"
+        right={<DeleteVideo video={video} blocked={t("ph.delete.building")} />}
+      />
       <div className="ph-scroll">
         <Heading video={video} note={tf("ph.build.step-of", { n: step })} />
         <ol>
@@ -181,7 +219,11 @@ function Exporting({ video, percent }: { video: PhoneVideoItem; percent: number 
   }, [video.id]);
   return (
     <>
-      <TopBar title={t("ph.export.title")} back="/" />
+      <TopBar
+        title={t("ph.export.title")}
+        back="/"
+        right={<DeleteVideo video={video} blocked={t("ph.delete.building")} />}
+      />
       <div className="ph-scroll">
         <Heading
           video={video}
@@ -225,7 +267,11 @@ function Stopped({ video }: { video: PhoneVideoItem }) {
 
   return (
     <>
-      <TopBar title={t(stuck ? "ph.stuck.title" : "ph.idle.title")} back="/" />
+      <TopBar
+        title={t(stuck ? "ph.stuck.title" : "ph.idle.title")}
+        back="/"
+        right={<DeleteVideo video={video} />}
+      />
       <div className="ph-scroll">
         <Heading video={video} note={t(stuck ? "ph.stuck.note" : "ph.idle.note")} />
         {error && <Problem title={t("ph.stuck.error")} detail={error} />}
@@ -302,6 +348,7 @@ function Review({ video, file }: { video: PhoneVideoItem; file: string }) {
                 <Download size={20} strokeWidth={2} aria-hidden="true" />
               </a>
             )}
+            <DeleteVideo video={video} />
           </span>
         </div>
       </div>
