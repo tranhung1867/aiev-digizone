@@ -21,6 +21,7 @@ import {
   getClaudeModels,
   getProviders,
   type AgentEffort,
+  type AiChoice,
   type Provider,
   type ProviderModel,
 } from "@/lib/api";
@@ -270,6 +271,60 @@ export function AiModelBlock({
         </p>
       )}
     </Panel>
+  );
+}
+
+/** Model + chế độ lưu trong hồ sơ kênh - có thêm lựa chọn "để Claude Code tự chọn". */
+export function ChannelAiFields({
+  value,
+  onChange,
+}: {
+  value: AiChoice | null;
+  onChange: (value: AiChoice | null) => void;
+}) {
+  const { t } = useT();
+  const { providers } = useProviders();
+  const { models: liveModels, load } = useClaudeModels();
+  const models = liveModels ?? claudeModels(providers?.find((p) => p.id === "claude"));
+  const model = value?.model ?? null;
+  const effort = value?.effort ?? null;
+  const set = (next: AiChoice) => onChange(next.model || next.effort ? next : null);
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field label={t("model.model")} htmlFor="channel-model">
+        <select
+          id="channel-model"
+          className="input"
+          value={model ?? ""}
+          onFocus={load}
+          onChange={(e) => set({ model: e.target.value || null, effort })}
+        >
+          <option value="">{t("channels.ai-default")}</option>
+          {model && !models.some((m) => m.id === model) && <option value={model}>{model}</option>}
+          {models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t("model.effort")} htmlFor="channel-effort">
+        <select
+          id="channel-effort"
+          className="input"
+          value={effort ?? ""}
+          onChange={(e) => set({ model, effort: (e.target.value || null) as AgentEffort | null })}
+        >
+          <option value="">{t("channels.ai-default")}</option>
+          {EFFORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {t(o.label)}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
   );
 }
 

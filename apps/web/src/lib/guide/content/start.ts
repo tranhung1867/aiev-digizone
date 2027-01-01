@@ -227,7 +227,7 @@ export const vi: Pick<GuideContent, Ids> = {
   channels: {
     title: "Hồ sơ kênh",
     summary:
-      "Mỗi hồ sơ giữ trọn gu dựng của một kênh: khung hình, Style Design, phong cách dựng, skill, phụ đề, nhạc, giọng văn và tài khoản đăng. Cấu hình một lần, video sau chỉ cần chọn kênh.",
+      "Mỗi hồ sơ giữ trọn gu dựng của một kênh: khung hình, Style Design, phong cách dựng, skill, phụ đề, nhạc, giọng đọc, model AI, giọng văn và tài khoản đăng. Cấu hình một lần, video sau chỉ cần chọn kênh.",
     blocks: [
       {
         heading: "Tạo hồ sơ",
@@ -237,12 +237,12 @@ export const vi: Pick<GuideContent, Ids> = {
           "Chọn **Tài khoản đăng** nếu muốn bài đăng tự vào mục chờ duyệt sau khi render final. Không có bài nào tự đăng công khai.",
           "Chỉnh **Gu dựng** ở cột bên phải, giống hệt phần Kịch bản edit trong trang project, rồi bấm **Lưu**.",
         ],
-        tip: "Đã có một video ưng ý? Mở project đó, cuối phần Kịch bản edit bấm **Lưu thành hồ sơ kênh**.",
+        tip: "Đã có một video ưng ý? Mở project đó, cuối phần Kịch bản edit bấm **Lưu thành hồ sơ kênh**, chọn **Hồ sơ mới** hoặc **Cập nhật hồ sơ có sẵn**.",
       },
       {
         heading: "Dùng hồ sơ",
         paragraphs: [
-          "Bấm **Tạo video** trên thẻ kênh, hoặc chọn kênh trong **Tạo video nhanh** ở Dashboard.",
+          "Bấm **Tạo video** trên thẻ kênh, chọn kênh trong **Tạo video nhanh** ở Dashboard, hoặc chọn **Kênh** khi tạo project ở trang Videos Project.",
           "Project mới nhận một bản sao của cấu hình. Sửa hồ sơ sau này không đổi các video đã tạo, và sửa một project cũng không đổi hồ sơ.",
         ],
       },
@@ -816,7 +816,7 @@ export const en: Pick<GuideContent, Ids> = {
   channels: {
     title: "Channels",
     summary:
-      "Each channel holds one complete editing setup: frame size, Style Design, edit style, skill, subtitles, music, tone and posting accounts. Set it up once, then just pick the channel for each new video.",
+      "Each channel holds one complete editing setup: frame size, Style Design, edit style, skill, subtitles, music, narration voice, AI model, tone and posting accounts. Set it up once, then just pick the channel for each new video.",
     blocks: [
       {
         heading: "Create a channel",
@@ -826,12 +826,12 @@ export const en: Pick<GuideContent, Ids> = {
           "Pick **Posting accounts** if you want a post to land in the review list after the final render. Nothing is ever posted publicly by itself.",
           "Adjust the **Editing setup** on the right, the same form as in a project, then click **Save**.",
         ],
-        tip: "Already have a video you like? Open that project and click **Save as channel** at the end of its edit brief.",
+        tip: "Already have a video you like? Open that project and click **Save as channel** at the end of its edit brief, then pick **New channel** or **Update a channel**.",
       },
       {
         heading: "Use a channel",
         paragraphs: [
-          "Click **Create video** on the channel card, or pick the channel in **Quick create** on the Dashboard.",
+          "Click **Create video** on the channel card, pick the channel in **Quick create** on the Dashboard, or pick a **Channel** when creating a project on the projects page.",
           "The new project gets a copy of the setup. Editing the channel later does not change existing videos, and editing a project does not change the channel.",
         ],
       },

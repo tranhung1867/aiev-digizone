@@ -8,7 +8,7 @@ import {
   scaffoldProjectFiles,
   uniqueProjectId,
 } from "../childProject.js";
-import { REQUEST_MAX, briefForNewVideo, getChannel } from "../channels.js";
+import { REQUEST_MAX, briefForNewVideo, channelDraftOf, getChannel } from "../channels.js";
 import { buildEditPrompt } from "../editPrompt.js";
 import {
   GRADE_PRESETS,
@@ -20,6 +20,7 @@ import {
 import { paths, repoRoot } from "../config.js";
 import * as db from "../db.js";
 import {
+  aiChoiceOf,
   applyBriefPatch,
   briefOf,
   listProjectAssets,
@@ -65,7 +66,7 @@ router.get("/", (_req, res) => {
 });
 
 // POST /api/projects - scaffold project mới
-// `channelId` = nhận gu dựng + khung hình + tài khoản đăng của hồ sơ kênh;
+// `channelId` = nhận gu dựng + khung hình + model AI + tài khoản đăng của hồ sơ kênh;
 // `request` = câu yêu cầu riêng của video; `requestOnly` = không có footage
 router.post("/", (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
@@ -117,7 +118,12 @@ router.post("/", (req, res) => {
     height,
     fps,
     status: "draft",
-    brief: briefForNewVideo(channel, request, body.requestOnly === true),
+    brief: briefForNewVideo(
+      channel,
+      request,
+      typeof body.requestOnly === "boolean" ? body.requestOnly : undefined,
+    ),
+    ...(channel?.ai ? { ai: channel.ai } : {}),
     ...(channel ? { channelId: channel.id } : {}),
     scenes: [],
     audio: { voice: null, sfx: [] },
@@ -129,7 +135,7 @@ router.post("/", (req, res) => {
   writeMeta(id, meta);
   // Kế hoạch đăng chỉ tạo bài "Chờ duyệt" sau khi có bản final, không tự đăng
   if (channel?.accountIds.length) {
-    savePlan(id, { enabled: true, accountIds: channel.accountIds });
+    savePlan(id, { ...channel.social, enabled: true, accountIds: channel.accountIds });
   }
 
   res.status(201).json(projectSummaryOf(id));
@@ -153,6 +159,8 @@ router.get("/:id", (req, res) => {
     tokensUsed: usage[id]?.tokens ?? 0,
     costUsd: usage[id]?.costUsd ?? 0,
     brief: briefOf(meta),
+    // Project chạy trước khi có meta.ai: lấy model của phiên gần nhất có chọn model
+    ai: aiChoiceOf(meta.ai) ?? aiChoiceOf(db.listChatSessions(id).find((s) => s.model)),
     // Thumbnail đã tạo (POST /api/projects/:id/thumbnail) - null = chưa có
     thumbnail: fs.existsSync(path.join(dir, "thumbnail.png")) ? "thumbnail.png" : null,
     files: {
@@ -160,6 +168,11 @@ router.get("/:id", (req, res) => {
       assets: listProjectAssets(id), // FileInfo + description? từ assets.json
     },
   });
+});
+
+// GET /api/projects/:id/channel-draft - cài đặt của project ở dạng lưu được vào hồ sơ kênh
+router.get("/:id/channel-draft", (req, res) => {
+  res.json(channelDraftOf(req.params.id));
 });
 
 // Các thư mục/file KHÔNG copy khi nhân bản (sản phẩm render cũ, cache)
@@ -541,7 +554,9 @@ router.post("/:id/edit", (req, res) => {
     throw new HttpError(400, "INVALID_EXTRA_NOTES", "extraNotes phải là string");
   }
   const extraNotes = typeof body.extraNotes === "string" ? body.extraNotes.trim() : "";
-  const { model, effort } = parseModelEffort(body); // 400 nếu không hợp lệ
+  const picked = parseModelEffort(body); // 400 nếu không hợp lệ
+  // Không gửi (Tạo video nhanh, chạy hàng loạt) → model đã lưu theo project / hồ sơ kênh
+  const ai = aiChoiceOf({ ...aiChoiceOf(meta.ai), ...picked });
 
   // Nguồn "Yêu cầu" / "Link bài viết" mà để trống: agent không có gì để dựng
   const brief = briefOf(meta);
@@ -567,7 +582,11 @@ router.post("/:id/edit", (req, res) => {
 
   // Soạn prompt (brief + assets + sfx/nhạc + Style Design) và mở phiên theo
   // brief.finishMode: "draft" (mặc định) → goal 'draft', "final" → goal 'final'
-  const { sessionId, prompt } = openProjectEditSession({ id, meta, extraNotes, model, effort });
+  if (picked.model || picked.effort) {
+    meta.ai = ai; // nhớ cho lần sau và cho "Lưu thành hồ sơ kênh"
+    writeMeta(id, meta);
+  }
+  const { sessionId, prompt } = openProjectEditSession({ id, meta, extraNotes, ...ai });
 
   // Trả 202 NGAY, agent chạy nền - cùng pipeline với /api/chat (SSE kênh `agent`,
   // message đầu session được agent.ts tự prepend CLAUDE.md)

@@ -2,19 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { paths } from "./config.js";
 import {
+  aiChoiceOf,
   applyBriefPatch,
   briefOf,
   defaultBrief,
+  readMeta,
+  type AiChoice,
   type Brief,
   type ProjectMeta,
 } from "./meta.js";
+import { parseModelEffort } from "./routes/providers.js";
+import { getPlan, hasPlan, normPostOptions, type SocialPostOptions } from "./social/autoplan.js";
 import { styleExists } from "./styles.js";
 import { HttpError, ensureDir, nowIso, toKebabAscii } from "./util.js";
 
 /**
  * HỒ SƠ KÊNH - gu dựng của một kênh, chọn một lần rồi dùng cho mọi video sau.
  *
- * Mỗi hồ sơ giữ khung hình + bộ cấu hình Brief + tài khoản mạng xã hội của kênh.
+ * Mỗi hồ sơ giữ khung hình + bộ cấu hình Brief (skill, giọng đọc, phong cách...) +
+ * model AI + tài khoản và tùy chọn đăng mạng xã hội của kênh.
  * Tạo project với `channelId` là project nhận NGUYÊN bộ đó (chép sang, không
  * tham chiếu): sửa hồ sơ sau này không đổi ngược video đã tạo.
  *
@@ -27,7 +33,6 @@ import { HttpError, ensureDir, nowIso, toKebabAscii } from "./util.js";
  * không thì video sau dính nguồn / key chính của video trước.
  */
 const PER_VIDEO_KEYS = [
-  "sourceKind",
   "sourceUrl",
   "sourceText",
   "narrationFile",
@@ -47,8 +52,12 @@ export interface Channel {
   height: number;
   fps: number;
   brief: ChannelBrief;
+  /** Model AI dựng video - null = chưa chọn, để Claude Code tự chọn */
+  ai: AiChoice | null;
   /** Tài khoản Zernio của kênh - video mới tự có kế hoạch đăng "Chờ duyệt" */
   accountIds: string[];
+  /** Quyền riêng tư TikTok / YouTube đặt sẵn cho kế hoạch đăng */
+  social: SocialPostOptions;
   createdAt: string;
   updatedAt: string;
 }
@@ -85,7 +94,10 @@ function normChannel(raw: unknown): Channel | null {
     height: num(o.height, 1920),
     fps: num(o.fps, 30),
     brief: toChannelBrief(briefOf({ brief: o.brief } as ProjectMeta)),
+    // Hồ sơ lưu trước khi có hai mục này: null / mặc định = chạy y như cũ
+    ai: aiChoiceOf(o.ai),
     accountIds: normAccountIds(o.accountIds),
+    social: normPostOptions(o.social),
     createdAt: typeof o.createdAt === "string" ? o.createdAt : "",
     updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : "",
   };
@@ -151,6 +163,14 @@ function applyChannelPatch(base: Channel, body: Record<string, unknown>): Channe
     }
     next.fps = fps;
   }
+  if ("ai" in body) {
+    const raw = body.ai;
+    if (raw !== null && (typeof raw !== "object" || Array.isArray(raw))) {
+      throw new HttpError(400, "INVALID_AI", "ai phải là object { model, effort } hoặc null");
+    }
+    next.ai = raw ? aiChoiceOf(parseModelEffort(raw as Record<string, unknown>)) : null;
+  }
+  if ("social" in body) next.social = normPostOptions(body.social);
   if ("accountIds" in body) next.accountIds = normAccountIds(body.accountIds);
   if ("brief" in body) {
     if (!body.brief || typeof body.brief !== "object" || Array.isArray(body.brief)) {
@@ -177,7 +197,9 @@ export function createChannel(body: Record<string, unknown>): Channel {
       height: 1920,
       fps: 30,
       brief: toChannelBrief(defaultBrief()),
+      ai: null,
       accountIds: [],
+      social: normPostOptions(null),
       createdAt: now,
       updatedAt: now,
     },
@@ -202,33 +224,93 @@ export function deleteChannel(id: string): void {
   writeChannels(listChannels().filter((c) => c.id !== id));
 }
 
+const REQUEST_HEADER = "YÊU CẦU RIÊNG CỦA VIDEO NÀY (ưu tiên khi trái với ghi chú chung của kênh):";
+const aboutHeader = (name: string): string => `VỀ KÊNH "${name}":`;
+const NOTES_HEADER = "GHI CHÚ CHUNG CỦA KÊNH:";
+
+/**
+ * Ghi chú dùng lại được cho video sau, rút từ ghi chú của một project.
+ *
+ * Project tạo từ kênh có notes do briefForNewVideo ghép (yêu cầu riêng + mô tả kênh +
+ * ghi chú chung). Lưu nguyên khối đó ngược vào hồ sơ thì video sau dính yêu cầu của
+ * video này, và mỗi vòng lưu lại lồng thêm một lớp tiêu đề.
+ */
+function reusableNotes(brief: Brief, channel: Channel | null): string {
+  const notes = brief.notes.trim();
+  const at = notes.indexOf(`${NOTES_HEADER}\n`);
+  if (at >= 0) return notes.slice(at + NOTES_HEADER.length).trim();
+  const about = notes.search(/^VỀ KÊNH ".*":$/m);
+  if (about >= 0) {
+    // Kênh chưa có ghi chú chung: chữ người dùng gõ thêm nằm SAU mô tả kênh
+    const body = notes.slice(notes.indexOf("\n", about) + 1);
+    const description = channel?.description ?? "";
+    if (description && body.startsWith(description)) return body.slice(description.length).trim();
+    return body.split(/\n{2,}/).slice(1).join("\n\n").trim();
+  }
+  if (notes.startsWith(REQUEST_HEADER)) return "";
+  // Tạo nhanh không có clip, không có kênh: notes chính là yêu cầu của video đó
+  return notes === brief.sourceText.trim() ? "" : notes;
+}
+
+/** Cài đặt của một project ở dạng lưu được vào hồ sơ kênh */
+export interface ChannelDraft {
+  /** Kênh đã sinh ra project - null nếu tạo tay hoặc hồ sơ đã bị xóa */
+  channelId: string | null;
+  width: number;
+  height: number;
+  fps: number;
+  brief: ChannelBrief;
+  /** null = project chưa từng lưu kế hoạch đăng, đừng ghi đè tài khoản của hồ sơ */
+  accountIds: string[] | null;
+  social: SocialPostOptions | null;
+}
+
+export function channelDraftOf(projectId: string): ChannelDraft {
+  const meta = readMeta(projectId); // 404 nếu không có
+  const channel = listChannels().find((c) => c.id === meta.channelId) ?? null;
+  const brief = briefOf(meta);
+  const plan = hasPlan(projectId) ? getPlan(projectId) : null;
+  return {
+    channelId: channel?.id ?? null,
+    width: meta.width,
+    height: meta.height,
+    fps: meta.fps,
+    brief: toChannelBrief({ ...brief, notes: reusableNotes(brief, channel) }),
+    accountIds: plan && (plan.enabled ? plan.accountIds : []),
+    social: plan && normPostOptions(plan),
+  };
+}
+
 /**
  * Brief của một video mới thuộc kênh: gu của kênh + câu yêu cầu riêng của video.
  *
  * Câu yêu cầu đứng TRƯỚC và nói rõ nó thắng gu chung - hai phần nằm lẫn nhau mà
  * không có thứ tự thì AI chọn đại một bên. `requestOnly` = không có footage: câu
- * yêu cầu chính là nguồn dựng (sourceKind "request").
+ * yêu cầu chính là nguồn dựng (sourceKind "request"). false = người gọi sắp tải
+ * clip lên; không gửi = giữ loại nguồn kênh hay dùng.
  */
 export function briefForNewVideo(
   channel: Channel | null,
   request: string,
-  requestOnly: boolean,
+  requestOnly: boolean | undefined,
 ): Brief {
   const brief: Brief = { ...defaultBrief(), ...(channel?.brief ?? {}) };
   const parts: string[] = [];
   if (request) {
     parts.push(
       channel
-        ? `YÊU CẦU RIÊNG CỦA VIDEO NÀY (ưu tiên khi trái với ghi chú chung của kênh):\n${request}`
+        ? `${REQUEST_HEADER}\n${request}`
         : request,
     );
   }
-  if (channel?.description) parts.push(`VỀ KÊNH "${channel.name}":\n${channel.description}`);
-  if (channel?.brief.notes.trim()) parts.push(`GHI CHÚ CHUNG CỦA KÊNH:\n${channel.brief.notes.trim()}`);
+  if (channel?.description) parts.push(`${aboutHeader(channel.name)}\n${channel.description}`);
+  if (channel?.brief.notes.trim()) parts.push(`${NOTES_HEADER}\n${channel.brief.notes.trim()}`);
   brief.notes = parts.join("\n\n");
   if (requestOnly) {
     brief.sourceKind = "request";
     brief.sourceText = request;
+  } else if (requestOnly === false) {
+    brief.sourceKind = "video";
   }
   return brief;
 }

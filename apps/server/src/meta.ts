@@ -499,6 +499,21 @@ export function applyBriefPatch(
   return brief;
 }
 
+/** Model + độ kỹ của phiên AI dựng video - null = để Claude Code tự chọn */
+export interface AiChoice {
+  model: string | null;
+  effort: string | null;
+}
+
+/** Đọc lựa chọn AI đã lưu (meta.ai, hồ sơ kênh) - chưa lưu gì / sai kiểu → null */
+export function aiChoiceOf(raw: unknown): AiChoice | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const model = typeof o.model === "string" && /^claude-[a-z0-9.-]+$/i.test(o.model) ? o.model : null;
+  const effort = o.effort === "low" || o.effort === "medium" || o.effort === "high" ? o.effort : null;
+  return model || effort ? { model, effort } : null;
+}
+
 export interface ProjectMeta {
   id: string;
   name: string;
@@ -507,6 +522,8 @@ export interface ProjectMeta {
   fps: number;
   status: string;
   brief?: Brief;
+  /** Model AI dùng cho project này - đọc qua aiChoiceOf */
+  ai?: AiChoice | null;
   scenes?: SceneMeta[];
   audio?: {
     voice?: string | null;

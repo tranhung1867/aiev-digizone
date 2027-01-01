@@ -19,6 +19,7 @@ import {
   sendChat,
   setChatAutoResume,
   type AgentEffort,
+  type AiChoice,
   type ChatSession,
   type ChatSessionStatus,
 } from "@/lib/api";
@@ -184,6 +185,7 @@ export function ChatThread({
   emptyText,
   sendDisabled = false,
   queued = null,
+  defaultAi,
 }: {
   sessionId: string | null;
   projectId?: string;
@@ -222,6 +224,8 @@ export function ChatThread({
    * chạy / bị chặn gửi thì chữ vào ô nhập để người dùng gửi sau.
    */
   queued?: { id: number; text: string } | null;
+  /** Model của project (theo hồ sơ kênh / lần chạy trước) cho phiên MỚI */
+  defaultAi?: AiChoice | null;
 }) {
   const { t, tf } = useT();
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -233,8 +237,10 @@ export function ChatThread({
   // Trạng thái phiên đang xem - khởi tạo từ DB, cập nhật sống theo SSE
   const [status, setStatus] = useState<ChatSessionStatus | null>(null);
   // Model/mode cho phiên MỚI (chỉ có tác dụng ở tin nhắn tạo session)
-  const [model, setModel] = useState(DEFAULT_MODEL);
-  const [effort, setEffort] = useState<AgentEffort>(DEFAULT_EFFORT);
+  const [pickedModel, setModel] = useState<string | null>(null);
+  const [pickedEffort, setEffort] = useState<AgentEffort | null>(null);
+  const model = pickedModel ?? defaultAi?.model ?? DEFAULT_MODEL;
+  const effort = pickedEffort ?? defaultAi?.effort ?? DEFAULT_EFFORT;
   const initialStatusRef = useRef(initialStatus);
   initialStatusRef.current = initialStatus;
   const sessionPropRef = useRef(session);

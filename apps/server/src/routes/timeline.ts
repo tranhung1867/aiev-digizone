@@ -9,6 +9,7 @@ import * as db from "../db.js";
 import { EDITOR_CONTEXT_MARKER, buildEditorChatPrompt } from "../editPrompt.js";
 import { assertVideoJobAllowed, enqueueJob } from "../jobRules.js";
 import {
+  aiChoiceOf,
   briefOf,
   projectAssetsDirOf,
   projectDirOf,
@@ -642,8 +643,8 @@ router.post("/:id/editor/handoff", (req, res) => {
   const { sessionId, prompt } = openProjectEditSession({
     id,
     meta,
-    model,
-    effort,
+    model: model ?? aiChoiceOf(meta.ai)?.model,
+    effort: effort ?? aiChoiceOf(meta.ai)?.effort,
     finishMode,
     handoffInstruction: instruction,
   });

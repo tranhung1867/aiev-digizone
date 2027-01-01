@@ -24,10 +24,12 @@ import {
   createJob,
   createProject,
   deleteProject,
+  getChannels,
   getProjectJunk,
   getProjects,
   renameProject,
   startProjectEdit,
+  type Channel,
   type ProjectSummary,
 } from "@/lib/api";
 import { Card } from "@/components/Card";
@@ -145,6 +147,9 @@ export default function ProjectsPage() {
   // User chọn "Tùy chỉnh" kích thước / "Khác" cho FPS
   const [customSize, setCustomSize] = useState(false);
   const [customFps, setCustomFps] = useState(false);
+  /** Hồ sơ kênh áp cho project mới - null = cấu hình mặc định */
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelId, setChannelId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -445,7 +450,21 @@ export default function ProjectsPage() {
     setCustomSize(false);
     setCustomFps(false);
     setCreateError(null);
+    setChannelId(null);
     setOpen(true);
+    getChannels()
+      .then(setChannels)
+      .catch((e) => setCreateError(e instanceof Error ? e.message : String(e)));
+  }
+
+  function pickChannel(c: Channel | null) {
+    setChannelId(c?.id ?? null);
+    if (!c) return;
+    setCustomSize(false);
+    setWidth(c.width);
+    setHeight(c.height);
+    setFps(c.fps);
+    setCustomFps(!(FPS_OPTIONS as readonly number[]).includes(c.fps));
   }
 
   const idValid = id === "" || KEBAB_RE.test(id);
@@ -469,6 +488,7 @@ export default function ProjectsPage() {
         width,
         height,
         fps,
+        channelId: channelId ?? undefined,
         tags: tags.length > 0 ? tags : undefined,
       });
       setOpen(false);
@@ -922,6 +942,25 @@ export default function ProjectsPage() {
         }
       >
         {createError && <ErrorBanner message={createError} />}
+
+        {channels.length > 0 && (
+          <Field label={t("quick.channel")} hint={t("projects.channel-hint")}>
+            <div className="flex flex-wrap gap-2">
+              <FilterChip active={channelId === null} onClick={() => pickChannel(null)}>
+                {t("projects.no-channel")}
+              </FilterChip>
+              {channels.map((c) => (
+                <FilterChip
+                  key={c.id}
+                  active={c.id === channelId}
+                  onClick={() => pickChannel(c)}
+                >
+                  {c.name}
+                </FilterChip>
+              ))}
+            </div>
+          </Field>
+        )}
 
         <Field label={t("common.name")} htmlFor="project-name">
           <input
