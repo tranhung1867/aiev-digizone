@@ -3,26 +3,13 @@
 /**
  * TẠO VIDEO NHANH: chọn kênh, thả clip, gõ một câu, bấm dựng.
  *
- * Mọi cấu hình còn lại lấy từ hồ sơ kênh. Card này chỉ nối các API sẵn có theo
- * thứ tự: tạo project (kèm channelId) → tải file → mở phiên AI. Hỏng giữa chừng
- * thì GIỮ project và các file đã lên, bấm lại là làm tiếp chứ không tạo project
- * thứ hai.
+ * Mọi cấu hình còn lại lấy từ hồ sơ kênh. Các bước chạy nằm ở lib/useQuickCreate.ts,
+ * dùng chung với màn "Video mới" trên điện thoại.
  */
 
 import { Film, FolderUp, Loader2, Settings2, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import {
-  createProject,
-  getChannels,
-  getIdea,
-  startProjectEdit,
-  updateIdea,
-  uploadAsset,
-  type Channel,
-  type Idea,
-} from "@/lib/api";
+import { useRef, useState } from "react";
 import { BriefWarnings } from "@/components/BriefWarnings";
 import { DictateButton } from "@/components/DictateButton";
 import { DEFAULT_BRIEF } from "@/components/BriefFields";
@@ -33,137 +20,33 @@ import { Field } from "@/components/Field";
 import { IconButton } from "@/components/IconButton";
 import { FilterChip } from "@/components/Toolbar";
 import { formatBytes } from "@/lib/format";
-import { requestFromIdea } from "@/lib/ideaScript";
 import { useT } from "@/lib/i18n";
-import { useUploadEvents } from "@/lib/useEvents";
-
-const LAST_CHANNEL_KEY = "aiev-last-channel";
-const NAME_MAX = 60;
-
-/** Tên project: câu yêu cầu cắt ở ranh giới từ, không có câu thì tên file. */
-function projectNameOf(request: string, files: File[]): string {
-  const line = request.split("\n")[0].trim();
-  if (line.length > 0) {
-    if (line.length <= NAME_MAX) return line;
-    const cut = line.slice(0, NAME_MAX);
-    const space = cut.lastIndexOf(" ");
-    return (space > 20 ? cut.slice(0, space) : cut).trim();
-  }
-  return files[0]?.name.replace(/\.[^.]+$/, "") ?? "";
-}
+import { useQuickCreate } from "@/lib/useQuickCreate";
 
 export function QuickCreateCard() {
   const { t, tf } = useT();
-  const router = useRouter();
-  const [channels, setChannels] = useState<Channel[] | null>(null);
-  const [channelId, setChannelId] = useState<string | null>(null);
-  /** Đến từ trang Ý tưởng (?idea=<id>): kịch bản thành câu yêu cầu */
-  const [idea, setIdea] = useState<Idea | null>(null);
-  const [files, setFiles] = useState<File[]>([]);
-  const [request, setRequest] = useState("");
+  const {
+    channels,
+    channel,
+    pickChannel,
+    idea,
+    files,
+    setFiles,
+    addFiles,
+    isUploaded,
+    request,
+    setRequest,
+    busy,
+    percent,
+    error,
+    projectId,
+    locked,
+    canCreate,
+    run,
+  } = useQuickCreate();
+  const channelId = channel?.id ?? null;
   const [dragOver, setDragOver] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [percent, setPercent] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  /** Project đã tạo ở lần bấm trước mà chưa đi hết các bước */
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const uploaded = useRef(new Set<File>());
-  const uploadingFor = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const ideaId = params.get("idea");
-    Promise.all([getChannels(), ideaId ? getIdea(ideaId) : null])
-      .then(([list, fromIdea]) => {
-        setChannels(list);
-        if (fromIdea) {
-          setIdea(fromIdea);
-          setRequest(requestFromIdea(fromIdea));
-        }
-        // Kênh ghi trên link (hoặc của ý tưởng) thắng lựa chọn lần trước
-        let wanted = params.get("channel") ?? fromIdea?.channelId ?? null;
-        try {
-          wanted ??= localStorage.getItem(LAST_CHANNEL_KEY);
-        } catch {
-          // localStorage bị chặn - lấy kênh đầu tiên
-        }
-        setChannelId(list.find((c) => c.id === wanted)?.id ?? list[0]?.id ?? null);
-      })
-      .catch((e) => {
-        setChannels([]);
-        setError(e instanceof Error ? e.message : String(e));
-      });
-  }, []);
-
-  useUploadEvents((e) => {
-    if (!uploadingFor.current || e.projectId !== uploadingFor.current) return;
-    setPercent(
-      !e.done && e.total ? Math.min(100, Math.round(((e.received ?? 0) / e.total) * 100)) : null
-    );
-  });
-
-  function pickChannel(id: string) {
-    setChannelId(id);
-    try {
-      localStorage.setItem(LAST_CHANNEL_KEY, id);
-    } catch {
-      // không nhớ được cũng không sao
-    }
-  }
-
-  function addFiles(list: FileList | null) {
-    // Chép ra mảng NGAY: FileList bị làm rỗng khi input reset value
-    const picked = Array.from(list ?? []);
-    if (picked.length > 0) setFiles((cur) => [...cur, ...picked]);
-  }
-
-  const channel = channels?.find((c) => c.id === channelId) ?? null;
-  const canCreate = busy === null && (files.length > 0 || request.trim() !== "");
-  // Project đã tạo thì kênh và câu yêu cầu đã nằm trong nó - khóa lại cho khỏi lệch
-  const locked = busy !== null || projectId !== null;
-
-  async function run(startAi: boolean) {
-    if (!canCreate) return;
-    setError(null);
-    try {
-      let id = projectId;
-      if (!id) {
-        setBusy(t("quick.creating"));
-        const p = await createProject({
-          name: idea ? projectNameOf(idea.title, files) : projectNameOf(request, files),
-          ...(channel
-            ? { channelId: channel.id }
-            : { width: 1080, height: 1920, fps: 30 }),
-          request: request.trim() || undefined,
-          requestOnly: files.length === 0,
-        });
-        id = p.id;
-        setProjectId(id);
-        // Chỉ để trang Ý tưởng xếp sang "Đã làm" - hỏng thì video vẫn phải chạy tiếp
-        if (idea) await updateIdea(idea.id, { projectId: id, status: "made" }).catch(() => {});
-      }
-      uploadingFor.current = id;
-      for (const [i, file] of files.entries()) {
-        if (uploaded.current.has(file)) continue;
-        setPercent(null);
-        setBusy(tf("quick.uploading", { i: i + 1, n: files.length }));
-        await uploadAsset(file, "project", id, setPercent);
-        uploaded.current.add(file);
-      }
-      uploadingFor.current = null;
-      if (startAi) {
-        setBusy(t("quick.starting"));
-        await startProjectEdit(id);
-      }
-      router.push(`/projects/${id}${startAi ? "?sent=1" : ""}`);
-    } catch (e) {
-      uploadingFor.current = null;
-      setPercent(null);
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(null);
-    }
-  }
 
   return (
     <Card
@@ -244,7 +127,7 @@ export function QuickCreateCard() {
                 <IconButton
                   label={tf("quick.remove-file", { name: f.name })}
                   size="sm"
-                  disabled={busy !== null || uploaded.current.has(f)}
+                  disabled={busy !== null || isUploaded(f)}
                   onClick={() => setFiles((cur) => cur.filter((x) => x !== f))}
                 >
                   <Trash2 size={13} strokeWidth={2} />

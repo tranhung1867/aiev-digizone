@@ -141,7 +141,8 @@ ProjectSummary = { id, name, width, height, fps, status: "draft"|"rendering"|"do
                    (textToVideoId = id phiên Text to video đã sinh ra project - null nếu tạo thường)
 
 GET    /api/projects            → ProjectSummary[]   (quét video-projects/*/meta.json;
-                                  mỗi phần tử kèm tokensUsed, costUsd)
+                                  mỗi phần tử kèm tokensUsed, costUsd, channelId, sceneCount,
+                                  lastDraftAt, lastFinalAt: lần render toàn bài xong gần nhất, null = chưa có)
 POST   /api/projects            { id?, name, width?, height?, fps?, tags?,
                                   channelId?, request?, requestOnly? } → ProjectSummary (201)
                                   — scaffold folder + meta.json + compositions/ + assets/ + renders/;
@@ -1019,6 +1020,12 @@ Bài này CHƯA gửi Zernio, không tính vào giới hạn ngày. Render Final
 | GET | `/api/social/pending?projectId=` | `{ posts }` bài chờ duyệt, mới nhất trước |
 | POST | `/api/social/posts/:id/approve` | Body `{ title?, caption, hashtags[], scheduledFor \| null, youtubeVisibility?, tiktok? }` -> 202 `{ post }`. Giờ đã qua hoặc còn < 5 phút thì đăng ngay. Kiểm tra giống `POST /posts` (`TIKTOK_CONSENT`, giới hạn ngày, tiêu đề YouTube). File output đã đổi -> 409 `OUTPUT_CHANGED` |
 | POST | `/api/social/posts/:id/reject` | Hủy bài chờ (trạng thái `cancelled`) |
+| POST | `/api/social/projects/:projectId/approve-draft` | Duyệt bản nháp kèm lịch đăng. Body như `POST /posts` (không cần `projectId`) -> 202 `{ jobs }`. Soát hết luật của bài đăng trước, rồi xếp render final; final XONG thì tự đăng / lên lịch đúng như body. Lỗi: 409 `AGENT_BUSY` (AI đang sửa), `RENDER_BUSY` (đang xuất final), `DRAFT_REQUIRED` / `QC_REQUIRED` / `QC_FAILED` như `POST /api/jobs` |
+| GET | `/api/social/projects/:projectId/approval` | `{ approval: { accountIds, scheduledFor } \| null }` lịch đăng đang chờ render final xong |
+
+Lời duyệt của `approve-draft` (bảng `social_approvals`) gắn vào ĐÚNG job final vừa xếp, không gắn vào
+project: final xuất lại lần khác vẫn chỉ ra bài `pending_review`. Đăng hỏng (mất mạng, quá giới hạn
+ngày…) thì bài về `pending_review` kèm lý do trong `error`. Render xong trễ hơn giờ hẹn thì đăng ngay.
 
 ## Mạng xã hội: báo cáo, tương tác, khách tiềm năng, bộ lọc bình luận (trang /social)
 

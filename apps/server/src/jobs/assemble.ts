@@ -323,7 +323,7 @@ export async function runAssemble(ctx: JobCtx): Promise<void> {
     writeMeta(projectId, freshMeta);
     ctx.log(`[meta] Cập nhật status=done, output=${outputRel}`);
     // Dự án có kế hoạch đăng → tạo bài "Chờ duyệt" (chạy nền, lỗi không làm hỏng job)
-    void onFinalRendered(projectId, outputRel);
+    void onFinalRendered(projectId, outputRel, ctx.job.id);
   }
 }
 

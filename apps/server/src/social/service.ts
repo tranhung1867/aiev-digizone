@@ -158,9 +158,18 @@ const PRIVACY_VI: Record<string, string> = {
   SELF_ONLY: "Chỉ mình tôi",
 };
 
-export async function createSocialPost(input: CreatePostInput): Promise<SocialPost> {
-  const output = resolveProjectOutput(input.projectId);
-
+/**
+ * Mọi rào của một bài đăng, KHÔNG cần đã có video final: duyệt bản nháp kèm lịch
+ * đăng (autoplan.ts) phải báo lỗi ngay lúc bấm, không đợi render xong mới báo.
+ */
+export async function checkPostInput(input: CreatePostInput): Promise<{
+  scheduledFor: string | null;
+  title: string;
+  caption: string;
+  hashtags: string[];
+  targets: SocialTarget[];
+  tiktok: TiktokOptions | undefined;
+}> {
   const ids = [...new Set(input.accountIds.filter((s) => typeof s === "string" && s))];
   if (ids.length === 0) throw new HttpError(400, "NO_ACCOUNTS", "Chọn ít nhất một tài khoản để đăng");
 
@@ -275,6 +284,12 @@ export async function createSocialPost(input: CreatePostInput): Promise<SocialPo
     url: null,
     error: null,
   }));
+  return { scheduledFor, title, caption, hashtags, targets, tiktok };
+}
+
+export async function createSocialPost(input: CreatePostInput): Promise<SocialPost> {
+  const output = resolveProjectOutput(input.projectId);
+  const { scheduledFor, title, caption, hashtags, targets, tiktok } = await checkPostInput(input);
 
   const post = insertPost({
     projectId: input.projectId,

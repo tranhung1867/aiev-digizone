@@ -53,12 +53,23 @@ import {
 
 const router = Router();
 
+/** Mốc trước lúc project ra đời là của project cũ trùng id đã xóa - bỏ */
+function renderTimesOf(
+  s: { createdAt: string | null },
+  r: { draftAt: string | null; finalAt: string | null } | undefined,
+): { lastDraftAt: string | null; lastFinalAt: string | null } {
+  const own = (at: string | null | undefined) => (at && (!s.createdAt || at >= s.createdAt) ? at : null);
+  return { lastDraftAt: own(r?.draftAt), lastFinalAt: own(r?.finalAt) };
+}
+
 // GET /api/projects - quét video-projects/*/meta.json + tổng token AI đã dùng mỗi project
 router.get("/", (_req, res) => {
   const usage = db.tokensByProject();
+  const renders = db.lastRenders();
   res.json(
     scanProjects().map((s) => ({
       ...s,
+      ...renderTimesOf(s, renders[s.id]),
       tokensUsed: usage[s.id]?.tokens ?? 0,
       costUsd: usage[s.id]?.costUsd ?? 0,
     })),
@@ -154,6 +165,8 @@ router.get("/:id", (req, res) => {
     ...meta,
     // AI có thể ghi meta lệch hợp đồng (vd output là object) - chuẩn hóa trước khi trả
     status: summary?.status ?? "draft",
+    channelId: summary?.channelId ?? null,
+    sceneCount: summary?.sceneCount ?? 0,
     output: normOutput(meta.output),
     tags: normTags(meta.tags),
     tokensUsed: usage[id]?.tokens ?? 0,

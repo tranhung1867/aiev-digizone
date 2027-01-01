@@ -603,6 +603,26 @@ export interface ChatMessageRow {
   createdAt: string;
 }
 
+/**
+ * Lần lắp bản nháp / bản final XONG gần nhất của từng project. Danh sách project
+ * suy "chờ duyệt" từ đây - suy từ danh sách job gần đây thì project để lâu mất mốc.
+ */
+export function lastRenders(): Record<string, { draftAt: string | null; finalAt: string | null }> {
+  const rows = db
+    .prepare(
+      `SELECT projectId, type, MAX(finishedAt) AS at FROM jobs
+       WHERE status = 'done' AND type IN ('assemble-draft', 'assemble-final') GROUP BY projectId, type`,
+    )
+    .all() as Array<{ projectId: string; type: string; at: string | null }>;
+  const out: Record<string, { draftAt: string | null; finalAt: string | null }> = {};
+  for (const r of rows) {
+    const x = (out[r.projectId] ??= { draftAt: null, finalAt: null });
+    if (r.type === "assemble-draft") x.draftAt = r.at;
+    else x.finalAt = r.at;
+  }
+  return out;
+}
+
 export function hasRunningChatSession(projectId: string): boolean {
   return (
     db

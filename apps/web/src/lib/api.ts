@@ -36,6 +36,12 @@ export interface ProjectSummary {
    * một project lạ mọc ra mà không biết từ đâu.
    */
   textToVideoId: string | null;
+  /** Hồ sơ kênh đã sinh ra project - null = tạo tay. */
+  channelId: string | null;
+  sceneCount: number;
+  /** Lần lắp bản nháp / bản final xong gần nhất - chỉ có ở GET /api/projects. */
+  lastDraftAt?: string | null;
+  lastFinalAt?: string | null;
   /** Project cũ tạo trước khi có field này → null. */
   createdAt: string | null;
   updatedAt: string;
@@ -5067,6 +5073,22 @@ export const getSocialPosts = (q: { from?: string; to?: string; projectId?: stri
 
 export const createSocialPost = (input: CreateSocialPostInput) =>
   post<{ post: SocialPost }>("/api/social/posts", input);
+
+/**
+ * Duyệt bản nháp kèm lịch đăng: server xuất bản hoàn chỉnh, XONG thì đăng đúng
+ * như đã chọn. Không đăng được thì bài về "Chờ duyệt" kèm lý do.
+ */
+export const approveDraftAndPost = ({ projectId, ...input }: CreateSocialPostInput) =>
+  post<{ jobs: Job[] }>(
+    `/api/social/projects/${encodeURIComponent(projectId)}/approve-draft`,
+    input
+  );
+
+/** Lịch đăng đang chờ bản hoàn chỉnh xuất xong - null = không có. */
+export const getSocialApproval = (projectId: string) =>
+  request<{ approval: { accountIds: string[]; scheduledFor: string | null } | null }>(
+    `/api/social/projects/${encodeURIComponent(projectId)}/approval`
+  );
 
 export const syncSocialPost = (id: string) =>
   post<{ post: SocialPost }>(`/api/social/posts/${encodeURIComponent(id)}/sync`);

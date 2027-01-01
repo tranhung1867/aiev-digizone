@@ -200,7 +200,7 @@ function timbre(v: TtsVoice): string {
  * quay về label của server - thà hiện tiếng Việt còn hơn phun chuỗi
  * "ttv.timbre.foo" ra mặt người dùng.
  */
-function describe(v: TtsVoice, t: (key: string) => string): string {
+export function describeVoice(v: TtsVoice, t: (key: string) => string): string {
   if (v.timbreKey) {
     const key = `ttv.timbre.${v.timbreKey}`;
     const text = t(key);
@@ -439,7 +439,7 @@ export function VoicePicker({
   // Tìm cả theo mô tả ĐÃ DỊCH: gõ "warm" ở bản tiếng Anh phải ra giọng ấm.
   const searched = q
     ? list.filter((v) =>
-        [v.title, v.name, describe(v, t), v.note]
+        [v.title, v.name, describeVoice(v, t), v.note]
           .join(" ")
           .toLowerCase()
           .includes(q)
@@ -685,7 +685,7 @@ export function VoicePicker({
                       : undefined
                   }
                 >
-                  · {t(qualifierKey(selected))} · {describe(selected, t)}
+                  · {t(qualifierKey(selected))} · {describeVoice(selected, t)}
                 </span>
               )}
               {isGemini && (
@@ -981,7 +981,7 @@ export function VoicePicker({
                                     : undefined
                                 }
                               >
-                                {t(qualifierKey(v))} · {describe(v, t)}
+                                {t(qualifierKey(v))} · {describeVoice(v, t)}
                               </span>
                               {/* Ghi chú người dùng tự nhập lúc nhân bản - cắt
                                   một dòng, không để ghi chú dài xé toang thẻ */}

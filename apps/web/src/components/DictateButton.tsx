@@ -21,9 +21,12 @@ const extOf = (mime: string) =>
 export function DictateButton({
   onText,
   disabled = false,
+  label,
 }: {
   onText: (text: string) => void;
   disabled?: boolean;
+  /** Chữ trên nút lúc chưa nói - mặc định "Nói" */
+  label?: string;
 }) {
   const { t, tf } = useT();
   const [phase, setPhase] = useState<"idle" | "recording" | "working">("idle");
@@ -139,7 +142,7 @@ export function DictateButton({
             ) : (
               <Mic size={15} strokeWidth={2} />
             )}
-            {phase === "working" ? t("speech.working") : t("speech.start")}
+            {phase === "working" ? t("speech.working") : (label ?? t("speech.start"))}
           </Button>
         )}
       </div>

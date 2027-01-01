@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { upsertEnvVar } from "../config.js";
+import { hasRunningChatSession, listJobs, type JobRow } from "../db.js";
+import { readMeta } from "../meta.js";
 import { HttpError } from "../util.js";
+import { enqueueProjectRender } from "./timeline.js";
 import {
   cancelPost,
   clearAccountsCache,
@@ -29,7 +32,16 @@ import {
   updateLead,
 } from "../social/engagement.js";
 import { buildReport, reportCsv, toCsv } from "../social/reports.js";
-import { approvePending, getPlan, listPendingReview, rejectPending, savePlan } from "../social/autoplan.js";
+import {
+  approvalOf,
+  approvePending,
+  checkApproval,
+  getPlan,
+  listPendingReview,
+  rejectPending,
+  saveApproval,
+  savePlan,
+} from "../social/autoplan.js";
 import { COMMENT_CATEGORIES, type CommentCategory } from "../social/classify.js";
 
 /**
@@ -38,6 +50,12 @@ import { COMMENT_CATEGORIES, type CommentCategory } from "../social/classify.js"
  * Chi tiết hợp đồng: docs/API.md mục "Mạng xã hội".
  */
 const router = Router();
+
+function activeFinalJob(projectId: string): JobRow | undefined {
+  return listJobs(100, projectId).find(
+    (j) => j.type === "assemble-final" && (j.status === "queued" || j.status === "running"),
+  );
+}
 
 function maskKey(key: string): string {
   if (key.length <= 12) return `${key.slice(0, 3)}…`;
@@ -112,11 +130,10 @@ router.get("/posts", (req, res) => {
   res.json({ posts });
 });
 
-// POST /api/social/posts → 202 { post } (tải lên + tạo bài chạy nền, theo dõi qua SSE "social")
-router.post("/posts", async (req, res) => {
-  const b = (req.body ?? {}) as Record<string, unknown>;
-  const input: CreatePostInput = {
-    projectId: typeof b.projectId === "string" ? b.projectId : "",
+function postInput(raw: unknown, projectId: string): CreatePostInput {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  return {
+    projectId,
     accountIds: Array.isArray(b.accountIds) ? b.accountIds.map(String) : [],
     title: typeof b.title === "string" ? b.title : "",
     caption: typeof b.caption === "string" ? b.caption : "",
@@ -128,9 +145,39 @@ router.post("/posts", async (req, res) => {
       : undefined,
     allowDuplicate: b.allowDuplicate === true,
   };
-  if (!input.projectId) throw new HttpError(400, "NO_PROJECT", "Chọn video project để đăng");
-  const post = await createSocialPost(input);
+}
+
+// POST /api/social/posts → 202 { post } (tải lên + tạo bài chạy nền, theo dõi qua SSE "social")
+router.post("/posts", async (req, res) => {
+  const projectId = typeof req.body?.projectId === "string" ? req.body.projectId : "";
+  if (!projectId) throw new HttpError(400, "NO_PROJECT", "Chọn video project để đăng");
+  const post = await createSocialPost(postInput(req.body, projectId));
   res.status(202).json({ post });
+});
+
+// POST /api/social/projects/:projectId/approve-draft { như /posts } → 202 { jobs }
+// Duyệt bản nháp kèm lịch đăng: xếp render final, XONG thì đăng đúng như đã chọn.
+// Các rào của bài đăng được soát ngay ở đây, trước khi tốn công render.
+router.post("/projects/:projectId/approve-draft", async (req, res) => {
+  const { projectId } = req.params;
+  readMeta(projectId); // ném 404 nếu không có
+  const input = await checkApproval(postInput(req.body, projectId));
+  if (hasRunningChatSession(projectId)) {
+    throw new HttpError(409, "AGENT_BUSY", "AI đang sửa video này - đợi xong rồi duyệt");
+  }
+  if (activeFinalJob(projectId)) {
+    throw new HttpError(409, "RENDER_BUSY", "Video này đang xuất bản hoàn chỉnh rồi");
+  }
+  const jobs = enqueueProjectRender(projectId, "final");
+  saveApproval(jobs[jobs.length - 1].id, input);
+  res.status(202).json({ jobs });
+});
+
+// GET /api/social/projects/:projectId/approval → { approval: { accountIds, scheduledFor } | null }
+// Lịch đăng đang chờ bản final render xong
+router.get("/projects/:projectId/approval", (req, res) => {
+  const job = activeFinalJob(req.params.projectId);
+  res.json({ approval: job ? approvalOf(job.id) : null });
 });
 
 // GET /api/social/posts/:id → { post }

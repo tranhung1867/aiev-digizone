@@ -50,13 +50,15 @@ import {
   ScrollText,
   Settings2,
   Share2,
+  Smartphone,
   Lightbulb,
   Tv,
   X,
   type LucideIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -80,6 +82,11 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { UpdateBadge } from "@/components/UpdateBadge";
 import { LOGO_DARK, LOGO_LIGHT } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
+import "@/components/phone/phone.css";
+import { isPhonePath, PHONE_SCRIPT, setFullUi, usePhoneUi } from "@/lib/phoneUi";
+
+/** Giao diện điện thoại tải riêng - máy tính không phải cõng theo */
+const PhoneApp = dynamic(() => import("@/components/phone/PhoneApp"), { ssr: false });
 
 const NAV_STORAGE_KEY = "aiev-nav";
 const PANEL_STORAGE_KEY = "aiev-panel";
@@ -175,8 +182,9 @@ const NAV_GROUPS = [
 const NAV = [NAV_HOME, ...NAV_GROUPS.flatMap((g) => g.items)];
 
 /**
- * Thanh dưới đáy trên điện thoại: bốn việc hay làm khi không ngồi máy, còn lại
- * nằm trong nút Menu (mở đúng rail trái dạng ngăn kéo - không có menu thứ hai).
+ * Thanh dưới đáy khi mở BẢN ĐẦY ĐỦ trên điện thoại (và ở trang chưa có bản điện
+ * thoại): bốn trang hay dùng + nút Menu mở rail trái dạng ngăn kéo. Giao diện
+ * mặc định trên điện thoại là components/phone, có thanh riêng của nó.
  */
 const PHONE_TABS = [
   { href: "/", label: "nav.tab.home", icon: LayoutDashboard },
@@ -348,11 +356,33 @@ export function useRevealShellPanel(): () => void {
 }
 const noop = () => {};
 
+/** Lối về giao diện điện thoại từ bản đầy đủ - chỉ hiện trên màn hẹp */
+function PhoneUiLink({ pathname }: { pathname: string }) {
+  const { t } = useT();
+  const router = useRouter();
+  return (
+    <Button
+      variant="secondary"
+      className="w-full"
+      onClick={() => {
+        setFullUi(false);
+        if (!isPhonePath(pathname)) router.push("/");
+      }}
+    >
+      <Smartphone size={16} strokeWidth={2} aria-hidden="true" />
+      {t("ph.full.back")}
+    </Button>
+  );
+}
+
 // ================================== Shell ===================================
 
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useT();
   const pathname = usePathname();
+  const phone = usePhoneUi(pathname);
+  // PHONE_SCRIPT giấu dashboard cho tới đây - đã biết phải vẽ bản nào thì thôi giấu
+  useEffect(() => document.documentElement.removeAttribute("data-phone"), [phone]);
 
   // Trang nào đang khai báo panel phải (null = không có) - chỉ giữ tiêu đề dạng
   // chuỗi để setState không kéo theo ReactNode và gây render vòng.
@@ -517,6 +547,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
   if (accessDenied) return <AccessGate />;
+  if (phone) return <PhoneApp pathname={pathname} loginExpired={loginExpired} />;
 
   // Nhãn dài dùng cho aria-label/tooltip; nhãn ngắn là chữ hiện cạnh icon trong
   // rail (rail chỉ rộng 220px, câu dài bị cắt cụt thành "Thu gọn thanh điề…").
@@ -529,8 +560,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <ShellPanelContext.Provider value={panelApi}>
-      <div className="flex h-dvh flex-col">
-        <script dangerouslySetInnerHTML={{ __html: SHELL_SCRIPT }} />
+      <div className="shell-root flex h-dvh flex-col">
+        <script dangerouslySetInnerHTML={{ __html: SHELL_SCRIPT + PHONE_SCRIPT }} />
 
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4">
           <Link href="/" className="flex shrink-0 items-center">
@@ -703,6 +734,9 @@ export function Shell({ children }: { children: ReactNode }) {
                 />
               </div>
             )}
+            <div className="shell-phone-only p-4 pb-0">
+              <PhoneUiLink pathname={pathname} />
+            </div>
             <div className="w-full p-4 md:p-5">{children}</div>
           </main>
 

@@ -355,7 +355,7 @@ export const vi: Pick<GuideContent, Ids> = {
         steps: [
           "Đặt domain riêng trước (mục ngay trên) và bật tunnel. Địa chỉ ngẫu nhiên đổi mỗi lần bật nên icon cài hôm nay mai không mở được.",
           "Trên máy tính vào trang **Kết nối**, quét mã QR ở card Cloudflare Tunnel bằng điện thoại.",
-          "Trên điện thoại bấm **Menu** ở góc dưới, rồi **Cài lên điện thoại** và làm theo.",
+          "Trên điện thoại mở mục **Kênh** ở thanh dưới, kéo xuống bấm **Cài lên điện thoại** và làm theo.",
           "Lần đầu mở từ icon, nếu máy hỏi **Mã hoặc link truy cập** thì dán mã đã sao chép. Chỉ cần làm một lần.",
         ],
         paragraphs: [
@@ -367,9 +367,11 @@ export const vi: Pick<GuideContent, Ids> = {
         heading: "Gửi clip rồi cất máy, video xong máy báo",
         steps: [
           "Cài AIEV lên màn hình chính theo mục trên và mở từ icon. iPhone bắt buộc bước này.",
-          "Vào **Cấu hình**, card **Thông báo khi video xong**, bấm **Bật thông báo** rồi **Gửi thử**.",
-          "Ở **Trang chủ** chọn clip, nói hoặc gõ yêu cầu, bấm **Tạo và để AI dựng**. Thấy **Đã gửi xong, cất máy được rồi** là khóa máy được.",
-          "Có thông báo thì chạm vào để mở video. Chưa ưng chỗ nào thì ghim ghi chú đúng giây đó, bấm **Nói** để đọc yêu cầu sửa.",
+          "Mở mục **Kênh**, chạm **Thông báo khi video xong**, bấm **Bật thông báo** rồi **Gửi thử**.",
+          "Bấm dấu cộng ở giữa thanh dưới, chọn clip, nói hoặc gõ yêu cầu rồi bấm **Dựng video**. Thấy **Cất điện thoại được rồi** là khóa máy được.",
+          "Có thông báo thì chạm vào để xem bản nháp. Chưa ưng chỗ nào thì dừng đúng giây đó, bấm **Yêu cầu sửa** rồi nói.",
+          "Ưng rồi thì bấm **Duyệt**, chọn nơi đăng và giờ đăng. Máy tính xuất bản hoàn chỉnh xong sẽ tự đăng đúng như đã chọn.",
+          "Việc không có trên bản điện thoại thì vào **Kênh**, chạm **Mở bản đầy đủ như trên máy tính**. Muốn quay lại thì bấm **Về giao diện điện thoại** ở đầu trang.",
         ],
         paragraphs: [
           "AIEV chỉ báo khi cần bạn: video sẵn sàng duyệt, video đã xong, hoặc AI bị vướng.",
@@ -858,7 +860,7 @@ export const en: Pick<GuideContent, Ids> = {
         steps: [
           "Set a custom domain first (section above) and start the tunnel. A random address changes on every start, so an icon installed today stops working tomorrow.",
           "On the computer open **Connections** and scan the QR code in the Cloudflare Tunnel card with your phone.",
-          "On the phone tap **Menu** at the bottom, then **Install on this phone**, and follow the steps.",
+          "On the phone open **Channel** in the bottom bar, scroll down, tap **Install on this phone** and follow the steps.",
           "The first time you open it from the icon, if it asks for **Access code or link**, paste the code you copied. Once is enough.",
         ],
         paragraphs: [
@@ -870,9 +872,11 @@ export const en: Pick<GuideContent, Ids> = {
         heading: "Send clips, put the phone away, get told when it is done",
         steps: [
           "Install AIEV on the home screen (section above) and open it from the icon. iPhone requires this.",
-          "Go to **Settings**, card **Notify me when a video is ready**, tap **Turn on notifications**, then **Send a test**.",
-          "On **Home** choose clips, speak or type the request, and tap **Create and let AI edit**. Once you see **Sent. You can put the phone away**, lock the phone.",
-          "Tap the notification to open the video. To change something, pin a note at that second and speak the request.",
+          "Open **Channel**, tap **Notify me when a video is ready**, then **Turn on notifications**, then **Send a test**.",
+          "Tap the plus button in the bottom bar, choose clips, speak or type the request, and tap **Make the video**. Once you see **You can put your phone away**, lock the phone.",
+          "Tap the notification to watch the draft. To change something, pause at that second, tap **Request changes** and speak.",
+          "Happy with it? Tap **Approve**, then choose where and when to post. The computer exports the final version and posts it as you chose.",
+          "For anything the phone version does not have, open **Channel** and tap **Open the full desktop version**. To return, tap **Back to the phone version** at the top of the page.",
         ],
         paragraphs: [
           "AIEV only notifies when it needs you: a video ready to review, a finished video, or the AI getting stuck.",
