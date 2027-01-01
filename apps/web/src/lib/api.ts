@@ -1266,7 +1266,16 @@ export const composeIdea = (id: string) =>
 
 export type SpeechProvider = "local" | "tinyasr" | "gemini" | "soniox";
 
-export const getSpeechProviders = () => request<SpeechProvider[]>("/api/speech/providers");
+export interface SpeechSettings {
+  /** Máy chép lời của nút Nói, chung cho mọi thiết bị */
+  provider: SpeechProvider;
+  available: SpeechProvider[];
+}
+
+export const getSpeechSettings = () => request<SpeechSettings>("/api/speech/settings");
+
+export const updateSpeechSettings = (provider: SpeechProvider) =>
+  jsonBody<SpeechSettings>("/api/speech/settings", "PUT", { provider });
 
 const SPEECH_POLL_MS = 1500;
 
@@ -1276,11 +1285,9 @@ const SPEECH_POLL_MS = 1500;
  */
 export async function transcribeSpeech(
   file: File,
-  provider: SpeechProvider,
   signal: AbortSignal
 ): Promise<string> {
   const form = new FormData();
-  form.append("provider", provider); // trước file: multer chỉ có body đã nhận tới lúc đó
   form.append("file", file);
   const { taskId } = await request<{ taskId: string }>(`${serverOrigin()}/api/speech`, {
     method: "POST",

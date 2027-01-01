@@ -56,14 +56,14 @@ async function ensureFile({ url, sha256 }: { url: string; sha256: string }): Pro
     throw new HttpError(
       503,
       "TINYASR_DOWNLOAD",
-      `Không tải được model tinyasr từ GitHub (${why}). Kiểm tra mạng (đang bật VPN thì thử tắt) rồi nói lại, hoặc chọn Whisper.`,
+      `Không tải được model tinyasr từ GitHub (${why}). Kiểm tra mạng (đang bật VPN thì thử tắt) rồi nói lại, hoặc chọn Whisper ở trang Cấu hình.`,
     );
   }
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) {
     throw new HttpError(
       503,
       "TINYASR_CHECKSUM",
-      `File tinyasr tải về không đúng bản gốc (${url}). Thử lại, hoặc chọn Whisper.`,
+      `File tinyasr tải về không đúng bản gốc (${url}). Thử lại, hoặc chọn Whisper ở trang Cấu hình.`,
     );
   }
   ensureDir(dir);

@@ -276,7 +276,7 @@ export const vi: Pick<GuideContent, Ids> = {
           "Nói tự nhiên, tối đa 5 phút, bấm **Xong** khi hết ý. Chữ hiện ra trong ô để bạn sửa, bấm **Nói** lần nữa để nói thêm.",
           "Bấm **Để AI soạn** để có tên video, hướng làm và kịch bản, hoặc **Lưu nguyên văn** để dành. Lời gốc luôn được giữ trong ý tưởng.",
         ],
-        tip: "Nút **Nói** cũng có ở ô viết lại kịch bản và ở Tạo video nhanh. Ô cạnh nút để chọn Máy chép lời: Whisper, hoặc tinyasr nhẹ hơn, không cần card đồ họa (lần đầu tải khoảng 37 MB).",
+        tip: "Nút **Nói** cũng có ở ô viết lại kịch bản và ở Tạo video nhanh. Máy chép chậm thì vào **Cấu hình**, mục **Máy chép lời cho nút Nói**, chọn tinyasr: nhẹ hơn, không cần card đồ họa (lần đầu tải khoảng 37 MB).",
         warning: "Lời nói được chép ngay trên máy tính và file ghi âm bị xóa sau đó. Nếu đổi Máy chép lời sang Gemini hoặc Soniox thì tiếng được gửi cho dịch vụ đó.",
       },
       {
@@ -865,7 +865,7 @@ export const en: Pick<GuideContent, Ids> = {
           "Talk naturally for up to 5 minutes and click **Done**. The words appear in the box for you to edit; click **Speak** again to add more.",
           "Click **Let AI write it up** to get a title, an angle and a script, or **Save as is** for later. Your original words always stay with the idea.",
         ],
-        tip: "**Speak** is also available when rewriting a script and in Quick create. The box next to it picks the transcriber: Whisper, or tinyasr, which is lighter and needs no graphics card (about 37 MB to download the first time).",
+        tip: "**Speak** is also available when rewriting a script and in Quick create. If it is slow, open **Settings**, **Transcriber for the Speak button**, and pick tinyasr: lighter, no graphics card needed (about 37 MB to download the first time).",
         warning: "Speech is transcribed on this computer and the recording is deleted afterwards. If you switch the transcriber to Gemini or Soniox, the audio is sent to that service.",
       },
       {

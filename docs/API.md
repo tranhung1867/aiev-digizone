@@ -225,8 +225,9 @@ POST   /api/ideas/:id/script           { instruction? } → Idea (gọi AI viế
 Nói thay gõ (dùng `stt.ts` hoặc `tinyasr.ts`, chạy nền, ghi âm bị xóa ngay khi xong, mỗi lúc một lượt):
 
 ```
-GET    /api/speech/providers           → ("local"|"tinyasr"|"gemini"|"soniox")[] dùng được trên máy này
-POST   /api/speech                     multipart: provider? (mặc định "local"), file (≤ 40MB) → 202 { taskId }
+GET    /api/speech/settings            → { provider, available: ("local"|"tinyasr"|"gemini"|"soniox")[] }
+PUT    /api/speech/settings            { provider } → như trên; chung cho mọi thiết bị (data/prefs.json), mặc định "local"
+POST   /api/speech                     multipart: file (≤ 40MB) → 202 { taskId } (chép bằng provider đã chọn)
 GET    /api/speech/:taskId             → { status: "running"|"done"|"error", text, error }
 ```
 - `tinyasr` (`tinyasr.ts`) chỉ có ở đây, không dùng cho phụ đề hay dịch video. Lượt đầu tải model ~37 MB
