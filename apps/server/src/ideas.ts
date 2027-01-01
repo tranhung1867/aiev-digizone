@@ -15,6 +15,9 @@ import { HttpError, ensureDir, nowIso } from "./util.js";
  * luận, câu chữ và số lượng lấy từ dữ liệu thật ở đây. Để AI tự chép lại câu hỏi
  * thì sẽ có lúc nó bịa ra khách không hề hỏi.
  *
+ * Kịch bản của ý do AI gợi ra (trả lời bình luận khách) phải được người dùng DUYỆT
+ * rồi mới quay hay dựng được - assertApproved chặn ở server, không chỉ ẩn nút.
+ *
  * Lưu ở data/ideas.json (gitignore) - bình luận của khách là dữ liệu riêng.
  */
 
@@ -45,6 +48,8 @@ export interface Idea {
   commentCount: number;
   status: IdeaStatus;
   script: IdeaScript | null;
+  /** Lúc người dùng duyệt kịch bản. Chỉ có nghĩa với ý do AI gợi ra; AI viết lại là về null */
+  approvedAt: string | null;
   projectId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -86,8 +91,16 @@ function readAll(): Idea[] {
   if (!Array.isArray(raw)) {
     throw new HttpError(500, "IDEAS_INVALID", `File ý tưởng bị hỏng: ${file}`);
   }
-  // Ý lưu trước khi có `note` thì bù chuỗi rỗng
-  return (raw as Idea[]).map((i) => ({ ...i, note: i.note ?? "" }));
+  return (raw as Idea[]).map(upgrade);
+}
+
+/** Ý lưu từ bản cũ: bù `note`, và kịch bản AI viết mà chưa thành video thì về chờ duyệt */
+function upgrade(i: Idea): Idea {
+  const idea = { ...i, note: i.note ?? "" };
+  if (idea.approvedAt !== undefined) return idea;
+  if (idea.status === "made") return { ...idea, approvedAt: idea.updatedAt };
+  const waiting = idea.origin === "ai" && idea.status === "saved";
+  return { ...idea, approvedAt: null, status: waiting ? "suggested" : idea.status };
 }
 
 function writeAll(list: Idea[]): void {
@@ -109,6 +122,43 @@ export function getIdea(id: string): Idea {
   return found;
 }
 
+/** Ý của chính người dùng thì họ đã quyết rồi, không bắt duyệt lại */
+const needsApproval = (i: Idea): boolean => i.origin === "ai" && !i.approvedAt;
+
+/** Kịch bản AI viết xong, đang chờ người dùng duyệt */
+export const isPending = (i: Idea): boolean =>
+  i.status === "suggested" && i.script !== null && needsApproval(i);
+
+/** Gọi trước mọi bước sản xuất từ một ý tưởng */
+export function assertApproved(id: string): Idea {
+  const idea = getIdea(id);
+  if (needsApproval(idea)) {
+    throw new HttpError(409, "SCRIPT_NOT_APPROVED", "Kịch bản này chưa được duyệt. Mở kịch bản, bấm Duyệt rồi mới làm video.");
+  }
+  return idea;
+}
+
+/**
+ * Duyệt đúng bản kịch bản người dùng đang nhìn: `scriptUpdatedAt` lệch nghĩa là
+ * kịch bản đã đổi ở máy khác (hoặc AI vừa viết lại) sau khi họ mở màn hình.
+ */
+export function approveIdea(id: string, body: Record<string, unknown>): Idea {
+  const idea = getIdea(id);
+  if (!idea.script) throw new HttpError(409, "SCRIPT_REQUIRED", "Ý tưởng này chưa có kịch bản để duyệt");
+  if (body.scriptUpdatedAt !== idea.script.updatedAt) {
+    throw new HttpError(409, "SCRIPT_CHANGED", "Kịch bản vừa thay đổi. Tải lại trang để đọc bản mới rồi duyệt.");
+  }
+  return patchIdea(id, {
+    approvedAt: nowIso(),
+    status: idea.status === "made" ? "made" : "saved",
+  });
+}
+
+/** Project vừa được tạo từ ý này */
+export function markMade(id: string, projectId: string): void {
+  patchIdea(id, { projectId, status: "made" });
+}
+
 /** Đọc lại file ngay trước khi ghi: AI chạy hàng chục giây, người dùng có thể đã sửa ý khác */
 function patchIdea(id: string, patch: Partial<Idea>): Idea {
   const next = { ...getIdea(id), ...patch, updatedAt: nowIso() };
@@ -128,6 +178,7 @@ function newIdea(fields: Partial<Idea> & { title: string; origin: Idea["origin"]
     commentCount: 0,
     status: fields.origin === "ai" ? "suggested" : "saved",
     script: null,
+    approvedAt: null,
     projectId: null,
     createdAt: now,
     updatedAt: now,
@@ -180,10 +231,13 @@ export function updateIdea(id: string, body: Record<string, unknown>): Idea {
       throw new HttpError(400, "INVALID_STATUS", `status phải là một trong: ${STATUSES.join(", ")}`);
     }
     patch.status = body.status as IdeaStatus;
+    if (patch.status === "saved" || patch.status === "made") assertApproved(id);
   }
   if ("script" in body) {
-    if (body.script === null) patch.script = null;
-    else {
+    if (body.script === null) {
+      patch.script = null;
+      patch.approvedAt = null;
+    } else {
       const script = normScript(body.script);
       if (!script) throw new HttpError(400, "INVALID_SCRIPT", "Kịch bản phải có ít nhất một phần có chữ");
       patch.script = script;
@@ -220,13 +274,17 @@ function redact(text: string): string {
 }
 
 /** Bình luận đáng làm video: câu hỏi, hỏi mua, phàn nàn - trong COMMENT_DAYS ngày */
-export function usefulComments(channel: Channel | null): SocialComment[] {
+export function usefulComments(
+  channel: Channel | null,
+  skip: ReadonlySet<string> = new Set(),
+): SocialComment[] {
   const since = Date.now() - COMMENT_DAYS * 86_400_000;
   const accounts = channel?.accountIds ?? [];
   return (["question", "lead", "complaint"] as const)
     .flatMap((category) => listComments({ category, limit: 500 }))
     .filter(
       (c) =>
+        !skip.has(c.key) &&
         Date.parse(c.createdTime ?? c.fetchedAt) >= since &&
         (accounts.length === 0 || accounts.includes(c.accountId)) &&
         redact(c.message).length >= 6,
@@ -253,8 +311,32 @@ function channelLines(channel: Channel | null): string[] {
 
 export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[]> {
   const channel = channelOf(body.channelId);
-  const topic = str(body.topic, INSTRUCTION_MAX);
-  const comments = usefulComments(channel);
+  const ideas = await ideasFrom(channel, usefulComments(channel), str(body.topic, INSTRUCTION_MAX));
+  if (ideas.length === 0) {
+    throw new HttpError(502, "IDEAS_EMPTY", "AI không tìm được ý nào mới. Thử gõ một chủ đề cụ thể hơn.");
+  }
+  return ideas;
+}
+
+/** Lượt tự chạy: chỉ lấy ý trả lời được bình luận trong danh sách. Rỗng = không có gì đáng làm */
+export const answerComments = (channel: Channel | null, comments: SocialComment[]): Promise<Idea[]> =>
+  ideasFrom(channel, comments, "", true);
+
+/** Từng lượt một: hai lượt cùng lúc không thấy ý của nhau nên sẽ gợi ý trùng */
+let turn: Promise<unknown> = Promise.resolve();
+
+function ideasFrom(...args: Parameters<typeof askForIdeas>): Promise<Idea[]> {
+  const mine = turn.then(() => askForIdeas(...args));
+  turn = mine.catch(() => {});
+  return mine;
+}
+
+async function askForIdeas(
+  channel: Channel | null,
+  comments: SocialComment[],
+  topic: string,
+  commentsOnly = false,
+): Promise<Idea[]> {
   if (comments.length === 0 && !channel?.description && !topic) {
     throw new HttpError(
       400,
@@ -286,6 +368,9 @@ export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[
     `Gợi ý tối đa ${SUGGEST_COUNT} video. Quy tắc:`,
     "- Gom các bình luận hỏi cùng một chuyện thành một ý, ưu tiên chuyện nhiều người hỏi.",
     "- Bình luận nào không làm thành video được thì bỏ qua. Ít ý mà đúng hơn là đủ số.",
+    ...(commentsOnly
+      ? ["- Mỗi ý phải trả lời trực tiếp ít nhất một bình luận trong danh sách. Không có bình luận nào đáng làm thì trả mảng rỗng."]
+      : []),
     "- title: tên video dưới 12 từ, nói đúng điều khách muốn biết, không giật tít.",
     "- angle: 1-2 câu chỉ rõ mở bằng gì, trả lời điều gì, chốt ở đâu. Không bịa số liệu, giá hay cam kết.",
     "- seconds: độ dài hợp lý, 20-90.",
@@ -296,8 +381,11 @@ export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[
 
   const ai = await generateText({ prompt, usageTag: "ideas" });
   const parsed = extractJson<{ ideas?: unknown }>(ai.text);
+  if (!Array.isArray(parsed?.ideas)) {
+    throw new HttpError(502, "IDEAS_PARSE_FAILED", `AI không trả về ý tưởng hợp lệ. 200 ký tự đầu: ${ai.text.slice(0, 200)}`);
+  }
   const ideas: Idea[] = [];
-  for (const raw of Array.isArray(parsed?.ideas) ? parsed.ideas.slice(0, SUGGEST_COUNT) : []) {
+  for (const raw of parsed.ideas.slice(0, SUGGEST_COUNT)) {
     if (!raw || typeof raw !== "object") continue;
     const o = raw as Record<string, unknown>;
     const title = str(o.title, TITLE_MAX);
@@ -305,6 +393,7 @@ export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[
     const refs = [...new Set(Array.isArray(o.comments) ? o.comments.map(Number) : [])].filter(
       (n) => Number.isInteger(n) && n >= 1 && n <= comments.length,
     );
+    if (commentsOnly && refs.length === 0) continue;
     ideas.push(
       newIdea({
         title,
@@ -317,10 +406,7 @@ export async function suggestIdeas(body: Record<string, unknown>): Promise<Idea[
       }),
     );
   }
-  if (ideas.length === 0) {
-    throw new HttpError(502, "IDEAS_PARSE_FAILED", `AI không trả về ý tưởng hợp lệ. 200 ký tự đầu: ${ai.text.slice(0, 200)}`);
-  }
-  writeAll([...readAll(), ...ideas]);
+  if (ideas.length > 0) writeAll([...readAll(), ...ideas]);
   return ideas;
 }
 
@@ -413,6 +499,9 @@ export async function writeScript(id: string, body: Record<string, unknown>): Pr
     "",
     "Quy tắc:",
     ...scriptRules(idea.seconds),
+    ...(idea.quotes.length > 0
+      ? ["- Đây là video trả lời khách: opening nhắc lại điều khách hỏi bằng lời tự nhiên, body trả lời đúng điều đó trước khi nói thêm."]
+      : []),
     "Trả về DUY NHẤT JSON:",
     '{"opening":"...","body":"...","ending":"..."}',
   ].join("\n");
@@ -422,6 +511,10 @@ export async function writeScript(id: string, body: Record<string, unknown>): Pr
   if (!script) {
     throw new HttpError(502, "SCRIPT_PARSE_FAILED", `AI không trả về kịch bản hợp lệ. 200 ký tự đầu: ${ai.text.slice(0, 200)}`);
   }
-  const { status } = getIdea(id);
-  return patchIdea(id, { script, status: status === "suggested" ? "saved" : status });
+  const { status, origin } = getIdea(id);
+  // Lời mới thì lần duyệt trước không còn giá trị
+  if (origin === "ai") {
+    return patchIdea(id, { script, approvedAt: null, status: status === "saved" ? "suggested" : status });
+  }
+  return patchIdea(id, { script });
 }

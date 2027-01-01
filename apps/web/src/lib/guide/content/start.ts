@@ -261,11 +261,20 @@ export const vi: Pick<GuideContent, Ids> = {
       "AI đọc câu hỏi, lời hỏi mua và phàn nàn khách để lại dưới các bài đã đăng, gợi ý video nên làm, viết sẵn lời để quay và mở màn hình nhắc chữ.",
     blocks: [
       {
+        heading: "AI tự viết, bạn duyệt",
+        steps: [
+          "Bật **Tự viết kịch bản trả lời khách**. Khách có bình luận mới thì mỗi ngày một lượt AI gom các câu cùng ý và viết sẵn kịch bản.",
+          "Mở tab **Chờ duyệt**, bấm **Đọc và duyệt**. Sửa thẳng trong ô, hoặc gõ yêu cầu rồi bấm **Viết lại**.",
+          "Bấm **Duyệt kịch bản** thì mới quay hoặc dựng được. AI viết lại sau khi đã duyệt thì phải duyệt lại.",
+        ],
+        tip: "Bật thông báo trên điện thoại để AIEV báo khi có kịch bản mới chờ duyệt.",
+      },
+      {
         heading: "Lấy ý tưởng",
         steps: [
           "Chọn kênh. AI chỉ đọc bình luận ở các tài khoản đăng của kênh đó; kênh chưa chọn tài khoản nào thì đọc tất cả.",
           "Gõ chủ đề nếu muốn xoay quanh một chuyện, rồi bấm **Gợi ý ý tưởng**.",
-          "Mỗi đề xuất ghi có bao nhiêu bình luận hỏi và trích câu thật của khách. Bấm **Viết kịch bản** để nhận, **Bỏ** để ẩn - ý đã bỏ không bị gợi ý lại.",
+          "Mỗi đề xuất ghi có bao nhiêu bình luận hỏi và trích câu thật của khách. Bấm **Viết kịch bản** để AI viết rồi chờ bạn duyệt, **Bỏ** để ẩn - ý đã bỏ không bị gợi ý lại.",
         ],
         warning: "Bình luận chỉ có khi bài được đăng qua mục Mạng xã hội. Số điện thoại và email trong bình luận bị che trước khi gửi cho AI.",
       },
@@ -851,11 +860,20 @@ export const en: Pick<GuideContent, Ids> = {
       "The AI reads the questions, buying requests and complaints customers leave under your posts, suggests videos, writes the words to film and opens a teleprompter.",
     blocks: [
       {
+        heading: "The AI writes, you approve",
+        steps: [
+          "Turn on **Write scripts answering customers automatically**. When there are new comments, once a day the AI groups similar ones and writes scripts.",
+          "Open the **To approve** tab and click **Read and approve**. Edit in place, or type what you want and click **Rewrite**.",
+          "Filming and building open after you click **Approve script**. If the AI rewrites an approved script, approve it again.",
+        ],
+        tip: "Turn on phone notifications and AIEV tells you when new scripts are waiting.",
+      },
+      {
         heading: "Get ideas",
         steps: [
           "Pick a channel. The AI only reads comments from that channel's posting accounts; with no account set, it reads all of them.",
           "Type a topic if you want to focus on one thing, then click **Suggest ideas**.",
-          "Each suggestion shows how many comments asked and quotes a real one. Click **Write script** to take it or **Dismiss** to hide it - dismissed ideas are not suggested again.",
+          "Each suggestion shows how many comments asked and quotes a real one. Click **Write script** to have it written for your approval or **Dismiss** to hide it - dismissed ideas are not suggested again.",
         ],
         warning: "Comments only exist for posts published through Social media. Phone numbers and emails are masked before anything is sent to the AI.",
       },

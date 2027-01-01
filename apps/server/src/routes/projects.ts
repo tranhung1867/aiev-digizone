@@ -9,6 +9,7 @@ import {
   uniqueProjectId,
 } from "../childProject.js";
 import { REQUEST_MAX, briefForNewVideo, channelDraftOf, getChannel } from "../channels.js";
+import { assertApproved, markMade } from "../ideas.js";
 import { buildEditPrompt } from "../editPrompt.js";
 import {
   GRADE_PRESETS,
@@ -91,6 +92,8 @@ router.post("/", (req, res) => {
   const fps = Number(body.fps ?? channel?.fps);
   // Tên kênh thành tag: danh sách project lọc theo kênh được ngay bằng chip tag
   const tags = normTags([...(channel ? [channel.name] : []), ...normTags(body.tags)]);
+  // Làm từ trang Ý tưởng: kịch bản AI viết chưa duyệt thì dừng ở đây (409)
+  const ideaId = typeof body.ideaId === "string" && body.ideaId ? assertApproved(body.ideaId).id : null;
   const request = typeof body.request === "string" ? body.request.trim() : "";
   if (request.length > REQUEST_MAX) {
     throw new HttpError(400, "REQUEST_TOO_LONG", `Yêu cầu tối đa ${REQUEST_MAX} ký tự`);
@@ -149,6 +152,8 @@ router.post("/", (req, res) => {
   if (channel?.accountIds.length) {
     savePlan(id, { ...channel.social, enabled: true, accountIds: channel.accountIds });
   }
+
+  if (ideaId) markMade(ideaId, id);
 
   res.status(201).json(projectSummaryOf(id));
 });

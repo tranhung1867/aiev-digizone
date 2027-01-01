@@ -4,6 +4,7 @@
 
 import {
   ArrowLeft,
+  Check,
   Clapperboard,
   Loader2,
   Save,
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  approveIdea,
   deleteIdea,
   getChannels,
   getIdea,
@@ -29,6 +31,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { DictateButton } from "@/components/DictateButton";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
+import { Banner } from "@/components/Banner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Field } from "@/components/Field";
 import { Modal } from "@/components/Modal";
@@ -36,7 +39,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RemoteDashboardLink } from "@/components/RemoteDashboardLink";
 import { Skeleton } from "@/components/Skeleton";
 import { useT } from "@/lib/i18n";
-import { readingSeconds, scriptParts } from "@/lib/ideaScript";
+import { hasBlanks, needsApproval, readingSeconds, scriptParts } from "@/lib/ideaScript";
 
 const EMPTY_SCRIPT = { opening: "", body: "", ending: "" };
 
@@ -61,7 +64,7 @@ export default function IdeaPage() {
   const [form, setForm] = useState<Form | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [instruction, setInstruction] = useState("");
-  const [busy, setBusy] = useState<"save" | "write" | null>(null);
+  const [busy, setBusy] = useState<"save" | "write" | "approve" | null>(null);
   const [error, setError] = useState<{ message: string; detail: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -94,9 +97,9 @@ export default function IdeaPage() {
   const patchScript = (p: Partial<Form["script"]>) =>
     setForm((f) => (f ? { ...f, script: { ...f.script, ...p } } : f));
 
-  /** Lưu phần đang sửa. false = lỗi, bước sau phải dừng. */
-  async function save(): Promise<boolean> {
-    if (!form || !dirty) return true;
+  /** Lưu phần đang sửa. null = lỗi, bước sau phải dừng. */
+  async function save(): Promise<Idea | null> {
+    if (!form || !dirty) return idea;
     try {
       const next = await updateIdea(id, {
         title: form.title,
@@ -107,10 +110,10 @@ export default function IdeaPage() {
       });
       setIdea(next);
       setForm(formOf(next));
-      return true;
+      return next;
     } catch (e) {
       setError({ message: t("ideas.save-error"), detail: textOf(e) });
-      return false;
+      return null;
     }
   }
 
@@ -135,6 +138,32 @@ export default function IdeaPage() {
     } catch (e) {
       setError({ message: t("ideas.write-error"), detail: textOf(e) });
     } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Duyệt cả phần vừa sửa tay: lưu trước, rồi duyệt đúng bản vừa lưu */
+  async function onApprove() {
+    setBusy("approve");
+    setError(null);
+    try {
+      const saved = await save();
+      if (saved?.script) setIdea(await approveIdea(id, saved.script.updatedAt));
+    } catch (e) {
+      setError({ message: t("ideas.approve-error"), detail: textOf(e) });
+    }
+    setBusy(null);
+  }
+
+  /** Cất đi chứ không xóa hẳn: xóa hẳn là lần sau AI gợi lại đúng ý đó */
+  async function onDismiss() {
+    setBusy("save");
+    setError(null);
+    try {
+      await updateIdea(id, { status: "dismissed" });
+      router.push("/ideas");
+    } catch (e) {
+      setError({ message: t("ideas.save-error"), detail: textOf(e) });
       setBusy(null);
     }
   }
@@ -168,6 +197,7 @@ export default function IdeaPage() {
     }
   }
 
+  const waiting = !!idea && needsApproval(idea);
   const hasScript = !!form && scriptParts(form.script).length > 0;
   const prompterPath = `/m/prompter/${encodeURIComponent(id)}`;
 
@@ -277,34 +307,57 @@ export default function IdeaPage() {
             </Card>
             <Card title={t("ideas.next")}>
               <div className="flex flex-col gap-3">
-                <p className="text-sm text-[var(--text-muted)]">{t("ideas.next-hint")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    disabled={busy !== null}
-                    onClick={() =>
-                      saveThen(() => router.push(`/?idea=${encodeURIComponent(id)}`))
-                    }
-                  >
-                    <Clapperboard size={15} strokeWidth={2} />
-                    {t("ideas.make-video")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={!hasScript || busy !== null}
-                    onClick={() => saveThen(() => router.push(prompterPath))}
-                  >
-                    <ScrollText size={15} strokeWidth={2} />
-                    {t("ideas.film")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={!hasScript || busy !== null}
-                    onClick={() => saveThen(onPhone)}
-                  >
-                    <Smartphone size={15} strokeWidth={2} />
-                    {t("ideas.film-phone")}
-                  </Button>
-                </div>
+                <p className="text-sm text-[var(--text-muted)]">
+                  {t(waiting ? "ideas.approve-hint" : "ideas.next-hint")}
+                </p>
+                {waiting && hasBlanks(form.script) && (
+                  <Banner tone="muted" message={t("ideas.blanks")} />
+                )}
+                {waiting ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={!hasScript || busy !== null} onClick={onApprove}>
+                      {busy === "approve" ? (
+                        <Loader2 size={15} strokeWidth={2} className="animate-spin" />
+                      ) : (
+                        <Check size={15} strokeWidth={2} />
+                      )}
+                      {t("ideas.approve")}
+                    </Button>
+                    {idea.status === "suggested" && (
+                      <Button variant="secondary" disabled={busy !== null} onClick={onDismiss}>
+                        {t("ideas.dismiss")}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      disabled={busy !== null}
+                      onClick={() =>
+                        saveThen(() => router.push(`/?idea=${encodeURIComponent(id)}`))
+                      }
+                    >
+                      <Clapperboard size={15} strokeWidth={2} />
+                      {t("ideas.make-video")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={!hasScript || busy !== null}
+                      onClick={() => saveThen(() => router.push(prompterPath))}
+                    >
+                      <ScrollText size={15} strokeWidth={2} />
+                      {t("ideas.film")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={!hasScript || busy !== null}
+                      onClick={() => saveThen(onPhone)}
+                    >
+                      <Smartphone size={15} strokeWidth={2} />
+                      {t("ideas.film-phone")}
+                    </Button>
+                  </div>
+                )}
               </div>
             </Card>
           </div>

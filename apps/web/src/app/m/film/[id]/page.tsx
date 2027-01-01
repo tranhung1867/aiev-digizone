@@ -25,7 +25,7 @@ import {
   type Source,
 } from "@/lib/filmRecorder";
 import { useT } from "@/lib/i18n";
-import { readingSeconds, scriptParts } from "@/lib/ideaScript";
+import { needsApproval, readingSeconds, scriptParts } from "@/lib/ideaScript";
 import { COUNTDOWN, useCountdown, usePrompterScroll, useScreenOn } from "@/lib/prompter";
 
 type Phase = "opening" | "ready" | "countdown" | "recording" | "saving" | "review" | "blocked";
@@ -141,7 +141,8 @@ export default function FilmPage() {
   }, [url]);
 
   const parts = idea?.script ? scriptParts(idea.script) : [];
-  const nothingToRead = loadError !== null || (idea !== null && parts.length === 0);
+  const waiting = idea !== null && needsApproval(idea);
+  const nothingToRead = loadError !== null || waiting || (idea !== null && parts.length === 0);
   // Không có lời để quay thì đừng để đèn camera sáng
   useEffect(() => {
     if (nothingToRead) closeCamera();
@@ -300,7 +301,7 @@ export default function FilmPage() {
           {loadError ? (
             <Problem title={t("ideas.load-error")} detail={loadError} />
           ) : nothingToRead ? (
-            <Problem title={t("prompter.empty")} />
+            <Problem title={t(waiting && parts.length > 0 ? "prompter.not-approved" : "prompter.empty")} />
           ) : (
             <Problem
               title={t(`ph.film.${kind === "other" || !kind ? "error" : kind}`)}

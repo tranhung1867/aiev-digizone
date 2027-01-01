@@ -223,6 +223,19 @@ function notifyVideo(projectId: string, notice: VideoNotice): void {
   }
 }
 
+/** ideaAuto.ts gọi khi AI vừa viết xong kịch bản trả lời khách */
+export function notifyScriptsReady(count: number): void {
+  if (!cached && !fs.existsSync(storeFile())) return;
+  void sendAll(
+    {
+      vi: { title: "Có kịch bản chờ duyệt", body: `AI viết ${count} kịch bản trả lời bình luận khách. Chạm để đọc và duyệt.` },
+      en: { title: "Scripts to approve", body: `The AI wrote ${count} scripts answering customer comments. Tap to read and approve.` },
+    },
+    "/ideas",
+    "scripts",
+  );
+}
+
 /** Trò chuyện ngắn thì người dùng còn đang ngồi đó, không cần báo */
 const CHAT_NOTIFY_AFTER_MS = 60_000;
 

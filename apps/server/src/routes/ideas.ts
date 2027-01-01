@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { getChannel } from "../channels.js";
+import { autoState, setAutoEnabled } from "../ideaAuto.js";
 import {
+  approveIdea,
   composeIdea,
   createIdea,
   deleteIdea,
@@ -11,6 +13,7 @@ import {
   usefulComments,
   writeScript,
 } from "../ideas.js";
+import { HttpError } from "../util.js";
 
 /** Ý tưởng video + kịch bản - xem ideas.ts và docs/API.md mục "Ý tưởng video" */
 const router = Router();
@@ -32,6 +35,16 @@ router.get("/sources", (req, res) => {
   res.json({ comments: usefulComments(id ? getChannel(id) : null).length });
 });
 
+router.get("/auto", (_req, res) => {
+  res.json(autoState());
+});
+
+router.put("/auto", (req, res) => {
+  const { enabled } = bodyOf(req.body);
+  if (typeof enabled !== "boolean") throw new HttpError(400, "INVALID_ENABLED", "enabled phải là true hoặc false");
+  res.json(setAutoEnabled(enabled));
+});
+
 router.post("/suggest", async (req, res) => {
   res.status(201).json(await suggestIdeas(bodyOf(req.body)));
 });
@@ -47,6 +60,10 @@ router.patch("/:id", (req, res) => {
 router.delete("/:id", (req, res) => {
   deleteIdea(req.params.id);
   res.status(204).end();
+});
+
+router.post("/:id/approve", (req, res) => {
+  res.json(approveIdea(req.params.id, bodyOf(req.body)));
 });
 
 router.post("/:id/compose", async (req, res) => {

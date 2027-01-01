@@ -8,7 +8,6 @@ import {
   getIdea,
   startProjectEdit,
   updateBrief,
-  updateIdea,
   uploadAsset,
   type Brief,
   type Channel,
@@ -144,11 +143,10 @@ export function useQuickCreate() {
             : {}),
           request: request.trim() || undefined,
           requestOnly: files.length === 0,
+          ideaId: idea?.id,
         });
         id = p.id;
         setProjectId(id);
-        // Chỉ để trang Ý tưởng xếp sang "Đã làm" - hỏng thì video vẫn phải chạy tiếp
-        if (idea) await updateIdea(idea.id, { projectId: id, status: "made" }).catch(() => {});
       }
       // Gửi lại ở mỗi lần thử: lần trước có thể hỏng đúng ở bước này
       if (overrides.brief) await updateBrief(id, overrides.brief);
