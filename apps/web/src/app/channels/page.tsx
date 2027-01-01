@@ -354,6 +354,9 @@ export default function ChannelsPage() {
                     {c.brief.narrationMode === "tts" && (
                       <Badge dot={false} tone="muted" label={c.brief.narrationVoice.name} />
                     )}
+                    {c.brief.autoIllustrations && (
+                      <Badge dot={false} tone="muted" label={t("brief.illustrations")} />
+                    )}
                     {c.ai?.model && <Badge dot={false} tone="muted" label={c.ai.model} />}
                     {c.accountIds.length > 0 && (
                       <Badge

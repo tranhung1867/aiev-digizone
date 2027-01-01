@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Sáu cài đặt dựng video hay đổi nhất, mỗi cái một dòng + một tấm chọn. Dùng ở
+ * Bảy cài đặt dựng video hay đổi nhất, mỗi cái một dòng + một tấm chọn. Dùng ở
  * hai chỗ: hồ sơ kênh (đổi cho mọi video sau) và "Video mới" (đổi riêng một
  * video). Các cài đặt còn lại của hồ sơ kênh giữ nguyên, sửa ở bản đầy đủ.
  */
@@ -35,12 +35,13 @@ export interface Settings {
     | "videoStyleEnabled"
     | "videoStyleId"
     | "subtitles"
+    | "autoIllustrations"
     | "finishMode"
   >;
   ai: AiChoice | null;
 }
 
-export type SettingKey = "frame" | "voice" | "style" | "subtitles" | "model" | "finish";
+export type SettingKey = "frame" | "voice" | "style" | "subtitles" | "images" | "model" | "finish";
 
 export const DEFAULT_SETTINGS: Settings = {
   width: 1080,
@@ -115,6 +116,8 @@ export function useSettingValue(): (key: SettingKey, s: Settings) => string {
         return data?.styles.find((x) => x.id === brief.videoStyleId)?.name ?? brief.videoStyleId;
       case "subtitles":
         return t(brief.subtitles ? "ph.subtitles.on" : "ph.subtitles.off");
+      case "images":
+        return t(brief.autoIllustrations ? "ph.images.on" : "ph.images.off");
       case "model": {
         const id = s.ai?.model;
         return id ? (models.find((m) => m.id === id)?.label ?? id) : t("ph.model.auto");
@@ -167,6 +170,16 @@ export function SettingSheet({
               label={t(on ? "ph.subtitles.on" : "ph.subtitles.off")}
               checked={brief.subtitles === on}
               onClick={() => pick({ brief: { subtitles: on } })}
+            />
+          ))}
+        {which === "images" &&
+          [true, false].map((on) => (
+            <RadioRow
+              key={String(on)}
+              label={t(on ? "ph.images.on" : "ph.images.off")}
+              hint={t(on ? "ph.images.on-hint" : "ph.images.off-hint")}
+              checked={brief.autoIllustrations === on}
+              onClick={() => pick({ brief: { autoIllustrations: on } })}
             />
           ))}
         {which === "finish" &&
