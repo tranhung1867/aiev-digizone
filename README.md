@@ -219,7 +219,7 @@ On a project page, in the **Sources & Assets** card click **Connect phone** and 
 
 ## Tech stack
 
-Next.js 16 · React 19 · Tailwind 4 · Express 5 · better-sqlite3 · [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk) · [HyperFrames](https://www.npmjs.com/package/hyperframes) · [Remotion](https://remotion.dev) · Gemini API · faster-whisper · VieNeu-TTS · FFmpeg
+Next.js 16 · React 19 · Tailwind 4 · Express 5 · better-sqlite3 · [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk) · [HyperFrames](https://www.npmjs.com/package/hyperframes) · [Remotion](https://remotion.dev) · Gemini API · faster-whisper · [tinyasr](https://github.com/dkaraush/tinyasr) · VieNeu-TTS · FFmpeg
 
 ## Contributing
 

@@ -1264,7 +1264,7 @@ export const composeIdea = (id: string) =>
 
 // ============ Nói thay gõ ============
 
-export type SpeechProvider = "local" | "gemini" | "soniox";
+export type SpeechProvider = "local" | "tinyasr" | "gemini" | "soniox";
 
 export const getSpeechProviders = () => request<SpeechProvider[]>("/api/speech/providers");
 

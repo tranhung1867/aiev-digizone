@@ -21,9 +21,9 @@ const extOf = (mime: string) =>
 /**
  * NÓI THAY GÕ: bấm Nói, nói, bấm Xong, chữ trả về qua `onText`.
  *
- * Mặc định chép lời ngay trên máy chạy AIEV. Máy yếu chép chậm nên ai có key
- * Gemini / Soniox thì đổi được - và đó là lựa chọn của họ, không tự chuyển: đổi
- * đồng nghĩa gửi giọng nói ra ngoài.
+ * Mặc định chép bằng Whisper trên máy chạy AIEV; máy yếu thì đổi sang tinyasr, cũng
+ * trên máy. Ai có key Gemini / Soniox cũng đổi được - và đó là lựa chọn của họ, không
+ * tự chuyển: đổi đồng nghĩa gửi giọng nói ra ngoài.
  */
 export function DictateButton({
   onText,

@@ -5,6 +5,7 @@ import multer from "multer";
 import { nanoid } from "nanoid";
 import { paths } from "../config.js";
 import { isSttProvider, sttCapabilities, transcribeWith, type SttProvider } from "../stt.js";
+import { transcribeTinyasr } from "../tinyasr.js";
 import { HttpError, ensureDir } from "../util.js";
 
 /**
@@ -15,6 +16,9 @@ import { HttpError, ensureDir } from "../util.js";
  *
  * File ghi âm và transcript bị XÓA ngay khi xong - chỉ có chữ quay về trình duyệt.
  */
+
+/** tinyasr chỉ có ở nút Nói - phụ đề và dịch video không chọn được nó */
+type SpeechProvider = SttProvider | "tinyasr";
 
 interface SpeechTask {
   id: string;
@@ -45,27 +49,36 @@ const router = Router();
 
 /** Người bóc lời dùng được cho giọng nói ngắn. Trên máy đứng đầu: miễn phí, tiếng không rời máy */
 router.get("/providers", (_req, res) => {
-  res.json(
-    sttCapabilities()
-      .filter((c) => c.available)
-      .map((c) => c.id),
-  );
+  const ids: SpeechProvider[] = sttCapabilities()
+    .filter((c) => c.available)
+    .map((c) => c.id);
+  ids.splice(ids.indexOf("local") + 1, 0, "tinyasr"); // hai máy chép trên máy đứng cạnh nhau
+  res.json(ids);
 });
 
-async function run(task: SpeechTask, audioAbs: string, provider: SttProvider): Promise<void> {
+async function transcribe(
+  provider: SpeechProvider,
+  audioAbs: string,
+  outJsonAbs: string,
+): Promise<string> {
+  if (provider === "tinyasr") return transcribeTinyasr(audioAbs);
+  const result = await transcribeWith({
+    provider,
+    videoAbs: audioAbs,
+    outJsonAbs,
+    language: "vi",
+    onLog: (l) => console.log(`[speech] ${l}`),
+  });
+  return result.segments
+    .map((s) => s.text.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function run(task: SpeechTask, audioAbs: string, provider: SpeechProvider): Promise<void> {
   const outJsonAbs = path.join(paths.uploadTmpDir, `${path.basename(audioAbs)}-out.json`);
   try {
-    const result = await transcribeWith({
-      provider,
-      videoAbs: audioAbs,
-      outJsonAbs,
-      language: "vi",
-      onLog: (l) => console.log(`[speech] ${l}`),
-    });
-    task.text = result.segments
-      .map((s) => s.text.trim())
-      .filter(Boolean)
-      .join(" ");
+    task.text = await transcribe(provider, audioAbs, outJsonAbs);
     task.status = "done";
   } catch (err) {
     task.status = "error";
@@ -81,7 +94,7 @@ router.post("/", upload.single("file"), (req, res) => {
   const file = req.file;
   if (!file) throw new HttpError(400, "FILE_REQUIRED", "Thiếu file ghi âm (field `file`)");
   const raw = (req.body as Record<string, unknown> | undefined)?.provider ?? "local";
-  if (!isSttProvider(raw)) {
+  if (raw !== "tinyasr" && !isSttProvider(raw)) {
     fs.rmSync(file.path, { force: true });
     throw new HttpError(400, "STT_PROVIDER_INVALID", `Không có provider bóc lời "${String(raw)}"`);
   }
