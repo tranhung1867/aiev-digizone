@@ -332,6 +332,9 @@ export function UpdateModal({
       setStarting(false);
       if (err instanceof ApiError && err.code === "JOB_RUNNING") {
         setApplyError(t("update.job-running"));
+      } else if (err instanceof ApiError && err.code === "AGENT_BUSY") {
+        const names = Array.isArray(err.data.sessions) ? err.data.sessions.join(", ") : "";
+        setApplyError(tf("update.agent-busy", { names }));
       } else {
         setApplyError(
           err instanceof ApiError ? err.message : t("update.send-failed")

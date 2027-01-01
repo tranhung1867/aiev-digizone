@@ -109,6 +109,8 @@ export const en: Record<string, string> = {
   // ===== Update badge =====
   "update.confirm": "The system will stop, pull the new version and restart (~1-3 minutes). Continue?",
   "update.job-running": "A render job is running - wait for it to finish, then update.",
+  "update.agent-busy":
+    "AI is still building or editing a video ({names}) - wait for it to finish or stop that session, then update.",
   "update.send-failed": "Could not send the update command.",
   "update.updating": "Updating…",
   "update.will-reload": "The page will reload automatically",
