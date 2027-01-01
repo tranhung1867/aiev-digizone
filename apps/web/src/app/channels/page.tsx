@@ -24,6 +24,8 @@ import {
   type Channel,
   type ChannelInput,
   type FinishMode,
+  type SocialAccount,
+  type SourceKind,
 } from "@/lib/api";
 import { AccountPicker } from "@/components/AccountPicker";
 import { Badge } from "@/components/Badge";
@@ -33,12 +35,15 @@ import { Card } from "@/components/Card";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Field } from "@/components/Field";
+import { CheckboxField, Field } from "@/components/Field";
+import { ChannelAiFields } from "@/components/ModelPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { Segmented } from "@/components/Segmented";
+import { SocialPostOptions } from "@/components/SocialPostOptions";
 import { CardGridSkeleton } from "@/components/Skeleton";
 import { styleDisplayName, useStyles } from "@/components/StyleSelect";
+import { VoicePicker } from "@/components/VoicePicker";
 import { useT } from "@/lib/i18n";
 
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
@@ -60,7 +65,12 @@ const emptyForm = (): Form => ({
   height: 1920,
   fps: 30,
   brief: { ...DEFAULT_BRIEF, finishMode: "draft" },
+  ai: null,
   accountIds: [],
+  social: {
+    youtubeVisibility: "public",
+    tiktok: { privacyLevel: "", allowComment: true, allowDuet: false, allowStitch: false, draft: false },
+  },
 });
 
 export default function ChannelsPage() {
@@ -72,6 +82,7 @@ export default function ChannelsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const { data: stylesData } = useStyles();
 
   const load = useCallback(async () => {
@@ -88,6 +99,8 @@ export default function ChannelsPage() {
   }, [load]);
 
   const patch = (p: Partial<Form>) => setForm((f) => (f ? { ...f, ...p } : f));
+  const patchBrief = (p: Partial<Form["brief"]>) =>
+    setForm((f) => (f ? { ...f, brief: { ...f.brief, ...p } } : f));
 
   async function onSave() {
     if (!form || saving || !form.name.trim()) return;
@@ -152,6 +165,7 @@ export default function ChannelsPage() {
           <ErrorBanner message={t("channels.save-error")} detail={saveError} />
         )}
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-4">
           <Card title={t("channels.section-channel")}>
             <div className="flex flex-col gap-4">
               <Field label={t("channels.name")} htmlFor="channel-name">
@@ -207,7 +221,7 @@ export default function ChannelsPage() {
                 <Segmented<FinishMode>
                   label={t("project.mode.label")}
                   value={finishMode}
-                  onChange={(v) => patch({ brief: { ...form.brief, finishMode: v } })}
+                  onChange={(v) => patchBrief({ finishMode: v })}
                   options={[
                     { value: "draft", label: t("project.mode.draft") },
                     { value: "final", label: t("project.mode.final") },
@@ -218,17 +232,69 @@ export default function ChannelsPage() {
                 <AccountPicker
                   value={form.accountIds}
                   onChange={(accountIds) => patch({ accountIds })}
+                  onAccounts={setAccounts}
                 />
               </Field>
+              <SocialPostOptions
+                id="channel"
+                accounts={accounts.filter((a) => form.accountIds.includes(a.id))}
+                value={form.social}
+                onChange={(p) =>
+                  setForm((f) => (f ? { ...f, social: { ...f.social, ...p } } : f))
+                }
+              />
             </div>
           </Card>
+          <Card title={t("model.performer")}>
+            <ChannelAiFields value={form.ai} onChange={(ai) => patch({ ai })} />
+          </Card>
+          <Card title={t("channels.section-source")}>
+            <div className="flex flex-col gap-4">
+              <Field label={t("source.title")} hint={t("channels.source-hint")}>
+                <Segmented<SourceKind>
+                  label={t("source.title")}
+                  value={form.brief.sourceKind}
+                  onChange={(sourceKind) => patchBrief({ sourceKind })}
+                  options={(["video", "article", "request"] as const).map((v) => ({
+                    value: v,
+                    label: t(`source.kind.${v}`),
+                  }))}
+                />
+              </Field>
+              <CheckboxField
+                id="channel-narration"
+                label={t("source.narration")}
+                hint={t("channels.narration-hint")}
+                checked={form.brief.narrationMode === "tts"}
+                onChange={(v) => patchBrief({ narrationMode: v ? "tts" : "none" })}
+              />
+              {form.brief.narrationMode === "tts" && (
+                <VoicePicker
+                  value={form.brief.narrationVoice}
+                  // VoicePicker gửi từng phần nhỏ, có khi hai phần liền nhau
+                  onChange={(p) =>
+                    setForm((f) =>
+                      f
+                        ? {
+                            ...f,
+                            brief: {
+                              ...f.brief,
+                              narrationVoice: { ...f.brief.narrationVoice, ...p },
+                            },
+                          }
+                        : f
+                    )
+                  }
+                />
+              )}
+            </div>
+          </Card>
+          </div>
           <Card title={t("channels.section-style")}>
             <BriefFields
               value={{ ...DEFAULT_BRIEF, ...form.brief }}
               show={{ sourceDescription: false, manualKeys: false }}
-              onChange={(p) =>
-                setForm((f) => (f ? { ...f, brief: { ...f.brief, ...p } } : f))
-              }
+              onChange={patchBrief}
             />
           </Card>
         </div>
@@ -285,6 +351,10 @@ export default function ChannelsPage() {
                     {c.brief.skill && (
                       <Badge dot={false} tone="muted" label={c.brief.skill} />
                     )}
+                    {c.brief.narrationMode === "tts" && (
+                      <Badge dot={false} tone="muted" label={c.brief.narrationVoice.name} />
+                    )}
+                    {c.ai?.model && <Badge dot={false} tone="muted" label={c.ai.model} />}
                     {c.accountIds.length > 0 && (
                       <Badge
                         dot={false}

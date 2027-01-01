@@ -350,6 +350,8 @@ export interface SceneMeta {
 export interface ProjectDetail extends ProjectSummary {
   scenes?: SceneMeta[];
   brief?: Brief;
+  /** Model AI đã dùng / đã đặt cho project - null = chưa chọn lần nào. */
+  ai?: AiChoice | null;
   /** "thumbnail.png" nếu video-projects/<id>/thumbnail.png tồn tại - null = chưa tạo. */
   thumbnail?: string | null;
   files: { renders: FileInfo[]; assets: FileInfo[] };
@@ -514,6 +516,12 @@ export interface UploadEvent {
 
 /** Mode trên UI map sang effort của Agent SDK: Nhanh=low, Chuẩn=medium, Sâu=high. */
 export type AgentEffort = "low" | "medium" | "high";
+
+/** Model + chế độ AI đã lưu - null = để Claude Code tự chọn. */
+export interface AiChoice {
+  model: string | null;
+  effort: AgentEffort | null;
+}
 
 export type ProviderRole = "edit" | "chat" | "image";
 
@@ -1318,7 +1326,6 @@ export const writeIdeaScript = (id: string, instruction?: string) =>
 
 /** Field của Brief thuộc về một video cụ thể - server không lưu vào hồ sơ kênh. */
 type PerVideoBriefKey =
-  | "sourceKind"
   | "sourceUrl"
   | "sourceText"
   | "narrationFile"
@@ -1333,8 +1340,22 @@ export interface ChannelInput {
   height: number;
   fps: number;
   brief: Omit<Brief, PerVideoBriefKey>;
+  /** Model AI dựng video - null = để Claude Code tự chọn. */
+  ai: AiChoice | null;
   /** Tài khoản Zernio - video mới tự có kế hoạch đăng "Chờ duyệt". */
   accountIds: string[];
+  /** Quyền riêng tư TikTok / YouTube đặt sẵn cho kế hoạch đăng. */
+  social: Pick<SocialPlan, "youtubeVisibility" | "tiktok">;
+}
+
+/** Cài đặt của một project ở dạng lưu được vào hồ sơ kênh. */
+export interface ChannelDraft
+  extends Pick<ChannelInput, "width" | "height" | "fps" | "brief"> {
+  /** Kênh đã sinh ra project - null nếu tạo tay hoặc hồ sơ đã bị xóa. */
+  channelId: string | null;
+  /** null = project chưa từng lưu kế hoạch đăng. */
+  accountIds: string[] | null;
+  social: ChannelInput["social"] | null;
 }
 
 export interface Channel extends ChannelInput {
@@ -1344,6 +1365,11 @@ export interface Channel extends ChannelInput {
 }
 
 export const getChannels = () => request<Channel[]>("/api/channels");
+
+export const getChannelDraft = (projectId: string) =>
+  request<ChannelDraft>(
+    `/api/projects/${encodeURIComponent(projectId)}/channel-draft`
+  );
 
 export const createChannel = (input: Partial<ChannelInput> & { name: string }) =>
   post<Channel>("/api/channels", input);

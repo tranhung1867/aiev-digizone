@@ -544,8 +544,11 @@ export default function ProjectDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [extraNotes, setExtraNotes] = useState("");
   // Model + mode cho phiên edit - giữ lựa chọn giữa các lần mở modal
-  const [editModel, setEditModel] = useState(DEFAULT_MODEL);
-  const [editEffort, setEditEffort] = useState<AgentEffort>(DEFAULT_EFFORT);
+  // null = chưa đổi trên trang này → lấy theo project (hồ sơ kênh / lần chạy trước)
+  const [pickedModel, setEditModel] = useState<string | null>(null);
+  const [pickedEffort, setEditEffort] = useState<AgentEffort | null>(null);
+  const editModel = pickedModel ?? project?.ai?.model ?? DEFAULT_MODEL;
+  const editEffort = pickedEffort ?? project?.ai?.effort ?? DEFAULT_EFFORT;
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -1386,7 +1389,11 @@ export default function ProjectDetailPage() {
                   // Nguồn bài viết / yêu cầu: không có "video gốc" nào để mô tả
                   show={{ sourceDescription: brief.sourceKind === "video" }}
                 />
-                {project && <SaveAsChannelButton brief={brief} format={{ width: project.width, height: project.height, fps: project.fps }} />}
+                <SaveAsChannelButton
+                  projectId={projectId}
+                  ai={{ model: editModel, effort: editEffort }}
+                  beforeOpen={flushBrief}
+                />
               </div>
             ) : (
               // Khung xám giữ đúng chỗ của biểu mẫu - câu "Đang tải…" biến mất
@@ -1951,6 +1958,7 @@ export default function ProjectDetailPage() {
             providersEnabled
             sessionId={activeSessionId}
             projectId={projectId}
+            defaultAi={project?.ai}
             initialStatus={activeSession?.status}
             session={activeSession}
             onSessionCreated={(id) => {

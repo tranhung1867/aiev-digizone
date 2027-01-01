@@ -146,12 +146,16 @@ POST   /api/projects            { id?, name, width?, height?, fps?, tags?,
                                   channelId?, request?, requestOnly? } → ProjectSummary (201)
                                   — scaffold folder + meta.json + compositions/ + assets/ + renders/;
                                   không gửi id → tự sinh từ name (kebab-case, trùng thì thêm -2, -3…)
-                                  — channelId: nhận khung hình, brief, tag và tài khoản đăng của
+                                  — channelId: nhận khung hình, brief, model AI, tag và tài khoản đăng của
                                   hồ sơ kênh (xem "Hồ sơ kênh"); không có channelId thì
                                   width/height/fps bắt buộc
                                   — request: yêu cầu riêng của video, đứng đầu brief.notes;
-                                  requestOnly: true = không có footage, dựng theo request
+                                  requestOnly: true = không có footage, dựng theo request;
+                                  false = sắp tải clip lên (sourceKind "video"); không gửi = giữ
+                                  sourceKind của hồ sơ kênh
 GET    /api/projects/:id        → meta.json đầy đủ + { files: { renders: FileInfo[], assets: FileInfo[] } }
+                                  + ai: { model, effort } | null (meta.ai, chưa có thì lấy phiên AI gần nhất)
+GET    /api/projects/:id/channel-draft → ChannelDraft — cài đặt lưu được vào hồ sơ kênh (xem "Hồ sơ kênh")
 DELETE /api/projects/:id?force=true → 204 (không có force → 400)
 POST   /api/projects/:id/clone  { name? } → ProjectSummary (201) — nhân bản project:
                                   copy compositions/assets/brief/tags/scenes (bỏ renders/cache/
@@ -182,17 +186,23 @@ Gu dựng của một kênh, dùng lại cho mọi video của kênh. Lưu ở `
 
 ```
 Channel = { id, name, description, width, height, fps, brief, accountIds: string[],
+            ai: { model, effort } | null, social: { youtubeVisibility, tiktok },
             createdAt, updatedAt }
 
 GET    /api/channels        → Channel[]
-POST   /api/channels        { name, description?, width?, height?, fps?, brief?, accountIds? } → Channel (201)
+POST   /api/channels        { name, description?, width?, height?, fps?, brief?, ai?, accountIds?, social? } → Channel (201)
 GET    /api/channels/:id    → Channel
 PUT    /api/channels/:id    các field trên, gửi field nào sửa field đó → Channel
 DELETE /api/channels/:id    → 204 (project đã tạo từ kênh giữ nguyên)
 ```
-- `brief` cùng dạng với Project Brief nhưng bỏ các field thuộc về một video cụ thể (`sourceKind`,
-  `sourceUrl`, `sourceText`, `narrationFile`, `sourceDescription`, `mainKey`, `relatedKeys`).
+- `brief` cùng dạng với Project Brief nhưng bỏ các field thuộc về một video cụ thể (`sourceUrl`,
+  `sourceText`, `narrationFile`, `sourceDescription`, `mainKey`, `relatedKeys`).
 - Project nhận BẢN SAO lúc tạo (`meta.channelId` chỉ để biết gốc): sửa hồ sơ không đổi project cũ.
+- `ai` chép sang `meta.ai`; `POST /api/projects/:id/edit` không gửi model/effort thì dùng `meta.ai`, có
+  gửi thì ghi lại vào `meta.ai`. null = Claude Code tự chọn (hồ sơ lưu trước khi có field này).
+- `ChannelDraft = { channelId, width, height, fps, brief, accountIds | null, social | null }`: `brief.notes`
+  đã bỏ yêu cầu riêng của video và mô tả kênh; `accountIds: null` = project chưa từng lưu kế hoạch đăng,
+  đừng ghi đè tài khoản của hồ sơ.
 - `accountIds` khác rỗng → project mới có sẵn kế hoạch đăng, final render xong tạo bài
   `pending_review`. Không có đường nào tự đăng công khai.
 - File hỏng → 500 `CHANNELS_INVALID`, không bao giờ ghi đè.

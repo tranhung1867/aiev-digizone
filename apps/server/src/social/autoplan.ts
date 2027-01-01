@@ -47,6 +47,9 @@ export interface SocialPlan {
   tiktok: TiktokOptions;
 }
 
+/** Phần của kế hoạch đăng thuộc về KÊNH (không phải giờ đăng của một video) */
+export type SocialPostOptions = Pick<SocialPlan, "youtubeVisibility" | "tiktok">;
+
 const DEFAULT_PLAN: SocialPlan = {
   enabled: false,
   accountIds: [],
@@ -76,6 +79,16 @@ function normPlan(raw: unknown): SocialPlan {
       draft: tk.draft === true,
     },
   };
+}
+
+export function normPostOptions(raw: unknown): SocialPostOptions {
+  const { youtubeVisibility, tiktok } = normPlan(raw);
+  return { youtubeVisibility, tiktok };
+}
+
+/** Project đã từng lưu kế hoạch đăng chưa - phân biệt "tắt" với "chưa đụng tới" */
+export function hasPlan(projectId: string): boolean {
+  return db.prepare("SELECT 1 FROM social_plans WHERE projectId = ?").get(projectId) !== undefined;
 }
 
 export function getPlan(projectId: string): SocialPlan {

@@ -10,18 +10,26 @@ import { useT } from "@/lib/i18n";
 export function AccountPicker({
   value,
   onChange,
+  onAccounts,
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
+  /** Báo danh sách đã tải về - nơi dùng cần biết nền tảng của từng tài khoản */
+  onAccounts?: (accounts: SocialAccount[]) => void;
 }) {
   const { t } = useT();
   const [accounts, setAccounts] = useState<SocialAccount[] | null>(null);
 
   useEffect(() => {
     getSocialAccounts()
-      .then((r) => setAccounts(r.accounts))
+      .then((r) => {
+        setAccounts(r.accounts);
+        onAccounts?.(r.accounts);
+      })
       // Chưa nối Zernio thì coi như chưa có tài khoản - ô này là tùy chọn
       .catch(() => setAccounts([]));
+    // Chỉ tải một lần lúc mở
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (accounts === null) return null;

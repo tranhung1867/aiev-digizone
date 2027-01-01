@@ -11,7 +11,6 @@ import {
   type SocialAccount,
   type SocialPlan,
   type SocialPost,
-  type TiktokPrivacy,
 } from "@/lib/api";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
@@ -20,8 +19,9 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { CheckboxField, Field } from "@/components/Field";
 import { LinkButton } from "@/components/LinkButton";
 import { Segmented } from "@/components/Segmented";
+import { SocialPostOptions } from "@/components/SocialPostOptions";
 import { useT } from "@/lib/i18n";
-import { PLATFORM_LABEL, SocialStatusBadge, errorText, toLocalInput, useTiktokPrivacyOptions } from "@/app/social/shared";
+import { PLATFORM_LABEL, SocialStatusBadge, errorText, toLocalInput } from "@/app/social/shared";
 
 /**
  * Đăng mạng xã hội từ trang dự án:
@@ -78,25 +78,12 @@ export function ProjectSocialCard({
     };
   }, [projectId]);
 
-  const ttIds = accounts
-    .filter((a) => a.platform === "tiktok" && plan?.accountIds.includes(a.id))
-    .map((a) => a.id);
-  const { options: ttOptions, onlyPublic } = useTiktokPrivacyOptions(ttIds);
-  // Lựa chọn cũ không còn hợp lệ với tài khoản này (vd Business) → bỏ chọn để người dùng chọn lại
-  useEffect(() => {
-    if (plan?.tiktok.privacyLevel && !ttOptions.includes(plan.tiktok.privacyLevel as TiktokPrivacy)) {
-      setPlan((cur) => (cur ? { ...cur, tiktok: { ...cur.tiktok, privacyLevel: "" } } : cur));
-    }
-  }, [ttOptions, plan?.tiktok.privacyLevel]);
-
   if (!configured) return null;
 
   const href = `/social?project=${encodeURIComponent(projectId)}#social-compose`;
   const pending = posts.filter((p) => p.status === "pending_review");
   const history = posts.filter((p) => p.status !== "pending_review");
   const chosen = accounts.filter((a) => plan?.accountIds.includes(a.id));
-  const hasTiktok = chosen.some((a) => a.platform === "tiktok");
-  const hasYoutube = chosen.some((a) => a.platform === "youtube");
 
   function patch(p: Partial<SocialPlan>) {
     setPlan((cur) => (cur ? { ...cur, ...p } : cur));
@@ -201,34 +188,7 @@ export function ProjectSocialCard({
                     )}
                   </div>
                 </Field>
-                {hasTiktok && (
-                  <Field label={t("social.tiktok.privacy")} htmlFor={`plan-tt-${projectId}`} hint={t("social.plan.tiktok-hint")}>
-                    <select
-                      id={`plan-tt-${projectId}`}
-                      className="input"
-                      value={plan.tiktok.privacyLevel}
-                      onChange={(e) => patch({ tiktok: { ...plan.tiktok, privacyLevel: e.target.value } })}
-                    >
-                      <option value="">{t("social.tiktok.privacy-pick")}</option>
-                      {ttOptions.map((p) => (
-                        <option key={p} value={p}>
-                          {t(`social.tiktok.privacy.${p}`)}
-                        </option>
-                      ))}
-                    </select>
-                    {onlyPublic && <p className="text-meta text-[var(--text-muted)]">{t("social.tiktok.only-public")}</p>}
-                  </Field>
-                )}
-                {hasYoutube && (
-                  <Field label={t("social.compose.yt-visibility")}>
-                    <Segmented
-                      label={t("social.compose.yt-visibility")}
-                      value={plan.youtubeVisibility}
-                      onChange={(v) => patch({ youtubeVisibility: v })}
-                      options={(["public", "unlisted", "private"] as const).map((v) => ({ value: v, label: t(`social.yt.${v}`) }))}
-                    />
-                  </Field>
-                )}
+                <SocialPostOptions id={projectId} accounts={chosen} value={plan} onChange={patch} />
               </>
             )}
             {error && <ErrorBanner message={error} />}
