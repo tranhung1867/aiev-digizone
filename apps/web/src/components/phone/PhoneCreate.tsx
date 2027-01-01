@@ -22,7 +22,7 @@ import { useQuickCreate } from "@/lib/useQuickCreate";
 
 const REQUEST_MAX = 4000;
 /** Model AI đi theo kênh; đổi riêng từng video thì dùng bản đầy đủ */
-const KEYS: SettingKey[] = ["frame", "voice", "style", "subtitles", "finish"];
+const KEYS: SettingKey[] = ["frame", "voice", "style", "subtitles", "images", "finish"];
 
 interface Changes {
   width?: number;

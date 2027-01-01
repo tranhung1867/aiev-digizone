@@ -1,6 +1,6 @@
 "use client";
 
-/** Kênh: sáu cài đặt hay đổi, việc sau khi đăng, và lối sang bản đầy đủ. */
+/** Kênh: bảy cài đặt hay đổi, việc sau khi đăng, và lối sang bản đầy đủ. */
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -26,7 +26,7 @@ import { createChannel, updateChannel } from "@/lib/api";
 import { FAVICON } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 
-const KEYS: SettingKey[] = ["frame", "voice", "style", "subtitles", "model", "finish"];
+const KEYS: SettingKey[] = ["frame", "voice", "style", "subtitles", "images", "model", "finish"];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function PhoneChannel() {
