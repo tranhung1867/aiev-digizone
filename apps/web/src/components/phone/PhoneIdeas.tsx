@@ -2,7 +2,7 @@
 
 /** Ý tưởng: nói một câu là có lời quay, hoặc chọn điều khách đang hỏi. */
 
-import { Mic } from "lucide-react";
+import { Clapperboard, Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { DictateButton } from "@/components/DictateButton";
@@ -11,7 +11,8 @@ import { BigButton, Problem, Row, Sheet } from "@/components/phone/parts";
 import { Skeleton } from "@/components/Skeleton";
 import { composeIdea, createIdea, getIdeaAuto, getIdeas, setIdeaAuto, suggestIdeas, updateIdea, type Idea, type IdeaAuto } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { isPending } from "@/lib/ideaScript";
+import { isPending, looksLikePrompt } from "@/lib/ideaScript";
+import { keepPrompt } from "@/lib/pastedPrompt";
 
 const NOTE_MAX = 6000;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -84,6 +85,10 @@ export function PhoneIdeas() {
       </header>
       <div className="ph-scroll">
         {error && <Problem {...error} />}
+        <BigButton tone="primary" onClick={() => router.push("/ideas/new")}>
+          <Clapperboard size={20} strokeWidth={2} aria-hidden="true" />
+          {t("plan.new")}
+        </BigButton>
         <BigButton onClick={() => setAdding(true)}>
           <Mic size={20} strokeWidth={2} aria-hidden="true" />
           {t("ph.ideas.speak")}
@@ -210,6 +215,20 @@ function AddSheet({
           }
         />
       </div>
+      {looksLikePrompt(note) && (
+        <>
+          <Problem title={t("plan.is-prompt")} />
+          <BigButton
+            disabled={busy}
+            onClick={() => {
+              keepPrompt(note);
+              router.push("/ideas/new");
+            }}
+          >
+            {t("plan.make-template")}
+          </BigButton>
+        </>
+      )}
       {error && <Problem {...error} />}
       <BigButton tone="primary" busy={busy} disabled={!note.trim()} onClick={() => void compose()}>
         {t(busy ? "ideas.composing" : "ph.ideas.compose")}

@@ -5,6 +5,7 @@ import { extractJson, generateText } from "./aiText.js";
 import { getChannel, type Channel } from "./channels.js";
 import { paths } from "./config.js";
 import { listComments, type SocialComment } from "./social/engagement.js";
+import { getTemplate } from "./scriptTemplates.js";
 import { normShots, scriptOfShots, type ShootPlan } from "./shootPlan.js";
 import { HttpError, ensureDir, nowIso } from "./util.js";
 
@@ -68,7 +69,7 @@ const QUOTES_MAX = 3;
 const SCRIPT_MAX = { opening: 400, body: 2600, ending: 400 } as const;
 export const INSTRUCTION_MAX = 500;
 const FACTS_MAX = 40;
-const FACT_MAX = 2000;
+const FACT_MAX = 6000;
 /** Bình luận cũ hơn mốc này không còn là chuyện khách đang quan tâm */
 const COMMENT_DAYS = 30;
 const COMMENTS_MAX = 120;
@@ -215,10 +216,21 @@ function titleFromNote(note: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trim()}…`;
 }
 
+/** Tên tạm của ý tạo thẳng từ mẫu - AI đặt lại khi soạn xong */
+const titleFromFacts = (template: string, facts: Record<string, string>): string => {
+  const first = Object.values(facts)[0];
+  return (first ? `${template}: ${titleFromNote(first)}` : template).slice(0, TITLE_MAX);
+};
+
 export function createIdea(body: Record<string, unknown>): Idea {
   const note = str(body.note, NOTE_MAX);
   // Chỉ có ý thô thì lấy câu đầu làm tên tạm, AI đặt lại khi soạn
-  const title = str(body.title, TITLE_MAX) || titleFromNote(note);
+  const templateId = str(body.templateId, 100) || null;
+  const facts = normFacts(body.facts);
+  const title =
+    str(body.title, TITLE_MAX) ||
+    titleFromNote(note) ||
+    (templateId ? titleFromFacts(getTemplate(templateId).name, facts) : "");
   if (!title) throw new HttpError(400, "INVALID_TITLE", "Thiếu tên hoặc nội dung ý tưởng");
   const idea = newIdea({
     title,
@@ -227,6 +239,8 @@ export function createIdea(body: Record<string, unknown>): Idea {
     angle: str(body.angle, ANGLE_MAX),
     seconds: clampSeconds(body.seconds),
     channelId: channelOf(body.channelId)?.id ?? null,
+    templateId,
+    facts,
   });
   writeAll([...readAll(), idea]);
   return idea;
@@ -304,8 +318,16 @@ function planPatch(plan: ShootPlan): Pick<Idea, "plan" | "script"> {
 }
 
 /** AI vừa soạn xong kịch bản quay dựng: ghi cả bảng cảnh lẫn lời nói ghép từ nó */
-export const savePlan = (id: string, plan: ShootPlan): Idea =>
-  patchIdea(id, { ...planPatch(plan), ...rewrittenByAi(id) });
+export function savePlan(id: string, plan: ShootPlan, templateName: string, aiTitle: string): Idea {
+  const { title, facts } = getIdea(id);
+  // Chỉ thay tên TẠM. Người dùng đã đặt tên thì giữ
+  const named = aiTitle && title === titleFromFacts(templateName, facts);
+  return patchIdea(id, {
+    ...planPatch(plan),
+    ...rewrittenByAi(id),
+    ...(named ? { title: aiTitle.slice(0, TITLE_MAX) } : {}),
+  });
+}
 
 /** Lời mới của AI thì lần duyệt trước không còn giá trị */
 function rewrittenByAi(id: string): Partial<Idea> {

@@ -2,7 +2,7 @@
 
 /** Ý tưởng video: AI gợi ý từ bình luận khách, người dùng chọn cái đáng làm. */
 
-import { FolderOpen, Lightbulb, Loader2, Mic, PenLine, Sparkles, X } from "lucide-react";
+import { Clapperboard, FolderOpen, Lightbulb, Loader2, Mic, PenLine, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -22,6 +22,7 @@ import {
   type IdeaAuto,
 } from "@/lib/api";
 import { Badge } from "@/components/Badge";
+import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { DictateButton } from "@/components/DictateButton";
 import { Card } from "@/components/Card";
@@ -36,7 +37,8 @@ import { CardGridSkeleton } from "@/components/Skeleton";
 import { FilterChip } from "@/components/Toolbar";
 import { formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { isPending } from "@/lib/ideaScript";
+import { isPending, looksLikePrompt } from "@/lib/ideaScript";
+import { keepPrompt } from "@/lib/pastedPrompt";
 
 const GRID = "grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3";
 const TABS = ["pending", "suggested", "saved", "made"] as const;
@@ -184,16 +186,23 @@ export default function IdeasPage() {
         title={t("nav.ideas")}
         subtitle={t("ideas.subtitle")}
         actions={
-          <Button
-            onClick={() => {
-              setCreateError(null);
-              setDraftId(null);
-              setNote("");
-            }}
-          >
-            <Mic size={16} strokeWidth={2} />
-            {t("ideas.add")}
-          </Button>
+          <>
+            <Button onClick={() => router.push("/ideas/new")}>
+              <Clapperboard size={16} strokeWidth={2} />
+              {t("plan.new")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCreateError(null);
+                setDraftId(null);
+                setNote("");
+              }}
+            >
+              <Mic size={16} strokeWidth={2} />
+              {t("ideas.add")}
+            </Button>
+          </>
         }
       />
       {error && <ErrorBanner message={error.message} detail={error.detail} />}
@@ -413,6 +422,23 @@ export default function IdeasPage() {
               placeholder={t("ideas.note-placeholder")}
             />
           </Field>
+          {looksLikePrompt(note ?? "") && (
+            <Banner
+              tone="danger"
+              message={t("plan.is-prompt")}
+              actions={
+                <Button
+                  small
+                  onClick={() => {
+                    keepPrompt(note ?? "");
+                    router.push("/ideas/new");
+                  }}
+                >
+                  {t("plan.make-template")}
+                </Button>
+              }
+            />
+          )}
           <DictateButton
             disabled={creating !== null}
             onText={(text) =>

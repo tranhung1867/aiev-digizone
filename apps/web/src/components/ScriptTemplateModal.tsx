@@ -15,15 +15,8 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Field, SwitchField } from "@/components/Field";
 import { Modal } from "@/components/Modal";
+import { fieldsIn } from "@/lib/ideaScript";
 import { useT } from "@/lib/i18n";
-
-/** Dòng kiểu "- 📌 Địa chỉ (số nhà, tên đường):" bỏ trống sau dấu hai chấm = một ô cần điền */
-const fieldsIn = (prompt: string): string[] =>
-  prompt
-    .split("\n")
-    .map((line) => line.match(/^\s*[-*•]\s*(.+?)\s*:\s*$/)?.[1] ?? "")
-    .map((name) => name.replace(/^[^\p{L}\p{N}]+/u, "").trim())
-    .filter(Boolean);
 
 export function ScriptTemplateModal({
   template,
@@ -42,7 +35,9 @@ export function ScriptTemplateModal({
   const { t } = useT();
   const [name, setName] = useState(initial.name);
   const [guide, setGuide] = useState(initial.guide);
-  const [fields, setFields] = useState(initial.fields.join("\n"));
+  const [fields, setFields] = useState(
+    (initial.fields.length > 0 ? initial.fields : fieldsIn(initial.guide)).join("\n")
+  );
   const [research, setResearch] = useState(initial.research);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);

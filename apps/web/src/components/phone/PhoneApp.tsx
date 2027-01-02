@@ -18,6 +18,7 @@ import { PhoneChannel } from "@/components/phone/PhoneChannel";
 import { PhoneCreate } from "@/components/phone/PhoneCreate";
 import { PhoneHome, PhoneAllVideos } from "@/components/phone/PhoneHome";
 import { PhoneIdeas } from "@/components/phone/PhoneIdeas";
+import { PhonePlan } from "@/components/phone/PhonePlan";
 import { PhonePost } from "@/components/phone/PhonePost";
 import { PhoneScript } from "@/components/phone/PhoneScript";
 import { PhoneVideo } from "@/components/phone/PhoneVideo";
@@ -37,6 +38,7 @@ function Screen({ pathname }: { pathname: string }) {
     case "new":
       return <PhoneCreate />;
     case "ideas":
+      if (id === "new") return <PhonePlan />;
       return id ? <PhoneScript key={id} id={id} /> : <PhoneIdeas />;
     case "social":
       return <PhoneCalendar />;

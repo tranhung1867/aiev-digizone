@@ -4,6 +4,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PlanExtras } from "@/components/phone/PlanExtras";
 import { DictateButton } from "@/components/DictateButton";
 import { DeleteButton } from "@/components/phone/DeleteButton";
 import { usePhone } from "@/components/phone/context";
@@ -69,6 +70,18 @@ export function PhoneScript({ id }: { id: string }) {
     // Chỉ chạy lúc mở màn; màn này gắn key theo id
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function swapLine(next: Shot[]) {
+    setBusy("save");
+    setError(null);
+    try {
+      setIdea(await updateIdea(id, { plan: { shots: next } }));
+      showToast(t("ph.plan.used"));
+    } catch (e) {
+      setError({ title: t("ideas.save-error"), detail: errorText(e) });
+    }
+    setBusy(null);
+  }
 
   async function save() {
     if (!form) return;
@@ -224,6 +237,22 @@ export function PhoneScript({ id }: { id: string }) {
                   {t("ph.script.write")}
                 </BigButton>
               </>
+            )}
+            {plan && !form && busy !== "write" && (
+              <PlanExtras
+                plan={plan}
+                disabled={busy !== null}
+                onUse={(next) => void swapLine(next)}
+              />
+            )}
+            {!form && busy === null && (
+              <button
+                type="button"
+                className="ph-link self-start"
+                onClick={() => router.push(`/ideas/new?idea=${encodeURIComponent(id)}`)}
+              >
+                {t(idea.templateId ? "ph.plan.change" : "plan.write")}
+              </button>
             )}
             {!form && script && !waiting && busy === null && (
               <button

@@ -1281,7 +1281,7 @@ export interface Idea {
   /** Có `plan` thì server ghép từ lời trong bảng cảnh, sửa ở đó. */
   script: IdeaScript | null;
   templateId: string | null;
-  /** Thông tin đã điền cho mẫu, khóa là tên ô. */
+  /** Thông tin đã điền cho mẫu, khóa là tên ô (và FREE_FACT). */
   facts: Record<string, string>;
   plan: ShootPlan | null;
   /** Lúc duyệt kịch bản - chỉ có nghĩa với ý do AI gợi ra. */

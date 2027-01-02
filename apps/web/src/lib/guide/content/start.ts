@@ -299,9 +299,9 @@ export const vi: Pick<GuideContent, Ids> = {
       {
         heading: "Kịch bản quay dựng",
         steps: [
-          "Mở một ý tưởng, kéo xuống **Kịch bản quay dựng**, chọn mẫu. Có sẵn mẫu cho sản phẩm, dịch vụ và cho bán nhà phố.",
+          "Ở trang Ý tưởng, bấm **Viết kịch bản quay dựng** rồi chọn mẫu. Có sẵn mẫu cho sản phẩm, dịch vụ và cho bán nhà phố. Trên điện thoại làm y như vậy.",
           "Có prompt riêng thì bấm **Tạo mẫu từ prompt** rồi dán vào. AIEV tự lấy ra các ô cần điền. Mẫu có sẵn muốn đổi thì bấm **Nhân bản để sửa**.",
-          "Điền thông tin thật rồi bấm **Soạn kịch bản quay dựng**. Mẫu có tra web thì mất vài phút, rời trang cũng được.",
+          "Ở ô **Dán hoặc nói thông tin**, dán tin rao hay bấm **Nói**, rồi bấm **Soạn kịch bản quay dựng**. Mẫu có tra web thì mất vài phút, rời trang cũng được.",
           "Sửa thẳng trong bảng cảnh. Bấm **Dùng câu này** để đổi câu mở đầu hoặc lời kêu gọi, rồi bấm **Lưu**.",
         ],
         tip: "Lời trong bảng cảnh chạy thẳng vào màn hình nhắc chữ. Bấm **Làm thành video** thì cả bảng cảnh đi theo cho AI dựng.",
@@ -909,9 +909,9 @@ export const en: Pick<GuideContent, Ids> = {
       {
         heading: "The shooting script",
         steps: [
-          "Open an idea, scroll to **Shooting script** and pick a template. There is one for products and services and one for selling townhouses.",
+          "On the Ideas page, click **Write a shooting script** and pick a template. There is one for products and services and one for selling townhouses. It works the same on a phone.",
           "Have your own prompt? Click **New template from a prompt** and paste it. AIEV picks out the boxes to fill in. To change a built-in template, click **Duplicate to edit**.",
-          "Fill in real facts and click **Write the shooting script**. Templates that search the web take a few minutes, and you can leave the page.",
+          "In **Paste or speak the facts**, paste a listing or click **Speak**, then click **Write the shooting script**. Templates that search the web take a few minutes, and you can leave the page.",
           "Edit right in the scene table. Click **Use this** to swap the opening or the call to action, then click **Save**.",
         ],
         tip: "The lines in the scene table go straight to the teleprompter. **Turn into a video** sends the whole table to the AI that builds it.",
