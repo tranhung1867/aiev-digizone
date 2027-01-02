@@ -227,7 +227,7 @@ ShootPlan = { templateName, shots: { label, seconds, visual, voice, text, sound 
 ScriptTemplate = { id, name, fields: string[], guide, research: boolean, builtin: boolean, updatedAt }
 
 GET    /api/ideas                      → Idea[] (bỏ các ý "dismissed", mới nhất trước)
-POST   /api/ideas                      { title?, note?, angle?, seconds?, channelId? } → Idea (201, cần title hoặc note)
+POST   /api/ideas                      { title?, note?, angle?, seconds?, channelId?, templateId?, facts? } → Idea (201, cần title, note hoặc templateId)
 GET    /api/ideas/sources?channelId=   → { comments } số bình luận dùng được trong 30 ngày qua
 POST   /api/ideas/suggest              { channelId?, topic? } → Idea[] (201, gọi AI ~30 giây)
 GET    /api/ideas/:id                  → Idea
@@ -252,7 +252,8 @@ PUT    /api/ideas/auto                 { enabled } → như trên
 - **Kịch bản quay dựng** (`planJob.ts`, `shootPlan.ts`, `scriptTemplates.ts`): có `plan` thì `script` luôn được ghép
   từ `voice` của các cảnh; `PATCH script`, `/script`, `/compose` trả 409 `SCRIPT_FROM_PLAN`. `plan: null` bỏ bảng cảnh,
   giữ lời. Mẫu có `research` thì AI được dùng WebSearch (không WebFetch); link không có trong kết quả tra bị thay
-  bằng ghi chú. Mẫu của người dùng ở `data/script-templates.json` (không commit).
+  bằng ghi chú. Khóa `"Thông tin chung"` trong `facts` là ô dán/nói tự do; chưa có thông tin nào → 400 `FACTS_REQUIRED`.
+  Ý tạo thẳng từ mẫu mang tên tạm, AI đặt lại khi soạn xong. Mẫu của người dùng ở `data/script-templates.json` (không commit).
   `POST /api/projects` kèm `ideaId` có `plan` → ghi `kich-ban-quay-dung.md` vào project và trỏ tới trong ghi chú.
 - **Tự viết** (`ideaAuto.ts`, mặc định bật, trạng thái ở data/idea-auto.json): tối đa một lượt mỗi 24 giờ và chỉ khi
   có bình luận chưa đọc; lỗi thì thử lại sau 1 giờ; đang có 10 kịch bản chờ duyệt thì nghỉ. Chỉ viết kịch bản

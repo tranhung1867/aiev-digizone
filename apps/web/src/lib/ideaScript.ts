@@ -24,6 +24,25 @@ export function readingSeconds(s: Script): number {
   return Math.round(words / SYLLABLES_PER_SECOND);
 }
 
+/** Ô dán / nói tự do, có ở mọi mẫu - khớp planJob.ts phía server */
+export const FREE_FACT = "Thông tin chung";
+
+/** Đủ để soạn chưa: server cũng từ chối khi chưa có thông tin nào */
+export const hasFacts = (fields: string[], facts: Record<string, string>): boolean =>
+  fields.length === 0 || [FREE_FACT, ...fields].some((f) => facts[f]?.trim());
+
+/** Dòng kiểu "- 📌 Địa chỉ (số nhà, tên đường):" bỏ trống sau dấu hai chấm = một ô cần điền */
+export const fieldsIn = (prompt: string): string[] =>
+  prompt
+    .split("\n")
+    .map((line) => line.match(/^\s*[-*•]\s*(.+?)\s*:\s*$/)?.[1] ?? "")
+    .map((name) => name.replace(/^[^\p{L}\p{N}]+/u, "").trim())
+    .filter(Boolean);
+
+/** Người dùng dán cả prompt vào ô nội dung: AI sẽ làm video NÓI VỀ prompt đó */
+export const looksLikePrompt = (text: string): boolean =>
+  fieldsIn(text).length >= 3 || /<\/[a-z_]{3,}>/i.test(text);
+
 /** Lời dài quá thời lượng cảnh. Chừa 25% vì người nói nhanh chậm khác nhau */
 export const tooFast = (s: Shot): boolean =>
   s.voice.split(/\s+/).filter(Boolean).length / SYLLABLES_PER_SECOND > s.seconds * 1.25;
@@ -74,3 +93,6 @@ export function requestFromIdea(idea: Idea): string {
   }
   return lines.join("\n");
 }
+
+export const withVoice = (shots: Shot[], at: number, voice: string): Shot[] =>
+  shots.map((s, i) => (i === at ? { ...s, voice } : s));

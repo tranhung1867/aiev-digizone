@@ -10,7 +10,6 @@ import {
   ArrowUp,
   Check,
   Loader2,
-  Pencil,
   Plus,
   SlidersHorizontal,
   Sparkles,
@@ -23,7 +22,6 @@ import {
   type Idea,
   type PlanOption,
   type ScriptTemplate,
-  type ScriptTemplateInput,
   type Shot,
 } from "@/lib/api";
 import { Banner } from "@/components/Banner";
@@ -35,12 +33,11 @@ import { Field } from "@/components/Field";
 import { IconButton } from "@/components/IconButton";
 import { Modal } from "@/components/Modal";
 import { Panel } from "@/components/Panel";
-import { ScriptTemplateModal } from "@/components/ScriptTemplateModal";
-import { shotsSeconds, shotTimes, tooFast } from "@/lib/ideaScript";
+import { PlanInfo } from "@/components/PlanInfo";
+import { hasFacts, withVoice, shotsSeconds, shotTimes, tooFast } from "@/lib/ideaScript";
 import { useT } from "@/lib/i18n";
 import { usePlanJob } from "@/lib/usePlanJob";
 
-const EMPTY_TEMPLATE: ScriptTemplateInput = { name: "", guide: "", fields: [], research: false };
 const EMPTY_SHOT: Shot = { label: "", seconds: 3, visual: "", voice: "", text: "", sound: "" };
 const COLUMNS = ["visual", "voice", "text", "sound"] as const;
 /** Khớp normShots ở shootPlan.ts phía server */
@@ -84,10 +81,6 @@ export function ShootPlanCard({
   const [instruction, setInstruction] = useState("");
   const [starting, setStarting] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [editing, setEditing] = useState<{
-    template: ScriptTemplate | null;
-    initial: ScriptTemplateInput;
-  } | null>(null);
   const job = usePlanJob(idea.id, (next) => {
     setInfoOpen(false);
     setInstruction("");
@@ -132,77 +125,17 @@ export function ShootPlanCard({
 
   const info = (
     <div className="flex flex-col gap-4">
-      <Field
-        label={t("plan.template")}
-        htmlFor="plan-template"
-        hint={template && t(template.research ? "plan.research-on" : "plan.research-off")}
-      >
-        <div className="flex flex-wrap gap-2">
-          <select
-            id="plan-template"
-            className="input max-w-sm"
-            value={template?.id ?? ""}
-            disabled={locked || !templates}
-            onChange={(e) => onEdit({ templateId: e.target.value || null })}
-          >
-            <option value="">{t("plan.template-pick")}</option>
-            {templates?.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-          {template && (
-            <Button
-              variant="secondary"
-              disabled={locked}
-              onClick={() =>
-                setEditing(
-                  template.builtin
-                    ? {
-                        template: null,
-                        initial: { ...template, name: tf("tpl.copy-of", { name: template.name }) },
-                      }
-                    : { template, initial: template }
-                )
-              }
-            >
-              <Pencil size={15} strokeWidth={2} />
-              {t(template.builtin ? "plan.template-clone" : "plan.template-edit")}
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            disabled={locked}
-            onClick={() => setEditing({ template: null, initial: EMPTY_TEMPLATE })}
-          >
-            <Plus size={15} strokeWidth={2} />
-            {t("plan.template-new")}
-          </Button>
-        </div>
-      </Field>
+      <PlanInfo
+        templates={templates}
+        template={template}
+        facts={facts}
+        disabled={locked}
+        onTemplate={(id) => onEdit({ templateId: id })}
+        onFact={(field, value) => onEdit({ facts: { ...facts, [field]: value } })}
+        reload={load}
+      />
       {template && (
         <>
-          {template.fields.length > 0 && (
-            <>
-              <p className="text-sm text-[var(--text-muted)]">{t("plan.facts-hint")}</p>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-                {template.fields.map((f, i) => (
-                  <Field key={f} label={f} htmlFor={`plan-fact-${i}`} className="justify-end">
-                    <textarea
-                      id={`plan-fact-${i}`}
-                      className="input"
-                      rows={2}
-                      maxLength={2000}
-                      value={facts[f] ?? ""}
-                      disabled={locked}
-                      onChange={(e) => onEdit({ facts: { ...facts, [f]: e.target.value } })}
-                    />
-                  </Field>
-                ))}
-              </div>
-            </>
-          )}
           <Field label={t("plan.instruction")} htmlFor="plan-instruction">
             <input
               id="plan-instruction"
@@ -215,7 +148,10 @@ export function ShootPlanCard({
             />
           </Field>
           <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={locked} onClick={() => void onWrite()}>
+            <Button
+              disabled={locked || !hasFacts(template.fields, facts)}
+              onClick={() => void onWrite()}
+            >
               {job.running || starting ? (
                 <Loader2 size={15} strokeWidth={2} className="animate-spin" />
               ) : (
@@ -223,11 +159,13 @@ export function ShootPlanCard({
               )}
               {t(job.running ? "ideas.composing" : plan ? "plan.rewrite" : "plan.write")}
             </Button>
-            {(plan || idea.script) && (
-              <span className="text-meta text-[var(--text-muted)]">
-                {t(plan ? "plan.rewrite-hint" : "plan.replaces-script")}
-              </span>
-            )}
+            <span className="text-meta text-[var(--text-muted)]">
+              {!hasFacts(template.fields, facts)
+                ? t("plan.need-facts")
+                : plan
+                  ? t("plan.rewrite-hint")
+                  : idea.script && t("plan.replaces-script")}
+            </span>
           </div>
         </>
       )}
@@ -347,21 +285,6 @@ export function ShootPlanCard({
           )}
         </div>
       </Card>
-      {editing && (
-        <ScriptTemplateModal
-          {...editing}
-          onClose={() => setEditing(null)}
-          onSaved={(saved) => {
-            setEditing(null);
-            void load().then(() => onEdit({ templateId: saved.id }));
-          }}
-          onDeleted={() => {
-            setEditing(null);
-            onEdit({ templateId: null });
-            void load();
-          }}
-        />
-      )}
       <Modal
         title={t("plan.remove")}
         open={confirmRemove}
@@ -382,9 +305,6 @@ export function ShootPlanCard({
     </>
   );
 }
-
-const withVoice = (shots: Shot[], at: number, voice: string): Shot[] =>
-  shots.map((s, i) => (i === at ? { ...s, voice } : s));
 
 function shotsText(shots: Shot[], t: (key: string) => string): string {
   const times = shotTimes(shots);

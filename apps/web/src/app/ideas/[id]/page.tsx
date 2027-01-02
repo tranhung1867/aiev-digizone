@@ -253,6 +253,20 @@ export default function IdeaPage() {
         !error && <Skeleton className="h-96 w-full" />
       ) : (
         <>
+          {/* Ý viết theo mẫu thì bảng cảnh là phần chính - đưa lên đầu */}
+          <div className={idea.templateId ? "" : "order-last"}>
+            <ShootPlanCard
+              idea={idea}
+              templateId={form.templateId}
+              facts={form.facts}
+              shots={form.shots}
+              seconds={Number(form.seconds) || idea.seconds}
+              disabled={busy !== null}
+              onEdit={patch}
+              save={save}
+              onChanged={onPlanChanged}
+            />
+          </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <div className="flex flex-col gap-4">
               <Card title={t("ideas.idea")}>
@@ -488,17 +502,6 @@ export default function IdeaPage() {
               )}
             </Card>
           </div>
-          <ShootPlanCard
-            idea={idea}
-            templateId={form.templateId}
-            facts={form.facts}
-            shots={form.shots}
-            seconds={Number(form.seconds) || idea.seconds}
-            disabled={busy !== null}
-            onEdit={patch}
-            save={save}
-            onChanged={onPlanChanged}
-          />
         </>
       )}
 
