@@ -13,6 +13,7 @@ import {
   usefulComments,
   writeScript,
 } from "../ideas.js";
+import { planJobOf, startPlan } from "../planJob.js";
 import { HttpError } from "../util.js";
 
 /** Ý tưởng video + kịch bản - xem ideas.ts và docs/API.md mục "Ý tưởng video" */
@@ -72,6 +73,15 @@ router.post("/:id/compose", async (req, res) => {
 
 router.post("/:id/script", async (req, res) => {
   res.json(await writeScript(req.params.id, bodyOf(req.body)));
+});
+
+// AI tra web và soạn mất vài phút, Cloudflare cắt request quá 100 giây -> chạy nền, web hỏi lại
+router.post("/:id/plan", (req, res) => {
+  res.status(202).json(startPlan(req.params.id, bodyOf(req.body)));
+});
+
+router.get("/:id/plan", (req, res) => {
+  res.json(planJobOf(req.params.id));
 });
 
 export default router;

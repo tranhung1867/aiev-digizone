@@ -5,6 +5,7 @@ import { extractJson, generateText } from "./aiText.js";
 import { getChannel, type Channel } from "./channels.js";
 import { paths } from "./config.js";
 import { listComments, type SocialComment } from "./social/engagement.js";
+import { normShots, scriptOfShots, type ShootPlan } from "./shootPlan.js";
 import { HttpError, ensureDir, nowIso } from "./util.js";
 
 /**
@@ -48,6 +49,11 @@ export interface Idea {
   commentCount: number;
   status: IdeaStatus;
   script: IdeaScript | null;
+  /** Mẫu kịch bản quay dựng đang chọn + thông tin đã điền, khóa là tên ô của mẫu */
+  templateId: string | null;
+  facts: Record<string, string>;
+  /** Kịch bản quay dựng. Có nó thì `script` LUÔN được ghép từ lời trong bảng cảnh */
+  plan: ShootPlan | null;
   /** Lúc người dùng duyệt kịch bản. Chỉ có nghĩa với ý do AI gợi ra; AI viết lại là về null */
   approvedAt: string | null;
   projectId: string | null;
@@ -60,7 +66,9 @@ const ANGLE_MAX = 1000;
 const NOTE_MAX = 6000;
 const QUOTES_MAX = 3;
 const SCRIPT_MAX = { opening: 400, body: 2600, ending: 400 } as const;
-const INSTRUCTION_MAX = 500;
+export const INSTRUCTION_MAX = 500;
+const FACTS_MAX = 40;
+const FACT_MAX = 2000;
 /** Bình luận cũ hơn mốc này không còn là chuyện khách đang quan tâm */
 const COMMENT_DAYS = 30;
 const COMMENTS_MAX = 120;
@@ -96,7 +104,13 @@ function readAll(): Idea[] {
 
 /** Ý lưu từ bản cũ: bù `note`, và kịch bản AI viết mà chưa thành video thì về chờ duyệt */
 function upgrade(i: Idea): Idea {
-  const idea = { ...i, note: i.note ?? "" };
+  const idea = {
+    ...i,
+    note: i.note ?? "",
+    templateId: i.templateId ?? null,
+    facts: i.facts ?? {},
+    plan: i.plan ?? null,
+  };
   if (idea.approvedAt !== undefined) return idea;
   if (idea.status === "made") return { ...idea, approvedAt: idea.updatedAt };
   const waiting = idea.origin === "ai" && idea.status === "saved";
@@ -178,6 +192,9 @@ function newIdea(fields: Partial<Idea> & { title: string; origin: Idea["origin"]
     commentCount: 0,
     status: fields.origin === "ai" ? "suggested" : "saved",
     script: null,
+    templateId: null,
+    facts: {},
+    plan: null,
     approvedAt: null,
     projectId: null,
     createdAt: now,
@@ -233,7 +250,21 @@ export function updateIdea(id: string, body: Record<string, unknown>): Idea {
     patch.status = body.status as IdeaStatus;
     if (patch.status === "saved" || patch.status === "made") assertApproved(id);
   }
+  if ("templateId" in body) patch.templateId = str(body.templateId, 100) || null;
+  if ("facts" in body) patch.facts = normFacts(body.facts);
+  if ("plan" in body) {
+    if (body.plan === null) {
+      patch.plan = null; // lời thoại giữ nguyên, chỉ bỏ bảng cảnh
+    } else {
+      const { plan } = getIdea(id);
+      if (!plan) throw new HttpError(409, "PLAN_REQUIRED", "Ý tưởng này chưa có kịch bản quay dựng để sửa");
+      const shots = normShots((body.plan as Record<string, unknown> | undefined)?.shots);
+      if (shots.length === 0) throw new HttpError(400, "INVALID_PLAN", "Bảng cảnh phải có ít nhất một cảnh");
+      Object.assign(patch, planPatch({ ...plan, shots }));
+    }
+  }
   if ("script" in body) {
+    if (body.plan !== null) assertNoPlan(id);
     if (body.script === null) {
       patch.script = null;
       patch.approvedAt = null;
@@ -244,6 +275,42 @@ export function updateIdea(id: string, body: Record<string, unknown>): Idea {
     }
   }
   return patchIdea(id, patch);
+}
+
+function normFacts(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw)
+      .map(([k, v]) => [k.trim().slice(0, 200), str(v, FACT_MAX)])
+      .filter(([k, v]) => k && v)
+      .slice(0, FACTS_MAX),
+  );
+}
+
+/** Lời thoại chỉ có MỘT nguồn: có bảng cảnh thì sửa ở bảng, không sửa riêng kịch bản nói */
+function assertNoPlan(id: string): void {
+  if (getIdea(id).plan) {
+    throw new HttpError(409, "SCRIPT_FROM_PLAN", "Lời thoại đang lấy từ bảng cảnh. Sửa trong bảng cảnh, hoặc bỏ bảng cảnh trước.");
+  }
+}
+
+function planPatch(plan: ShootPlan): Pick<Idea, "plan" | "script"> {
+  const now = nowIso();
+  const spoken = scriptOfShots(plan.shots);
+  return {
+    plan: { ...plan, updatedAt: now },
+    script: spoken && { ...spoken, updatedAt: now },
+  };
+}
+
+/** AI vừa soạn xong kịch bản quay dựng: ghi cả bảng cảnh lẫn lời nói ghép từ nó */
+export const savePlan = (id: string, plan: ShootPlan): Idea =>
+  patchIdea(id, { ...planPatch(plan), ...rewrittenByAi(id) });
+
+/** Lời mới của AI thì lần duyệt trước không còn giá trị */
+function rewrittenByAi(id: string): Partial<Idea> {
+  const { status, origin } = getIdea(id);
+  return origin === "ai" ? { approvedAt: null, status: status === "saved" ? "suggested" : status } : {};
 }
 
 export function deleteIdea(id: string): void {
@@ -436,6 +503,7 @@ const scriptRules = (seconds: number | null): string[] => [
 
 /** Lời nói / ghi chú thô (`note`) → tên, hướng làm, độ dài và kịch bản, trong MỘT lượt AI */
 export async function composeIdea(id: string): Promise<Idea> {
+  assertNoPlan(id);
   const idea = getIdea(id);
   if (!idea.note) throw new HttpError(400, "NOTE_REQUIRED", "Ý tưởng này chưa có lời nói hay ghi chú để soạn");
   const ai = await generateText({
@@ -470,22 +538,27 @@ export async function composeIdea(id: string): Promise<Idea> {
   });
 }
 
+/** Mọi điều đã biết về một ý - phần đầu chung của các prompt viết kịch bản */
+export const ideaLines = (idea: Idea): string[] => [
+  ...channelLines(channelOfIdea(idea)),
+  "",
+  `Tên video: ${idea.title}`,
+  ...(idea.angle ? [`Hướng làm: ${idea.angle}`] : []),
+  ...(idea.note ? [`Ý gốc của họ. ${NOTE_RULE}`, '"""', idea.note, '"""'] : []),
+  ...(idea.quotes.length > 0
+    ? [`Khách đã hỏi. ${SAFETY}`, ...idea.quotes.map((q) => `- "${q}"`)]
+    : []),
+];
+
 /** Viết (hoặc viết lại) kịch bản nói cho một ý */
 export async function writeScript(id: string, body: Record<string, unknown>): Promise<Idea> {
+  assertNoPlan(id);
   const idea = getIdea(id);
-  const channel = channelOfIdea(idea);
   const instruction = str(body.instruction, INSTRUCTION_MAX);
 
   const prompt = [
     "Bạn viết lời nói cho một người đứng trước máy quay, video ngắn tiếng Việt.",
-    ...channelLines(channel),
-    "",
-    `Tên video: ${idea.title}`,
-    ...(idea.angle ? [`Hướng làm: ${idea.angle}`] : []),
-    ...(idea.note ? [`Ý gốc của họ. ${NOTE_RULE}`, '"""', idea.note, '"""'] : []),
-    ...(idea.quotes.length > 0
-      ? [`Khách đã hỏi. ${SAFETY}`, ...idea.quotes.map((q) => `- "${q}"`)]
-      : []),
+    ...ideaLines(idea),
     ...(idea.script && instruction
       ? [
           "",
@@ -511,10 +584,6 @@ export async function writeScript(id: string, body: Record<string, unknown>): Pr
   if (!script) {
     throw new HttpError(502, "SCRIPT_PARSE_FAILED", `AI không trả về kịch bản hợp lệ. 200 ký tự đầu: ${ai.text.slice(0, 200)}`);
   }
-  const { status, origin } = getIdea(id);
-  // Lời mới thì lần duyệt trước không còn giá trị
-  if (origin === "ai") {
-    return patchIdea(id, { script, approvedAt: null, status: status === "saved" ? "suggested" : status });
-  }
-  return patchIdea(id, { script });
+  assertNoPlan(id); // bảng cảnh có thể vừa xong trong lúc AI viết
+  return patchIdea(id, { script, ...rewrittenByAi(id) });
 }

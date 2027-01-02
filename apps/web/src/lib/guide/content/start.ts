@@ -297,6 +297,17 @@ export const vi: Pick<GuideContent, Ids> = {
         ],
       },
       {
+        heading: "Kịch bản quay dựng",
+        steps: [
+          "Mở một ý tưởng, kéo xuống **Kịch bản quay dựng**, chọn mẫu. Có sẵn mẫu cho sản phẩm, dịch vụ và cho bán nhà phố.",
+          "Có prompt riêng thì bấm **Tạo mẫu từ prompt** rồi dán vào. AIEV tự lấy ra các ô cần điền. Mẫu có sẵn muốn đổi thì bấm **Nhân bản để sửa**.",
+          "Điền thông tin thật rồi bấm **Soạn kịch bản quay dựng**. Mẫu có tra web thì mất vài phút, rời trang cũng được.",
+          "Sửa thẳng trong bảng cảnh. Bấm **Dùng câu này** để đổi câu mở đầu hoặc lời kêu gọi, rồi bấm **Lưu**.",
+        ],
+        tip: "Lời trong bảng cảnh chạy thẳng vào màn hình nhắc chữ. Bấm **Làm thành video** thì cả bảng cảnh đi theo cho AI dựng.",
+        warning: "Đọc mục **Kiểm tra trước khi đăng**. AI có thể tính sai hoặc đọc sai trang web, nhất là giá, pháp lý và quy hoạch.",
+      },
+      {
         heading: "Quay và dựng",
         bullets: [
           "**Quay với kịch bản này** mở màn hình nhắc chữ: đếm ngược 3 giây rồi chữ chạy qua vạch đỏ. Chạm vào chữ hoặc bấm phím cách để dừng, chỉnh **Tốc độ** và **Cỡ chữ** ở dưới. **Lật gương** dùng khi có kính nhắc chữ.",
@@ -894,6 +905,17 @@ export const en: Pick<GuideContent, Ids> = {
           "To have the AI change it, type what you want and click **Rewrite**.",
           "[điền số thật] marks a number the AI does not know. Fill it in before filming.",
         ],
+      },
+      {
+        heading: "The shooting script",
+        steps: [
+          "Open an idea, scroll to **Shooting script** and pick a template. There is one for products and services and one for selling townhouses.",
+          "Have your own prompt? Click **New template from a prompt** and paste it. AIEV picks out the boxes to fill in. To change a built-in template, click **Duplicate to edit**.",
+          "Fill in real facts and click **Write the shooting script**. Templates that search the web take a few minutes, and you can leave the page.",
+          "Edit right in the scene table. Click **Use this** to swap the opening or the call to action, then click **Save**.",
+        ],
+        tip: "The lines in the scene table go straight to the teleprompter. **Turn into a video** sends the whole table to the AI that builds it.",
+        warning: "Read **Check before posting**. The AI can miscalculate or misread a web page, above all on prices, legal papers and zoning.",
       },
       {
         heading: "Film and build",
