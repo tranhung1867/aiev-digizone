@@ -5,7 +5,7 @@ import { addTokenUsage } from "./db.js";
 import { HttpError } from "./util.js";
 
 /**
- * Gọi Claude MỘT LƯỢT, KHÔNG tool, không nạp settings/CLAUDE.md - dùng cho các
+ * Gọi Claude MỘT LƯỢT, KHÔNG tool (trừ khi bật `webSearch`), không nạp settings/CLAUDE.md - dùng cho các
  * tác vụ sinh văn bản ngắn trong request HTTP (gợi ý clip, metadata đăng bài…).
  * Tách ra từ POST /api/skills/generate để mọi nơi dùng chung một cách tính token.
  *
@@ -17,7 +17,17 @@ export interface AiTextResult {
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
+  /** Số lượt đã tra web - luôn 0 khi không bật `webSearch` */
+  searches: number;
+  /** Mọi địa chỉ web có thật trong kết quả tra - để loại link AI tự nghĩ ra */
+  foundUrls: Set<string>;
 }
+
+const URL_RE = /https?:\/\/[^\s"'<>\\()[\]{}]+/g;
+
+/** Địa chỉ web trong một đoạn chữ, bỏ dấu câu dính ở cuối */
+export const urlsIn = (text: string): string[] =>
+  (text.match(URL_RE) ?? []).map((u) => u.replace(/[.,;:!?/]+$/, ""));
 
 /**
  * @param usageTag tiền tố ghi vào token_usage.sessionId (vd "cliphint", "publish")
@@ -30,6 +40,11 @@ export async function generateText(input: {
   timeoutMs?: number;
   /** Model Claude cụ thể - bỏ trống để dùng mặc định của SDK */
   model?: string | null;
+  /**
+   * Cho AI tra web (nhiều lượt). CHỈ WebSearch, không WebFetch: trang lạ có thể
+   * xúi AI mở địa chỉ trong mạng nội bộ, kể cả chính server này.
+   */
+  webSearch?: boolean;
 }): Promise<AiTextResult> {
   if (!hasClaudeAuth()) {
     throw new HttpError(
@@ -47,12 +62,19 @@ export async function generateText(input: {
     settingSources: [],
     permissionMode: "default",
   };
+  if (input.webSearch) {
+    options.tools = ["WebSearch"];
+    options.allowedTools = ["WebSearch"];
+    options.maxTurns = 30;
+  }
   if (input.model) options.model = input.model;
 
   let text = "";
   let inputTokens = 0;
   let outputTokens = 0;
   let costUsd = 0;
+  let searches = 0;
+  const foundUrls = new Set<string>();
 
   try {
     const q = query({
@@ -73,6 +95,14 @@ export async function generateText(input: {
             cache_creation_input_tokens?: number;
           };
         };
+        // Kết quả của tool quay về dưới dạng tin nhắn "user"
+        if (input.webSearch && msg.type === "user") {
+          const content = (raw as { message?: { content?: unknown } }).message?.content;
+          if (Array.isArray(content)) {
+            searches += content.filter((c) => c?.type === "tool_result" && !c.is_error).length;
+          }
+          for (const url of urlsIn(JSON.stringify(raw))) foundUrls.add(url);
+        }
         if (msg.type === "result") {
           // Cộng cache vào input như agent.ts để Dashboard nhất quán
           inputTokens =
@@ -124,7 +154,7 @@ export async function generateText(input: {
     }
   }
 
-  return { text, inputTokens, outputTokens, costUsd };
+  return { text, inputTokens, outputTokens, costUsd, searches, foundUrls };
 }
 
 /**

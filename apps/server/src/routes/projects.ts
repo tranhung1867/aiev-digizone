@@ -10,6 +10,7 @@ import {
 } from "../childProject.js";
 import { REQUEST_MAX, briefForNewVideo, channelDraftOf, getChannel } from "../channels.js";
 import { assertApproved, markMade } from "../ideas.js";
+import { PLAN_FILE, PLAN_NOTE, planMarkdown } from "../shootPlan.js";
 import { buildEditPrompt } from "../editPrompt.js";
 import {
   GRADE_PRESETS,
@@ -93,7 +94,7 @@ router.post("/", (req, res) => {
   // Tên kênh thành tag: danh sách project lọc theo kênh được ngay bằng chip tag
   const tags = normTags([...(channel ? [channel.name] : []), ...normTags(body.tags)]);
   // Làm từ trang Ý tưởng: kịch bản AI viết chưa duyệt thì dừng ở đây (409)
-  const ideaId = typeof body.ideaId === "string" && body.ideaId ? assertApproved(body.ideaId).id : null;
+  const idea = typeof body.ideaId === "string" && body.ideaId ? assertApproved(body.ideaId) : null;
   const request = typeof body.request === "string" ? body.request.trim() : "";
   if (request.length > REQUEST_MAX) {
     throw new HttpError(400, "REQUEST_TOO_LONG", `Yêu cầu tối đa ${REQUEST_MAX} ký tự`);
@@ -125,6 +126,10 @@ router.post("/", (req, res) => {
   // Scaffold: index.html tối thiểu + compositions/ + assets/ + renders/ + hyperframes.json + meta.json
   // (dùng chung với "cắt short"/"tái chế tỉ lệ" - xem childProject.ts)
   scaffoldProjectFiles(id, name, width, height);
+  // Bảng cảnh dài hơn giới hạn của câu yêu cầu nên đi bằng file, ghi chú chỉ trỏ tới
+  if (idea?.plan) {
+    fs.writeFileSync(path.join(dir, PLAN_FILE), planMarkdown(idea.title, idea.plan), "utf8");
+  }
 
   const meta: ProjectMeta = {
     id,
@@ -135,7 +140,7 @@ router.post("/", (req, res) => {
     status: "draft",
     brief: briefForNewVideo(
       channel,
-      request,
+      idea?.plan ? `${request}\n\n${PLAN_NOTE}`.trim() : request,
       typeof body.requestOnly === "boolean" ? body.requestOnly : undefined,
     ),
     ...(channel?.ai ? { ai: channel.ai } : {}),
@@ -153,7 +158,7 @@ router.post("/", (req, res) => {
     savePlan(id, { ...channel.social, enabled: true, accountIds: channel.accountIds });
   }
 
-  if (ideaId) markMade(ideaId, id);
+  if (idea) markMade(idea.id, id);
 
   res.status(201).json(projectSummaryOf(id));
 });

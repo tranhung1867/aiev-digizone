@@ -1233,6 +1233,37 @@ export interface IdeaScript {
   updatedAt: string;
 }
 
+/** Một cảnh trong kịch bản quay dựng */
+export interface Shot {
+  label: string;
+  seconds: number;
+  visual: string;
+  /** Rỗng = cảnh không lời. */
+  voice: string;
+  text: string;
+  sound: string;
+}
+
+export interface PlanOption {
+  text: string;
+  note: string;
+}
+
+export interface ShootPlan {
+  templateName: string;
+  shots: Shot[];
+  hooks: PlanOption[];
+  ctas: PlanOption[];
+  captions: { platform: string; text: string }[];
+  sections: { title: string; body: string }[];
+  /** Điều phải kiểm chứng trước khi đăng. */
+  checks: string[];
+  /** Số lượt AI đã tra web. */
+  searches: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Idea {
   id: string;
   channelId: string | null;
@@ -1247,7 +1278,12 @@ export interface Idea {
   /** Tổng số bình luận hỏi cùng ý. */
   commentCount: number;
   status: IdeaStatus;
+  /** Có `plan` thì server ghép từ lời trong bảng cảnh, sửa ở đó. */
   script: IdeaScript | null;
+  templateId: string | null;
+  /** Thông tin đã điền cho mẫu, khóa là tên ô. */
+  facts: Record<string, string>;
+  plan: ShootPlan | null;
   /** Lúc duyệt kịch bản - chỉ có nghĩa với ý do AI gợi ra. */
   approvedAt: string | null;
   projectId: string | null;
@@ -1256,8 +1292,23 @@ export interface Idea {
 }
 
 export type IdeaPatch = Partial<
-  Pick<Idea, "title" | "angle" | "note" | "seconds" | "channelId" | "projectId" | "status">
-> & { script?: Omit<IdeaScript, "updatedAt"> | null };
+  Pick<
+    Idea,
+    | "title"
+    | "angle"
+    | "note"
+    | "seconds"
+    | "channelId"
+    | "projectId"
+    | "status"
+    | "templateId"
+    | "facts"
+  >
+> & {
+  script?: Omit<IdeaScript, "updatedAt"> | null;
+  /** null = bỏ bảng cảnh, giữ lời thoại. */
+  plan?: { shots: Shot[] } | null;
+};
 
 export const getIdeas = () => request<Idea[]>("/api/ideas");
 
@@ -1295,6 +1346,44 @@ export const getIdeaAuto = () => request<IdeaAuto>("/api/ideas/auto");
 
 export const setIdeaAuto = (enabled: boolean) =>
   jsonBody<IdeaAuto>("/api/ideas/auto", "PUT", { enabled });
+
+export interface PlanJob {
+  running: boolean;
+  startedAt: string | null;
+  error: string | null;
+}
+
+/** AI soạn kịch bản quay dựng theo `templateId` + `facts` đã lưu. Chạy nền vài phút. */
+export const startIdeaPlan = (id: string, instruction?: string) =>
+  post<PlanJob>(`/api/ideas/${encodeURIComponent(id)}/plan`, { instruction });
+
+export const getIdeaPlanJob = (id: string) =>
+  request<PlanJob>(`/api/ideas/${encodeURIComponent(id)}/plan`);
+
+/** Mẫu kịch bản quay dựng: ô cần điền + cách viết */
+export interface ScriptTemplate {
+  id: string;
+  name: string;
+  fields: string[];
+  guide: string;
+  research: boolean;
+  /** Mẫu có sẵn - chỉ đọc, muốn sửa thì nhân bản. */
+  builtin: boolean;
+  updatedAt: string | null;
+}
+
+export type ScriptTemplateInput = Pick<ScriptTemplate, "name" | "fields" | "guide" | "research">;
+
+export const getScriptTemplates = () => request<ScriptTemplate[]>("/api/script-templates");
+
+export const createScriptTemplate = (input: ScriptTemplateInput) =>
+  post<ScriptTemplate>("/api/script-templates", input);
+
+export const updateScriptTemplate = (id: string, input: ScriptTemplateInput) =>
+  jsonBody<ScriptTemplate>(`/api/script-templates/${encodeURIComponent(id)}`, "PUT", input);
+
+export const deleteScriptTemplate = (id: string) =>
+  request<void>(`/api/script-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 // ============ Nói thay gõ ============
 

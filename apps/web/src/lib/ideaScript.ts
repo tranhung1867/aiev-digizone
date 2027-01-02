@@ -1,4 +1,4 @@
-import type { Idea, IdeaScript } from "@/lib/api";
+import type { Idea, IdeaScript, Shot } from "@/lib/api";
 
 type Script = Pick<IdeaScript, "opening" | "body" | "ending">;
 
@@ -24,6 +24,25 @@ export function readingSeconds(s: Script): number {
   return Math.round(words / SYLLABLES_PER_SECOND);
 }
 
+/** Lời dài quá thời lượng cảnh. Chừa 25% vì người nói nhanh chậm khác nhau */
+export const tooFast = (s: Shot): boolean =>
+  s.voice.split(/\s+/).filter(Boolean).length / SYLLABLES_PER_SECOND > s.seconds * 1.25;
+
+const clock = (s: number): string =>
+  `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** "0:03 - 0:09" cho từng cảnh, tính cộng dồn */
+export function shotTimes(shots: Shot[]): string[] {
+  let at = 0;
+  return shots.map((s) => {
+    const from = at;
+    at += s.seconds;
+    return `${clock(from)} - ${clock(at)}`;
+  });
+}
+
+export const shotsSeconds = (shots: Shot[]): number => shots.reduce((n, s) => n + s.seconds, 0);
+
 /**
  * Ý tưởng → câu yêu cầu của "Tạo video nhanh". Nói rõ cả hai trường hợp có clip
  * và không có clip: có clip thì lời thật trong clip mới là chuẩn, không thì AI
@@ -33,7 +52,10 @@ export function readingSeconds(s: Script): number {
  */
 export function requestFromIdea(idea: Idea): string {
   const lines = [`Video: ${idea.title}. Dài khoảng ${idea.seconds} giây.`];
-  if (idea.script) {
+  if (idea.plan) {
+    // Server kèm bảng cảnh vào project (PLAN_NOTE trong shootPlan.ts), lời nằm ở đó
+    lines.push("Dựng theo bảng cảnh đi kèm. Có clip thì lời trong clip khác chỗ nào thì theo clip.");
+  } else if (idea.script) {
     lines.push(
       "Kịch bản bên dưới. Có clip thì người quay nói theo kịch bản này, lời trong clip khác chỗ nào thì theo clip. Không có clip thì dùng đúng lời này.",
       `MỞ: ${idea.script.opening}`,

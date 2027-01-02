@@ -9,9 +9,10 @@ import { DeleteButton } from "@/components/phone/DeleteButton";
 import { usePhone } from "@/components/phone/context";
 import { BigButton, Problem, Sheet, TopBar } from "@/components/phone/parts";
 import { Skeleton } from "@/components/Skeleton";
-import { approveIdea, deleteIdea, getIdea, updateIdea, writeIdeaScript, type Idea } from "@/lib/api";
+import { approveIdea, deleteIdea, getIdea, updateIdea, writeIdeaScript, type Idea, type Shot } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { hasBlanks, needsApproval, scriptParts } from "@/lib/ideaScript";
+import { hasBlanks, needsApproval, scriptParts, shotTimes } from "@/lib/ideaScript";
+import { usePlanJob } from "@/lib/usePlanJob";
 
 const PARTS = [
   { key: "opening", label: "ideas.opening", rows: 3, max: 400 },
@@ -23,6 +24,8 @@ const PARTS = [
 const WISH_MAX = 500;
 
 type Script = Record<(typeof PARTS)[number]["key"], string>;
+/** Có bảng cảnh thì sửa lời của từng cảnh, không thì sửa ba phần mở / thân / kết */
+type Draft = { script: Script } | { shots: Shot[] };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function PhoneScript({ id }: { id: string }) {
@@ -30,15 +33,19 @@ export function PhoneScript({ id }: { id: string }) {
   const router = useRouter();
   const { showToast } = usePhone();
   const [idea, setIdea] = useState<Idea | null>(null);
-  const [busy, setBusy] = useState<"write" | "save" | "approve" | null>(null);
+  const [working, setBusy] = useState<"write" | "save" | "approve" | null>(null);
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   /** null = đang đọc, có giá trị = đang sửa */
-  const [form, setForm] = useState<Script | null>(null);
+  const [form, setForm] = useState<Draft | null>(null);
   /** null = đóng, có giá trị = đang ghi yêu cầu sửa cho AI */
   const [wish, setWish] = useState<string | null>(null);
   const started = useRef(false);
+  const job = usePlanJob(id, setIdea);
+  const busy = job.running ? "write" : working;
 
   async function write(instruction?: string) {
+    // Viết lại là soạn lại cả bảng cảnh, kẻo lời một đằng hình một nẻo
+    if (idea?.plan) return job.start(instruction);
     setBusy("write");
     setError(null);
     try {
@@ -68,7 +75,14 @@ export function PhoneScript({ id }: { id: string }) {
     setBusy("save");
     setError(null);
     try {
-      setIdea(await updateIdea(id, { script: scriptParts(form).length > 0 ? form : null }));
+      setIdea(
+        await updateIdea(
+          id,
+        "shots" in form
+          ? { plan: { shots: form.shots } }
+          : { script: scriptParts(form.script).length > 0 ? form.script : null }
+        )
+      );
       setForm(null);
     } catch (e) {
       setError({ title: t("ideas.save-error"), detail: errorText(e) });
@@ -98,6 +112,9 @@ export function PhoneScript({ id }: { id: string }) {
   }
 
   const script = idea?.script ?? null;
+  const plan = idea?.plan ?? null;
+  const shots = form && "shots" in form ? form.shots : (plan?.shots ?? []);
+  const times = shotTimes(shots);
   const waiting = !!idea && needsApproval(idea);
   return (
     <>
@@ -113,7 +130,17 @@ export function PhoneScript({ id }: { id: string }) {
                   type="button"
                   className="ph-link"
                   onClick={() =>
-                    setForm({ opening: script.opening, body: script.body, ending: script.ending })
+                    setForm(
+                      plan
+                        ? { shots: plan.shots }
+                        : {
+                            script: {
+                              opening: script.opening,
+                              body: script.body,
+                              ending: script.ending,
+                            },
+                          }
+                    )
                   }
                 >
                   {t("ph.script.edit")}
@@ -131,6 +158,7 @@ export function PhoneScript({ id }: { id: string }) {
       />
       <div className="ph-scroll">
         {error && <Problem {...error} />}
+        {job.error && <Problem title={t("plan.error")} detail={job.error} />}
         {!idea ? (
           !error && <Skeleton className="h-80 w-full" />
         ) : (
@@ -149,10 +177,23 @@ export function PhoneScript({ id }: { id: string }) {
             )}
             {busy === "write" ? (
               <div className="ph-section" role="status">
-                <p className="ph-meta">{t("ph.script.writing")}</p>
+                <p className="ph-meta">{t(job.running ? "plan.running" : "ph.script.writing")}</p>
                 <Skeleton className="h-56 w-full" />
               </div>
-            ) : form ? (
+            ) : plan ? (
+              <ShotList
+                shots={shots}
+                times={times}
+                checks={plan.checks}
+                disabled={busy !== null}
+                onVoice={
+                  form
+                    ? (at, voice) =>
+                        setForm({ shots: shots.map((s, i) => (i === at ? { ...s, voice } : s)) })
+                    : undefined
+                }
+              />
+            ) : form && "script" in form ? (
               PARTS.map((p) => (
                 <section key={p.key} className="ph-section">
                   <label htmlFor={`ph-${p.key}`} className="ph-eyebrow">
@@ -163,9 +204,9 @@ export function PhoneScript({ id }: { id: string }) {
                     className="ph-input"
                     rows={p.rows}
                     maxLength={p.max}
-                    value={form[p.key]}
+                    value={form.script[p.key]}
                     disabled={busy !== null}
-                    onChange={(e) => setForm({ ...form, [p.key]: e.target.value })}
+                    onChange={(e) => setForm({ script: { ...form.script, [p.key]: e.target.value } })}
                   />
                 </section>
               ))
@@ -267,6 +308,58 @@ export function PhoneScript({ id }: { id: string }) {
           {t("ideas.rewrite")}
         </BigButton>
       </Sheet>
+    </>
+  );
+}
+
+/** Bảng cảnh để cầm đi quay: hình trước, lời sau. Có `onVoice` là đang sửa lời. */
+function ShotList({
+  shots,
+  times,
+  checks,
+  disabled,
+  onVoice,
+}: {
+  shots: Shot[];
+  times: string[];
+  checks: string[];
+  disabled: boolean;
+  onVoice?: (at: number, voice: string) => void;
+}) {
+  const { t } = useT();
+  return (
+    <>
+      {shots.map((s, i) => (
+        <section key={i} className="flex flex-col gap-1">
+          <h3 className="ph-eyebrow">{`${times[i]}  ${s.label}`}</h3>
+          {s.visual && <p className="ph-meta">{`${t("plan.col.visual")}: ${s.visual}`}</p>}
+          {onVoice ? (
+            <textarea
+              className="ph-input"
+              rows={3}
+              maxLength={800}
+              value={s.voice}
+              disabled={disabled}
+              aria-label={`${t("plan.col.voice")} ${i + 1}`}
+              placeholder={t("plan.silent")}
+              onChange={(e) => onVoice(i, e.target.value)}
+            />
+          ) : (
+            s.voice && <p className="whitespace-pre-line text-xl font-normal">{s.voice}</p>
+          )}
+          {s.text && <p className="ph-meta">{`${t("plan.col.text")}: ${s.text}`}</p>}
+        </section>
+      ))}
+      {checks.length > 0 && !onVoice && (
+        <section className="ph-note flex flex-col gap-2">
+          <h3 className="font-semibold">{t("plan.checks")}</h3>
+          {checks.map((c, i) => (
+            <p key={i} className="break-words">
+              {c}
+            </p>
+          ))}
+        </section>
+      )}
     </>
   );
 }
